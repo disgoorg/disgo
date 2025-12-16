@@ -11,12 +11,13 @@ import (
 
 func defaultConfig() config {
 	return config{
-		LargeThreshold:  50,
-		Intents:         IntentsDefault,
-		Compression:     CompressionZstdStream,
-		ShardID:         0,
-		ShardCount:      1,
-		EnableResumeURL: true,
+		LargeThreshold:    50,
+		Intents:           IntentsDefault,
+		Compression:       CompressionZstdStream,
+		ShardID:           0,
+		ShardCount:        1,
+		EnableResumeURL:   true,
+		MessageBufferSize: 20,
 	}
 }
 
@@ -68,6 +69,8 @@ type config struct {
 	Capabilities GatewayCapabilities
 	// CloseObserver is the [CloseObserver] called when the [Gateway] connection closes. Defaults to nil.
 	CloseObserver CloseObserver
+	// MessageBufferSize is the size of the buffered event queue between reading from the connection and dispatching events. Defaults to 20.
+	MessageBufferSize int
 }
 
 // ConfigOpt is a function that takes a config and is used to configure the [Gateway].
@@ -298,5 +301,13 @@ func WithCloseObserver(observer CloseObserver) ConfigOpt {
 func WithCapabilities(capabilities ...GatewayCapabilities) ConfigOpt {
 	return func(config *config) {
 		config.Capabilities = config.Capabilities.Add(capabilities...)
+	}
+}
+
+// WithMessageBufferSize sets the size of the message buffer channel.
+// Defaults to 20.
+func WithMessageBufferSize(size int) ConfigOpt {
+	return func(config *config) {
+		config.MessageBufferSize = size
 	}
 }

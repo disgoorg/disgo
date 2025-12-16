@@ -216,6 +216,8 @@ type gatewayImpl struct {
 	sessionMu       sync.Mutex
 	heartbeatMu     sync.Mutex
 	heartbeatCancel context.CancelFunc
+	dispatchMu      sync.Mutex
+	dispatchCancel  context.CancelFunc
 
 	heartbeatInterval     time.Duration
 	lastHeartbeatSent     time.Time
@@ -247,6 +249,31 @@ func (g *gatewayImpl) cancelHeartbeat() {
 	g.heartbeatMu.Lock()
 	cancel := g.heartbeatCancel
 	g.heartbeatMu.Unlock()
+	if cancel != nil {
+		cancel()
+	}
+}
+
+// startDispatcher spawns the goroutine dispatching events of the current connection and returns its context,
+// cancelling the dispatcher of a previous connection.
+func (g *gatewayImpl) startDispatcher(events <-chan event) context.Context {
+	ctx, cancel := context.WithCancel(context.Background())
+	g.dispatchMu.Lock()
+	prevCancel := g.dispatchCancel
+	g.dispatchCancel = cancel
+	g.dispatchMu.Unlock()
+	if prevCancel != nil {
+		prevCancel()
+	}
+	go g.dispatcher(ctx, events)
+	return ctx
+}
+
+func (g *gatewayImpl) cancelDispatcher() {
+	g.dispatchMu.Lock()
+	cancel := g.dispatchCancel
+	g.dispatchCancel = nil
+	g.dispatchMu.Unlock()
 	if cancel != nil {
 		cancel()
 	}
@@ -414,9 +441,12 @@ func (g *gatewayImpl) open(ctx context.Context) error {
 	g.status = StatusWaitingForHello
 	g.statusMu.Unlock()
 
+	events := make(chan event, g.config.MessageBufferSize)
+	dispatchCtx := g.startDispatcher(events)
+
 	var readyOnce sync.Once
 	readyChan := make(chan error, 1)
-	go g.listen(t, func(err error) { // nolint:gosec
+	go g.listen(dispatchCtx, t, events, func(err error) { // nolint:gosec
 		readyOnce.Do(func() {
 			readyChan <- err
 			close(readyChan)
@@ -455,8 +485,9 @@ func (g *gatewayImpl) CloseWithCode(ctx context.Context, code int, message strin
 
 // closeWithCode closes the connection without stopping a reconnect, for closing the connection before reconnecting.
 func (g *gatewayImpl) closeWithCode(ctx context.Context, code int, message string) {
-	g.config.Logger.DebugContext(ctx, "closing heartbeat goroutine")
+	g.config.Logger.DebugContext(ctx, "closing heartbeat and dispatcher goroutines")
 	g.cancelHeartbeat()
+	g.cancelDispatcher()
 
 	g.connMu.Lock()
 	defer g.connMu.Unlock()
@@ -699,11 +730,64 @@ func (g *gatewayImpl) resume() error {
 	return nil
 }
 
-func (g *gatewayImpl) listen(conn transport, ready func(error)) {
+type event struct {
+	Type     EventType
+	Sequence int
+	Event    EventData
+	// Dispatch is whether the event is a gateway dispatch whose sequence should be tracked.
+	Dispatch bool
+	// SequenceOnly is whether the event only marks its sequence as received without being handled.
+	SequenceOnly bool
+}
+
+func (g *gatewayImpl) dispatcher(ctx context.Context, events <-chan event) {
+	defer g.config.Logger.Debug("exiting dispatcher goroutine")
+
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case e, ok := <-events:
+			if ok {
+				if !e.SequenceOnly {
+					g.eventHandlerFunc(g, e.Type, e.Sequence, e.Event)
+				}
+				if e.Dispatch {
+					// only mark the sequence as received once the event was handled
+					g.sessionMu.Lock()
+					g.session.sequence = e.Sequence
+					g.sessionMu.Unlock()
+				}
+			}
+		}
+	}
+}
+
+func (g *gatewayImpl) listen(ctx context.Context, conn transport, events chan<- event, ready func(error)) {
 	defer g.config.Logger.Debug("exiting listen goroutine")
 
 	// Ensure that we never leave this function without calling ready
 	defer ready(nil)
+	defer close(events)
+
+	enqueue := func(e event) {
+		if len(events) == cap(events) {
+			g.config.Logger.Warn("Gateway event queue reached max capacity, further events may block the gateway from receiving messages." +
+				"Make sure you don't block the event goroutine or caches for long periods of time. Consider increasing the MessageBufferSize in the Gateway config else the gateway might go into zombie state.")
+		}
+		select {
+		case <-ctx.Done():
+		case events <- e:
+		}
+	}
+	dispatch := func(eventType EventType, sequence int, eventData EventData, isDispatch bool) {
+		enqueue(event{
+			Type:     eventType,
+			Sequence: sequence,
+			Event:    eventData,
+			Dispatch: isDispatch,
+		})
+	}
 
 	for {
 		message, err := conn.ReceiveMessage()
@@ -799,14 +883,10 @@ func (g *gatewayImpl) listen(conn transport, ready func(error)) {
 			}
 
 		case OpcodeDispatch:
-			// set last sequence received
-			g.sessionMu.Lock()
-			g.session.sequence = message.S
-			g.sessionMu.Unlock()
-
 			eventData, ok := message.D.(EventData)
 			if !ok && message.D != nil {
 				g.config.Logger.Error("invalid message data received", slog.String("data", fmt.Sprintf("%T", message.D)))
+				enqueue(event{Sequence: message.S, Dispatch: true, SequenceOnly: true})
 				continue
 			}
 
@@ -830,19 +910,20 @@ func (g *gatewayImpl) listen(conn transport, ready func(error)) {
 
 			// push message to the command manager
 			if g.config.EnableRawEvents {
-				g.eventHandlerFunc(g, EventTypeRaw, message.S, EventRaw{
+				dispatch(EventTypeRaw, message.S, EventRaw{
 					EventType: message.T,
 					Payload:   bytes.NewReader(message.RawD),
-				})
+				}, false)
 			}
 
 			if unknownEvent, ok := eventData.(EventUnknown); ok {
 				if g.config.Logger.Enabled(context.Background(), slog.LevelDebug) {
 					g.config.Logger.Debug("unknown event received", slog.String("event", string(message.T)), slog.String("data", string(unknownEvent)))
 				}
+				enqueue(event{Sequence: message.S, Dispatch: true, SequenceOnly: true})
 				continue
 			}
-			g.eventHandlerFunc(g, message.T, message.S, eventData)
+			dispatch(message.T, message.S, eventData, true)
 
 		case OpcodeHeartbeat:
 			g.sendHeartbeat()
@@ -867,6 +948,7 @@ func (g *gatewayImpl) listen(conn transport, ready func(error)) {
 
 		case OpcodeInvalidSession:
 			canResume := message.D.(MessageDataInvalidSession)
+			g.config.Logger.Warn("received invalid session", slog.Bool("can_resume", bool(canResume)))
 
 			code := websocket.CloseNormalClosure
 			if canResume {
@@ -875,12 +957,10 @@ func (g *gatewayImpl) listen(conn transport, ready func(error)) {
 				g.clearSession()
 			}
 
-			g.config.Logger.Warn("received invalid session", slog.Bool("can_resume", bool(canResume)))
-
 			g.statusMu.Lock()
 			if g.status != StatusReady {
 				g.statusMu.Unlock()
-				ready(fmt.Errorf("invalid session"))
+				ready(errors.New("invalid session"))
 				return
 			}
 			g.statusMu.Unlock()
@@ -894,10 +974,10 @@ func (g *gatewayImpl) listen(conn transport, ready func(error)) {
 		case OpcodeHeartbeatACK:
 			newHeartbeat := time.Now()
 			g.setLastHeartbeatReceived(newHeartbeat)
-			g.eventHandlerFunc(g, EventTypeHeartbeatAck, message.S, EventHeartbeatAck{
+			dispatch(EventTypeHeartbeatAck, message.S, EventHeartbeatAck{
 				LastHeartbeat: newHeartbeat,
 				NewHeartbeat:  newHeartbeat,
-			})
+			}, false)
 
 		default:
 			g.config.Logger.Debug("unknown opcode received", slog.Int("opcode", int(message.Op)), slog.String("data", fmt.Sprintf("%s", message.D)))
