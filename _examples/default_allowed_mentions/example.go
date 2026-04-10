@@ -21,7 +21,6 @@ func main() {
 
 	client, err := disgo.New(os.Getenv("disgo_token"),
 		bot.WithGatewayConfigOpts(
-			gateway.WithAutoReconnect(true),
 			gateway.WithIntents(
 				gateway.IntentGuildMessages,
 				gateway.IntentMessageContent,

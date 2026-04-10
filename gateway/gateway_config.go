@@ -16,7 +16,6 @@ func defaultConfig() config {
 		Compression:     CompressionZstdStream,
 		ShardID:         0,
 		ShardCount:      1,
-		AutoReconnect:   true,
 		EnableResumeURL: true,
 	}
 }
@@ -46,8 +45,6 @@ type config struct {
 	ResumeURL string
 	// LastSequenceReceived is the sequence used to resume on the first connection. Defaults to 0 (no resume).
 	LastSequenceReceived int
-	// AutoReconnect is whether the [Gateway] should automatically reconnect or call the [CloseHandlerFunc]. Defaults to true.
-	AutoReconnect bool
 	// EnableRawEvents is whether the [Gateway] should emit [EventRaw]. Defaults to false.
 	EnableRawEvents bool
 	// EnableResumeURL is whether the [Gateway] should enable the resumeURL. Defaults to true.
@@ -69,8 +66,9 @@ type config struct {
 	Device string
 	// Capabilities are the [GatewayCapabilities] it should send on login. Defaults to none.
 	Capabilities GatewayCapabilities
-	// CloseHandler is the [CloseHandlerFunc] called when the [Gateway] is closed. Defaults to nil.
-	CloseHandler CloseHandlerFunc
+	// CloseInterceptor is a [CloseHandlerFunc] that is called when the [Gateway] receives a close event.
+	// It allows you to intercept the close events. Defaults to nil.
+	CloseInterceptor CloseHandlerFunc
 }
 
 // ConfigOpt is a function that takes a config and is used to configure the [Gateway].
@@ -205,13 +203,6 @@ func WithSequence(sequence int) ConfigOpt {
 	}
 }
 
-// WithAutoReconnect sets whether the [Gateway] should automatically reconnect to Discord.
-func WithAutoReconnect(autoReconnect bool) ConfigOpt {
-	return func(config *config) {
-		config.AutoReconnect = autoReconnect
-	}
-}
-
 // WithEnableRawEvents enables/disables the [EventTypeRaw] event.
 func WithEnableRawEvents(enableRawEventEvents bool) ConfigOpt {
 	return func(config *config) {
@@ -295,12 +286,10 @@ func WithDevice(device string) ConfigOpt {
 	}
 }
 
-// WithCloseHandler sets the [CloseHandlerFunc] for the [Gateway].
-// The CloseHandlerFunc is called when the Gateway connection is closed and auto-reconnect is disabled or the close code can't be handled by the [Gateway] itself.
-// If you are using the sharding package you should use [github.com/disgoorg/disgo/sharding.WithCloseHandler] instead.
-func WithCloseHandler(closeHandler CloseHandlerFunc) ConfigOpt {
+// WithCloseInterceptor sets the CloseInterceptor for the [Gateway].
+func WithCloseInterceptor(closeInterceptor CloseHandlerFunc) ConfigOpt {
 	return func(config *config) {
-		config.CloseHandler = closeHandler
+		config.CloseInterceptor = closeInterceptor
 	}
 }
 
