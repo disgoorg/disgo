@@ -1,3 +1,4 @@
+// Package middleware provides common [handler.Middleware] implementations for the [handler] package.
 package middleware
 
 import (
@@ -5,11 +6,11 @@ import (
 	"github.com/disgoorg/disgo/handler"
 )
 
-// Defer is a middleware that defers the specified interaction type.
-// If updateMessage is true, it will respond with discord.InteractionResponseTypeDeferredUpdateMessage instead of discord.InteractionResponseTypeDeferredCreateMessage.
-// If ephemeral is true, it will respond with discord.MessageFlagEphemeral flag in case of a discord.InteractionResponseTypeDeferredCreateMessage.
+// Defer is a [handler.Middleware] that defers the specified [discord.InteractionType].
+// If updateMessage is true, it will respond with [discord.InteractionResponseTypeDeferredUpdateMessage] instead of [discord.InteractionResponseTypeDeferredCreateMessage].
+// If ephemeral is true, it will respond with [discord.MessageFlagEphemeral] flag in case of a discord.InteractionResponseTypeDeferredCreateMessage.
 // Note: You can use this middleware multiple times with different interaction types.
-// Note: You can use this middleware in combination with the Go middleware to defer & run in a goroutine.
+// Note: You can use this middleware in combination with the [Go] middleware to defer & run in a goroutine.
 func Defer(interactionType discord.InteractionType, updateMessage bool, ephemeral bool) handler.Middleware {
 	return func(next handler.Handler) handler.Handler {
 		return func(event *handler.InteractionEvent) error {

@@ -7,11 +7,16 @@ import (
 
 var _ Interaction = (*AutocompleteInteraction)(nil)
 
+// AutocompleteInteraction is an [Interaction] of type [InteractionTypeAutocomplete], sent when a user is typing into an [ApplicationCommandOption] with autocomplete enabled.
+//
+// See: https://discord.com/developers/docs/interactions/application-commands#autocomplete
 type AutocompleteInteraction struct {
 	baseInteraction
+	// Data is the interaction data payload as [AutocompleteInteractionData].
 	Data AutocompleteInteractionData `json:"data"`
 }
 
+// UnmarshalJSON unmarshals the AutocompleteInteraction.
 func (i *AutocompleteInteraction) UnmarshalJSON(data []byte) error {
 	var interaction struct {
 		rawInteraction
@@ -46,6 +51,7 @@ func (i *AutocompleteInteraction) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
+// MarshalJSON marshals the AutocompleteInteraction.
 func (i AutocompleteInteraction) MarshalJSON() ([]byte, error) {
 	return json.Marshal(struct {
 		rawInteraction
@@ -74,6 +80,7 @@ func (i AutocompleteInteraction) MarshalJSON() ([]byte, error) {
 	})
 }
 
+// Type returns [InteractionTypeAutocomplete].
 func (AutocompleteInteraction) Type() InteractionType {
 	return InteractionTypeAutocomplete
 }
@@ -108,15 +115,27 @@ func (d *rawAutocompleteInteractionData) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
+// AutocompleteInteractionData is the data of an [AutocompleteInteraction].
+// The options can be partial when in response to an autocomplete interaction.
+// disgo flattens sub command groups and sub commands into [AutocompleteInteractionData.SubCommandGroupName] and [AutocompleteInteractionData.SubCommandName], and the remaining options into [AutocompleteInteractionData.Options].
+//
+// See: https://discord.com/developers/docs/interactions/receiving-and-responding#interaction-object-application-command-data-structure
 type AutocompleteInteractionData struct {
-	CommandID           snowflake.ID
-	CommandName         string
-	SubCommandName      *string
+	// CommandID is the ID of the invoked command.
+	CommandID snowflake.ID
+	// CommandName is the name of the invoked command.
+	CommandName string
+	// SubCommandName is the name of the invoked sub command, if any.
+	SubCommandName *string
+	// SubCommandGroupName is the name of the invoked sub command group, if any.
 	SubCommandGroupName *string
-	GuildID             *snowflake.ID
-	Options             map[string]AutocompleteOption
+	// GuildID is the ID of the [Guild] the command is registered to, if any.
+	GuildID *snowflake.ID
+	// Options are the params and values from the user as [AutocompleteOption] values, keyed by option name.
+	Options map[string]AutocompleteOption
 }
 
+// UnmarshalJSON unmarshals the AutocompleteInteractionData and flattens its sub command group, sub command and options.
 func (d *AutocompleteInteractionData) UnmarshalJSON(data []byte) error {
 	var iData rawAutocompleteInteractionData
 
@@ -156,6 +175,7 @@ func (d *AutocompleteInteractionData) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
+// MarshalJSON marshals the AutocompleteInteractionData, nesting the options into its sub command and sub command group again.
 func (d AutocompleteInteractionData) MarshalJSON() ([]byte, error) {
 	options := make([]internalAutocompleteOption, 0, len(d.Options))
 	for _, option := range d.Options {
@@ -194,6 +214,7 @@ func (d AutocompleteInteractionData) MarshalJSON() ([]byte, error) {
 	})
 }
 
+// CommandPath returns the full path of the invoked command in the format /<command>/<sub command group>/<sub command>.
 func (d AutocompleteInteractionData) CommandPath() string {
 	path := "/" + d.CommandName
 	if d.SubCommandGroupName != nil {
@@ -205,6 +226,7 @@ func (d AutocompleteInteractionData) CommandPath() string {
 	return path
 }
 
+// Focused returns the currently focused [AutocompleteOption] for autocomplete.
 func (d AutocompleteInteractionData) Focused() AutocompleteOption {
 	option, _ := d.Find(func(option AutocompleteOption) bool {
 		return option.Focused
@@ -212,11 +234,13 @@ func (d AutocompleteInteractionData) Focused() AutocompleteOption {
 	return option
 }
 
+// Option returns the [AutocompleteOption] with the given name and whether it was found.
 func (d AutocompleteInteractionData) Option(name string) (AutocompleteOption, bool) {
 	option, ok := d.Options[name]
 	return option, ok
 }
 
+// OptString returns the string value of the option with the given name and whether it was found.
 func (d AutocompleteInteractionData) OptString(name string) (string, bool) {
 	if option, ok := d.Option(name); ok {
 		var v string
@@ -227,6 +251,7 @@ func (d AutocompleteInteractionData) OptString(name string) (string, bool) {
 	return "", false
 }
 
+// String returns the string value of the option with the given name, or an empty string if not found.
 func (d AutocompleteInteractionData) String(name string) string {
 	if option, ok := d.OptString(name); ok {
 		return option
@@ -234,6 +259,7 @@ func (d AutocompleteInteractionData) String(name string) string {
 	return ""
 }
 
+// OptInt returns the int value of the option with the given name and whether it was found.
 func (d AutocompleteInteractionData) OptInt(name string) (int, bool) {
 	if option, ok := d.Option(name); ok {
 		return option.Int(), true
@@ -241,6 +267,7 @@ func (d AutocompleteInteractionData) OptInt(name string) (int, bool) {
 	return 0, false
 }
 
+// Int returns the int value of the option with the given name, or 0 if not found.
 func (d AutocompleteInteractionData) Int(name string) int {
 	if option, ok := d.OptInt(name); ok {
 		return option
@@ -248,6 +275,7 @@ func (d AutocompleteInteractionData) Int(name string) int {
 	return 0
 }
 
+// OptBool returns the bool value of the option with the given name and whether it was found.
 func (d AutocompleteInteractionData) OptBool(name string) (bool, bool) {
 	if option, ok := d.Option(name); ok {
 		return option.Bool(), true
@@ -255,6 +283,7 @@ func (d AutocompleteInteractionData) OptBool(name string) (bool, bool) {
 	return false, false
 }
 
+// Bool returns the bool value of the option with the given name, or false if not found.
 func (d AutocompleteInteractionData) Bool(name string) bool {
 	if option, ok := d.OptBool(name); ok {
 		return option
@@ -262,6 +291,7 @@ func (d AutocompleteInteractionData) Bool(name string) bool {
 	return false
 }
 
+// OptSnowflake returns the [snowflake.ID] value of the option with the given name and whether it was found.
 func (d AutocompleteInteractionData) OptSnowflake(name string) (snowflake.ID, bool) {
 	if option, ok := d.Option(name); ok {
 		return option.Snowflake(), true
@@ -269,6 +299,7 @@ func (d AutocompleteInteractionData) OptSnowflake(name string) (snowflake.ID, bo
 	return 0, false
 }
 
+// Snowflake returns the [snowflake.ID] value of the option with the given name, or 0 if not found.
 func (d AutocompleteInteractionData) Snowflake(name string) snowflake.ID {
 	if id, ok := d.OptSnowflake(name); ok {
 		return id
@@ -276,6 +307,7 @@ func (d AutocompleteInteractionData) Snowflake(name string) snowflake.ID {
 	return 0
 }
 
+// OptFloat returns the float64 value of the option with the given name and whether it was found.
 func (d AutocompleteInteractionData) OptFloat(name string) (float64, bool) {
 	if option, ok := d.Option(name); ok {
 		return option.Float(), true
@@ -283,6 +315,7 @@ func (d AutocompleteInteractionData) OptFloat(name string) (float64, bool) {
 	return 0, false
 }
 
+// Float returns the float64 value of the option with the given name, or 0 if not found.
 func (d AutocompleteInteractionData) Float(name string) float64 {
 	if float, ok := d.OptFloat(name); ok {
 		return float
@@ -290,6 +323,7 @@ func (d AutocompleteInteractionData) Float(name string) float64 {
 	return 0
 }
 
+// All returns all options as a slice of [AutocompleteOption] in no particular order.
 func (d AutocompleteInteractionData) All() []AutocompleteOption {
 	options := make([]AutocompleteOption, len(d.Options))
 	i := 0
@@ -300,12 +334,14 @@ func (d AutocompleteInteractionData) All() []AutocompleteOption {
 	return options
 }
 
+// GetByType returns all options with the given [ApplicationCommandOptionType].
 func (d AutocompleteInteractionData) GetByType(optionType ApplicationCommandOptionType) []AutocompleteOption {
 	return d.FindAll(func(option AutocompleteOption) bool {
 		return option.Type == optionType
 	})
 }
 
+// Find returns the first option for which optionFindFunc returns true and whether one was found.
 func (d AutocompleteInteractionData) Find(optionFindFunc func(option AutocompleteOption) bool) (AutocompleteOption, bool) {
 	for _, option := range d.Options {
 		if optionFindFunc(option) {
@@ -315,6 +351,7 @@ func (d AutocompleteInteractionData) Find(optionFindFunc func(option Autocomplet
 	return AutocompleteOption{}, false
 }
 
+// FindAll returns all options for which optionFindFunc returns true.
 func (d AutocompleteInteractionData) FindAll(optionFindFunc func(option AutocompleteOption) bool) []AutocompleteOption {
 	var options []AutocompleteOption
 	for _, option := range d.Options {

@@ -8,25 +8,29 @@ import (
 	"github.com/disgoorg/disgo/discord"
 )
 
-// PolicyNone returns a policy that will never cache anything.
+// PolicyNone is a [Policy] that will never cache anything.
 func PolicyNone[T any](_ T) bool { return false }
 
-// PolicyAll returns a policy that will cache all entities.
+// PolicyAll is a [Policy] that will cache all entities.
 func PolicyAll[T any](_ T) bool { return true }
 
-// PolicyMembersInclude returns a policy that will only cache members of the given guilds.
+// PolicyMembersInclude returns a [Policy] that will only cache members ([discord.Member]) of the given guilds.
 func PolicyMembersInclude(guildIDs ...snowflake.ID) Policy[discord.Member] {
 	return func(member discord.Member) bool {
 		return slices.Contains(guildIDs, member.GuildID)
 	}
 }
 
-// PolicyMembersPending is a policy that will only cache members that are pending.
+// PolicyMembersPending is a [Policy] that will only cache members ([discord.Member]) that are pending,
+// meaning they have not yet passed the guild's Membership Screening requirements.
+//
+// See: https://discord.com/developers/docs/resources/guild#guild-member-object
 func PolicyMembersPending(member discord.Member) bool {
 	return member.Pending
 }
 
-// PolicyMembersInVoice returns a policy that will only cache members that are connected to an audio channel.
+// PolicyMembersInVoice returns a [Policy] that will only cache members ([discord.Member]) that have a cached [discord.VoiceState],
+// meaning they are connected to an audio channel.
 func PolicyMembersInVoice(caches Caches) Policy[discord.Member] {
 	return func(member discord.Member) bool {
 		_, ok := caches.VoiceState(member.GuildID, member.User.ID)
@@ -34,14 +38,14 @@ func PolicyMembersInVoice(caches Caches) Policy[discord.Member] {
 	}
 }
 
-// PolicyChannelInclude returns a policy that will only cache channels of the given types.
+// PolicyChannelInclude returns a [Policy] that will only cache channels ([discord.Channel]) of the given [discord.ChannelType] values.
 func PolicyChannelInclude(channelTypes ...discord.ChannelType) Policy[discord.Channel] {
 	return func(channel discord.Channel) bool {
 		return slices.Contains(channelTypes, channel.Type())
 	}
 }
 
-// PolicyChannelExclude returns a policy that will not cache channels of the given types.
+// PolicyChannelExclude returns a [Policy] that will not cache channels ([discord.Channel]) of the given [discord.ChannelType] values.
 func PolicyChannelExclude(channelTypes ...discord.ChannelType) Policy[discord.Channel] {
 	return func(channel discord.Channel) bool {
 		return !slices.Contains(channelTypes, channel.Type())
@@ -51,21 +55,21 @@ func PolicyChannelExclude(channelTypes ...discord.ChannelType) Policy[discord.Ch
 // Policy can be used to define your own policy for when entities should be cached.
 type Policy[T any] func(entity T) bool
 
-// Or allows you to combine the CachePolicy with another, meaning either of them needs to be true
+// Or allows you to combine the [Policy] with another, meaning either of them needs to be true.
 func (p Policy[T]) Or(policy Policy[T]) Policy[T] {
 	return func(entity T) bool {
 		return p(entity) || policy(entity)
 	}
 }
 
-// And allows you to require both CachePolicy(s) to be true for the entity to be cached
+// And allows you to require both [Policy] values to be true for the entity to be cached.
 func (p Policy[T]) And(policy Policy[T]) Policy[T] {
 	return func(entity T) bool {
 		return p(entity) && policy(entity)
 	}
 }
 
-// AnyPolicy is a shorthand for CachePolicy.Or(CachePolicy).Or(CachePolicy) etc.
+// AnyPolicy is a shorthand for chaining [Policy.Or], e.g. Policy.Or(Policy).Or(Policy).
 func AnyPolicy[T any](policies ...Policy[T]) Policy[T] {
 	var policy Policy[T]
 	for _, p := range policies {
@@ -78,7 +82,7 @@ func AnyPolicy[T any](policies ...Policy[T]) Policy[T] {
 	return policy
 }
 
-// AllPolicies is a shorthand for CachePolicy.And(CachePolicy).And(CachePolicy) etc.
+// AllPolicies is a shorthand for chaining [Policy.And], e.g. Policy.And(Policy).And(Policy).
 func AllPolicies[T any](policies ...Policy[T]) Policy[T] {
 	var policy Policy[T]
 	for _, p := range policies {

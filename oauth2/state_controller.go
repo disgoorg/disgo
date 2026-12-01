@@ -4,16 +4,18 @@ import "log/slog"
 
 var _ StateController = (*defaultStateController)(nil)
 
-// StateController is responsible for generating, storing and validating states.
+// StateController is responsible for generating, storing and validating OAuth2 states.
+//
+// See: https://discord.com/developers/docs/topics/oauth2#state-and-security
 type StateController interface {
-	// NewState generates a new random state to be used as a state.
+	// NewState generates and stores a new random state for the given redirect URI.
 	NewState(redirectURI string) string
 
-	// UseState validates a state and returns the redirect url or nil if it is invalid.
+	// UseState validates and consumes a state and returns its redirect URI or an empty string if it is invalid.
 	UseState(state string) string
 }
 
-// NewStateController returns a new empty StateController.
+// NewStateController returns a new empty [StateController].
 func NewStateController(opts ...StateControllerConfigOpt) StateController {
 	cfg := defaultStateControllerConfig()
 	cfg.apply(opts)

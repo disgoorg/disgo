@@ -1,3 +1,4 @@
+// Package slicehelper provides helpers for joining slices into comma-separated strings.
 package slicehelper
 
 import (

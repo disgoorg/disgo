@@ -9,46 +9,67 @@ import (
 	"github.com/disgoorg/disgo/gateway"
 )
 
-// GenericGuildChannel is called upon receiving GuildChannelCreate , GuildChannelUpdate or GuildChannelDelete
+// GenericGuildChannel is called upon receiving [GuildChannelCreate], [GuildChannelUpdate] or [GuildChannelDelete]
+// (requires [gateway.IntentGuilds]).
 type GenericGuildChannel struct {
 	*GenericEvent
+	// ChannelID is the ID of the [discord.Channel].
 	ChannelID snowflake.ID
-	Channel   discord.GuildChannel
-	GuildID   snowflake.ID
+	// Channel is the [discord.GuildChannel].
+	Channel discord.GuildChannel
+	// GuildID is the ID of the [discord.Guild].
+	GuildID snowflake.ID
 }
 
-// Guild returns the discord.Guild the event happened in.
+// Guild returns the [discord.Guild] the event happened in.
 // This will only check cached guilds!
 func (e *GenericGuildChannel) Guild() (discord.CacheGuild, bool) {
 	return e.Client().Caches.Guild(e.GuildID)
 }
 
-// GuildChannelCreate indicates that a new Channel got created in a discord.Guild
+// GuildChannelCreate indicates that a new [discord.GuildChannel] got created in a [discord.Guild].
+//
+// See: https://discord.com/developers/docs/events/gateway-events#channel-create
 type GuildChannelCreate struct {
 	*GenericGuildChannel
 }
 
-// GuildChannelUpdate indicates that a Channel got updated in a discord.Guild
+// GuildChannelUpdate indicates that a [discord.GuildChannel] got updated in a [discord.Guild].
+//
+// See: https://discord.com/developers/docs/events/gateway-events#channel-update
 type GuildChannelUpdate struct {
 	*GenericGuildChannel
+	// OldChannel is the cached channel ([discord.GuildChannel]) before the update, if it was cached.
 	OldChannel discord.GuildChannel
 }
 
-// GuildChannelDelete indicates that a Channel got deleted in a discord.Guild
+// GuildChannelDelete indicates that a [discord.GuildChannel] got deleted in a [discord.Guild].
+//
+// See: https://discord.com/developers/docs/events/gateway-events#channel-delete
 type GuildChannelDelete struct {
 	*GenericGuildChannel
 }
 
-// GuildChannelPinsUpdate indicates a discord.Message got pinned or unpinned in a discord.GuildMessageChannel
+// GuildChannelPinsUpdate indicates a [discord.Message] got pinned or unpinned in a [discord.GuildMessageChannel]
+// (requires [gateway.IntentGuilds]). This is not sent when a pinned message is deleted.
+//
+// See: https://discord.com/developers/docs/events/gateway-events#channel-pins-update
 type GuildChannelPinsUpdate struct {
 	*GenericEvent
-	GuildID             snowflake.ID
-	ChannelID           snowflake.ID
+	// GuildID is the ID of the [discord.Guild].
+	GuildID snowflake.ID
+	// ChannelID is the ID of the [discord.Channel].
+	ChannelID snowflake.ID
+	// NewLastPinTimestamp is the time at which the most recent pinned message was pinned.
 	NewLastPinTimestamp *time.Time
+	// OldLastPinTimestamp is the cached last pin timestamp of the channel before the update, if it was cached.
 	OldLastPinTimestamp *time.Time
 }
 
-// ChannelInfo is sent in response to a gateway.MessageDataRequestChannelInfo command and contains ephemeral data for channels in a guild (requires gateway.IntentGuilds)
+// GuildChannelInfo includes ephemeral data for channels in a [discord.Guild]. It is sent in response to a
+// [gateway.MessageDataRequestChannelInfo] command (requires [gateway.IntentGuilds]).
+//
+// See: https://discord.com/developers/docs/events/gateway-events#channel-info
 type GuildChannelInfo struct {
 	*GenericEvent
 	gateway.EventChannelInfo

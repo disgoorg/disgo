@@ -6,18 +6,26 @@ import (
 	"github.com/disgoorg/disgo/discord"
 )
 
-// UserStatusUpdate generic Status event
+// UserStatusUpdate indicates that a [discord.User]'s [discord.OnlineStatus] changed (requires [gateway.IntentGuildPresences]).
+// It is computed by disgo from Presence Update events ([gateway.EventTypePresenceUpdate]) and the cached presences.
 type UserStatusUpdate struct {
 	*GenericEvent
-	UserID    snowflake.ID
+	// UserID is the ID of the [discord.User].
+	UserID snowflake.ID
+	// OldStatus is the cached status ([discord.OnlineStatus]) before the update.
 	OldStatus discord.OnlineStatus
-	Status    discord.OnlineStatus
+	// Status is the new status ([discord.OnlineStatus]).
+	Status discord.OnlineStatus
 }
 
-// UserClientStatusUpdate generic client-specific Status event
+// UserClientStatusUpdate indicates that a [discord.User]'s platform-dependent [discord.ClientStatus] changed
+// (requires [gateway.IntentGuildPresences]). It is computed by disgo from Presence Update events ([gateway.EventTypePresenceUpdate]) and the cached presences.
 type UserClientStatusUpdate struct {
 	*GenericEvent
-	UserID          snowflake.ID
+	// UserID is the ID of the [discord.User].
+	UserID snowflake.ID
+	// OldClientStatus is the cached [discord.ClientStatus] before the update.
 	OldClientStatus discord.ClientStatus
-	ClientStatus    discord.ClientStatus
+	// ClientStatus is the new [discord.ClientStatus].
+	ClientStatus discord.ClientStatus
 }

@@ -19,8 +19,9 @@ import (
 // DefaultShardSplitCount is the default count a shard should be split into when it needs re-sharding.
 const DefaultShardSplitCount = 2
 
-// ShardManager manages multiple gateway.Gateway connections.
-// For more information on sharding see: https://discord.com/developers/docs/topics/gateway#sharding
+// ShardManager manages multiple [gateway.Gateway] connections.
+//
+// See: https://discord.com/developers/docs/events/gateway#sharding
 type ShardManager interface {
 	// Open opens all configured shards.
 	Open(ctx context.Context)
@@ -31,30 +32,33 @@ type ShardManager interface {
 	// OpenShard opens a specific shard.
 	OpenShard(ctx context.Context, shardID int) error
 
-	// ResumeShard resumes a specific shard with the given sessionID and sequence.
+	// ResumeShard resumes a specific shard with the session ID, sequence and resume URL of the given [ShardState].
 	ResumeShard(ctx context.Context, shardID int, state ShardState) error
 
 	// CloseShard closes a specific shard.
 	CloseShard(ctx context.Context, shardID int)
 
-	// ShardByGuildID returns the gateway.Gateway for the shard that contains the given guild.
+	// ShardByGuildID returns the [gateway.Gateway] for the shard that contains the given guild.
 	ShardByGuildID(guildId snowflake.ID) gateway.Gateway
 
-	// Shard returns the gateway.Gateway for the given shard ID.
+	// Shard returns the [gateway.Gateway] for the given shard ID.
 	Shard(shardID int) gateway.Gateway
 
-	// Shards returns all shards. This function is thread-safe.
+	// Shards returns all shards as [gateway.Gateway] values. This function is thread-safe.
 	Shards() iter.Seq[gateway.Gateway]
 }
 
-// ShardIDByGuild returns the shard ID for the given guildID and shardCount.
+// ShardIDByGuild returns the shard ID for the given guildID and shardCount using Discord's sharding formula:
+// shard_id = (guild_id >> 22) % num_shards.
+//
+// See: https://discord.com/developers/docs/events/gateway#sharding-sharding-formula
 func ShardIDByGuild(guildID snowflake.ID, shardCount int) int {
 	return int((uint64(guildID) >> 22) % uint64(shardCount))
 }
 
 var _ ShardManager = (*shardManagerImpl)(nil)
 
-// New creates a new default ShardManager with the given token, eventHandlerFunc and ConfigOpt(s).
+// New creates a new default [ShardManager] with the given token, eventHandlerFunc and [ConfigOpt] values.
 func New(token string, eventHandlerFunc gateway.EventHandlerFunc, opts ...ConfigOpt) ShardManager {
 	cfg := defaultConfig()
 	cfg.apply(opts)

@@ -5,76 +5,119 @@ import (
 )
 
 const (
-	CDN      = "https://cdn.discordapp.com"
+	// CDN is the base URL of Discord's CDN.
+	//
+	// See: https://discord.com/developers/docs/reference#image-formatting
+	CDN = "https://cdn.discordapp.com"
+	// CDNMedia is the base URL of Discord's media proxy, used for GIF stickers.
 	CDNMedia = "https://media.discordapp.net"
 )
 
+// The CDN endpoints of Discord.
+//
+// See: https://discord.com/developers/docs/reference#image-formatting-cdn-endpoints
 var (
+	// CustomEmoji is the CDN endpoint for custom [Emoji] images.
 	CustomEmoji = NewCDN("/emojis/{emote.id}", FileFormatPNG, FileFormatWebP, FileFormatAVIF, FileFormatGIF)
 
-	GuildIcon            = NewCDN("/icons/{guild.id}/{guild.icon.hash}", FileFormatPNG, FileFormatJPEG, FileFormatWebP, FileFormatGIF)
-	GuildSplash          = NewCDN("/splashes/{guild.id}/{guild.splash.hash}", FileFormatPNG, FileFormatJPEG, FileFormatWebP)
+	// GuildIcon is the CDN endpoint for [Guild] icons.
+	GuildIcon = NewCDN("/icons/{guild.id}/{guild.icon.hash}", FileFormatPNG, FileFormatJPEG, FileFormatWebP, FileFormatGIF)
+	// GuildSplash is the CDN endpoint for guild splash images.
+	GuildSplash = NewCDN("/splashes/{guild.id}/{guild.splash.hash}", FileFormatPNG, FileFormatJPEG, FileFormatWebP)
+	// GuildDiscoverySplash is the CDN endpoint for guild discovery splash images.
 	GuildDiscoverySplash = NewCDN("/discovery-splashes/{guild.id}/{guild.discovery.splash.hash}", FileFormatPNG, FileFormatJPEG, FileFormatWebP)
-	GuildBanner          = NewCDN("/banners/{guild.id}/{guild.banner.hash}", FileFormatPNG, FileFormatJPEG, FileFormatWebP, FileFormatGIF)
+	// GuildBanner is the CDN endpoint for guild banners.
+	GuildBanner = NewCDN("/banners/{guild.id}/{guild.banner.hash}", FileFormatPNG, FileFormatJPEG, FileFormatWebP, FileFormatGIF)
 
+	// GuildScheduledEventCover is the CDN endpoint for [GuildScheduledEvent] cover images.
 	GuildScheduledEventCover = NewCDN("/guild-events/{event.id}/{event.cover.hash}", FileFormatPNG, FileFormatJPEG, FileFormatWebP)
 
+	// RoleIcon is the CDN endpoint for [Role] icons.
 	RoleIcon = NewCDN("/role-icons/{role.id}/{role.icon.hash}", FileFormatPNG, FileFormatJPEG, FileFormatWebP)
 
-	UserBanner        = NewCDN("/banners/{user.id}/{user.banner.hash}", FileFormatPNG, FileFormatJPEG, FileFormatWebP, FileFormatGIF)
-	UserAvatar        = NewCDN("/avatars/{user.id}/{user.avatar.hash}", FileFormatPNG, FileFormatJPEG, FileFormatWebP, FileFormatGIF)
+	// UserBanner is the CDN endpoint for [User] banners.
+	UserBanner = NewCDN("/banners/{user.id}/{user.banner.hash}", FileFormatPNG, FileFormatJPEG, FileFormatWebP, FileFormatGIF)
+	// UserAvatar is the CDN endpoint for user avatars.
+	UserAvatar = NewCDN("/avatars/{user.id}/{user.avatar.hash}", FileFormatPNG, FileFormatJPEG, FileFormatWebP, FileFormatGIF)
+	// DefaultUserAvatar is the CDN endpoint for default user avatars.
 	DefaultUserAvatar = NewCDN("/embed/avatars/{index}", FileFormatPNG)
 
+	// ChannelIcon is the CDN endpoint for [Channel] icons.
 	ChannelIcon = NewCDN("/channel-icons/{channel.id}/{channel.icon.hash}", FileFormatPNG, FileFormatJPEG, FileFormatWebP)
 
+	// MemberAvatar is the CDN endpoint for guild [Member] avatars.
 	MemberAvatar = NewCDN("/guilds/{guild.id}/users/{user.id}/avatars/{member.avatar.hash}", FileFormatPNG, FileFormatJPEG, FileFormatWebP, FileFormatGIF)
+	// MemberBanner is the CDN endpoint for guild member banners.
 	MemberBanner = NewCDN("/guilds/{guild.id}/users/{user.id}/banners/{member.banner.hash}", FileFormatPNG, FileFormatJPEG, FileFormatWebP, FileFormatGIF)
 
+	// AvatarDecoration is the CDN endpoint for avatar decorations ([AvatarDecorationData]).
 	AvatarDecoration = NewCDN("/avatar-decoration-presets/{user.avatar.decoration.hash}", FileFormatPNG)
 
+	// GuildTagBadge is the CDN endpoint for guild tag badges.
 	GuildTagBadge = NewCDN("/guild-tag-badges/{guild.id}/{badge.hash}", FileFormatPNG, FileFormatJPEG, FileFormatWebP)
 
-	ApplicationIcon  = NewCDN("/app-icons/{application.id}/{icon.hash}", FileFormatPNG, FileFormatJPEG, FileFormatWebP)
+	// ApplicationIcon is the CDN endpoint for [Application] icons.
+	ApplicationIcon = NewCDN("/app-icons/{application.id}/{icon.hash}", FileFormatPNG, FileFormatJPEG, FileFormatWebP)
+	// ApplicationCover is the CDN endpoint for application cover images.
 	ApplicationCover = NewCDN("/app-assets/{application.id}/{cover.image.hash}", FileFormatPNG, FileFormatJPEG, FileFormatWebP)
+	// ApplicationAsset is the CDN endpoint for application assets.
 	ApplicationAsset = NewCDN("/app-assets/{application.id}/{asset.id}", FileFormatPNG, FileFormatJPEG, FileFormatWebP)
 
+	// AchievementIcon is the CDN endpoint for achievement icons.
 	AchievementIcon = NewCDN("/app-assets/{application.id}/achievements/{achievement.id}/icons/{icon.hash}", FileFormatPNG, FileFormatJPEG, FileFormatWebP)
 
+	// StorePageAsset is the CDN endpoint for store page assets.
 	StorePageAsset = NewCDN("/app-assets/{application.id}/store/{asset.id}", FileFormatPNG, FileFormatJPEG, FileFormatWebP)
 
+	// TeamIcon is the CDN endpoint for [Team] icons.
 	TeamIcon = NewCDN("/team-icons/{team.id}/{team.icon.hash}", FileFormatPNG, FileFormatJPEG, FileFormatWebP)
 
+	// StickerPackBanner is the CDN endpoint for [StickerPack] banners.
 	StickerPackBanner = NewCDN("/app-assets/710982414301790216/store/{banner.asset.id}", FileFormatPNG, FileFormatJPEG, FileFormatWebP)
-	CustomSticker     = NewCDN("/stickers/{sticker.id}", FileFormatPNG, FileFormatLottie, FileFormatGIF)
+	// CustomSticker is the CDN endpoint for [Sticker] images. GIF stickers are served from [CDNMedia] instead of [CDN].
+	CustomSticker = NewCDN("/stickers/{sticker.id}", FileFormatPNG, FileFormatLottie, FileFormatGIF)
 
+	// AttachmentFile is the CDN endpoint for message [Attachment] files.
 	AttachmentFile = NewCDN("/attachments/{channel.id}/{attachment.id}/{file.name}", FileFormatNone)
 
+	// SoundboardSoundFile is the CDN endpoint for [SoundboardSound] files.
 	SoundboardSoundFile = NewCDN("/soundboard-sounds/{sound.id}", FileFormatNone)
 
+	// NameplateAsset is the CDN endpoint for [Nameplate] collectible assets.
 	NameplateAsset = NewCDN("/assets/collectibles/{nameplate.asset}/asset", FileFormatWebM)
 )
 
-// FileFormat is the type of file on Discord's CDN (https://discord.com/developers/docs/reference#image-formatting-image-formats)
+// FileFormat is the type of file on Discord's CDN.
+//
+// See: https://discord.com/developers/docs/reference#image-formatting-image-formats
 type FileFormat string
 
-// The available FileFormat(s)
+// The available FileFormat values.
 const (
-	FileFormatNone   FileFormat = ""
-	FileFormatPNG    FileFormat = "png"
-	FileFormatJPEG   FileFormat = "jpg"
-	FileFormatWebP   FileFormat = "webp"
-	FileFormatAVIF   FileFormat = "avif"
-	FileFormatGIF    FileFormat = "gif"
+	// FileFormatNone is used for [CDNEndpoint] values which do not take a file extension.
+	FileFormatNone FileFormat = ""
+	// FileFormatPNG is the PNG format.
+	FileFormatPNG FileFormat = "png"
+	// FileFormatJPEG is the JPEG format.
+	FileFormatJPEG FileFormat = "jpg"
+	// FileFormatWebP is the WebP format.
+	FileFormatWebP FileFormat = "webp"
+	// FileFormatAVIF is the AVIF format.
+	FileFormatAVIF FileFormat = "avif"
+	// FileFormatGIF is the GIF format.
+	FileFormatGIF FileFormat = "gif"
+	// FileFormatLottie is the Lottie format.
 	FileFormatLottie FileFormat = "json"
-	FileFormatWebM   FileFormat = "webm"
+	// FileFormatWebM is the WebM format.
+	FileFormatWebM FileFormat = "webm"
 )
 
-// String returns the string representation of the FileFormat
+// String returns the string representation of the FileFormat.
 func (f FileFormat) String() string {
 	return string(f)
 }
 
-// Animated returns true if the FileFormat is animated
+// Animated returns true if the FileFormat supports animation.
 func (f FileFormat) Animated() bool {
 	switch f {
 	case FileFormatWebP, FileFormatAVIF, FileFormatGIF, FileFormatWebM:
@@ -84,6 +127,8 @@ func (f FileFormat) Animated() bool {
 	}
 }
 
+// NewCDN returns a new [CDNEndpoint] with the given route and supported [FileFormat] values.
+// The first file format is used as the default format.
 func NewCDN(route string, fileFormats ...FileFormat) *CDNEndpoint {
 	return &CDNEndpoint{
 		Route:   route,
@@ -91,11 +136,17 @@ func NewCDN(route string, fileFormats ...FileFormat) *CDNEndpoint {
 	}
 }
 
+// CDNEndpoint is an endpoint on Discord's CDN.
+//
+// See: https://discord.com/developers/docs/reference#image-formatting-cdn-endpoints
 type CDNEndpoint struct {
-	Route   string
+	// Route is the route of the endpoint with its URL parameters as placeholders.
+	Route string
+	// Formats are the [FileFormat] values supported by the endpoint.
 	Formats []FileFormat
 }
 
+// URL returns the full URL of the CDNEndpoint in the given [FileFormat] with the given query values and URL parameters.
 func (e CDNEndpoint) URL(format FileFormat, values QueryValues, params ...any) string {
 	query := values.Encode()
 	if query != "" {
@@ -115,6 +166,7 @@ func (e CDNEndpoint) URL(format FileFormat, values QueryValues, params ...any) s
 	return urlPrint(route, params...) + query
 }
 
+// DefaultCDNConfig returns a new [CDNConfig] with the given [FileFormat] and no query values.
 func DefaultCDNConfig(format FileFormat) *CDNConfig {
 	return &CDNConfig{
 		Format: format,
@@ -122,26 +174,35 @@ func DefaultCDNConfig(format FileFormat) *CDNConfig {
 	}
 }
 
+// CDNConfig is the configuration used to build a CDN URL.
 type CDNConfig struct {
+	// Format is the [FileFormat] of the requested file.
 	Format FileFormat
+	// Values are the query values appended to the URL.
 	Values QueryValues
 }
 
-// Apply applies the given ConfigOpt(s) to the Config
+// Apply applies the given [CDNOpt] values to the CDNConfig.
 func (c *CDNConfig) Apply(opts []CDNOpt) {
 	for _, opt := range opts {
 		opt(c)
 	}
 }
 
+// CDNOpt is a functional option to configure a [CDNConfig].
 type CDNOpt func(config *CDNConfig)
 
+// WithSize sets the size query parameter of the requested image.
+// Image size can be any power of two between 16 and 4096.
+//
+// See: https://discord.com/developers/docs/reference#image-formatting
 func WithSize(size int) CDNOpt {
 	return func(config *CDNConfig) {
 		config.Values["size"] = size
 	}
 }
 
+// WithFormat sets the [FileFormat] of the requested file.
 func WithFormat(format FileFormat) CDNOpt {
 	return func(config *CDNConfig) {
 		config.Format = format

@@ -1,7 +1,11 @@
 package discord
 
+// Locale is a language code supported by Discord.
+//
+// See: https://discord.com/developers/docs/reference#locales
 type Locale string
 
+// String returns the English name of the Locale, or "unknown" if the Locale is not known.
 func (l Locale) String() string {
 	if name, ok := Locales[l]; ok {
 		return name
@@ -9,10 +13,12 @@ func (l Locale) String() string {
 	return LocaleUnknown.String()
 }
 
+// Code returns the locale code of the Locale (e.g. "en-US").
 func (l Locale) Code() string {
 	return string(l)
 }
 
+// All [Locale] values supported by Discord. [LocaleUnknown] is used for unknown or missing locales.
 const (
 	LocaleEnglishUS    Locale = "en-US"
 	LocaleEnglishGB    Locale = "en-GB"
@@ -49,6 +55,7 @@ const (
 	LocaleUnknown      Locale = ""
 )
 
+// Locales maps each [Locale] to its English name.
 var Locales = map[Locale]string{
 	LocaleEnglishUS:    "English (United States)",
 	LocaleEnglishGB:    "English (Great Britain)",

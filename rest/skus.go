@@ -8,15 +8,37 @@ import (
 
 var _ SKUs = (*skusImpl)(nil)
 
+// NewSKUs returns a new [SKUs] which uses the given [Client] to make requests.
 func NewSKUs(client Client) SKUs {
 	return &skusImpl{client: client}
 }
 
+// SKUs provides access to Discord's SKU and subscription endpoints.
+//
+// See: https://discord.com/developers/docs/resources/sku
 type SKUs interface {
+	// GetSKUs returns all [discord.SKU] objects for a given application.
+	//
+	// See: https://discord.com/developers/docs/resources/sku#list-skus
 	GetSKUs(applicationID snowflake.ID, opts ...RequestOpt) ([]discord.SKU, error)
 
+	// GetSKUSubscriptions returns all subscriptions containing the [discord.SKU], filtered by user. Returns a list of [discord.Subscription] objects.
+	//
+	// before lists subscriptions before this ID.
+	// after lists subscriptions after this ID.
+	// limit is the number of results to return (1-100).
+	// userID is the user ID for which to return subscriptions. Required except for OAuth queries.
+	//
+	// See: https://discord.com/developers/docs/resources/subscription#list-sku-subscriptions
 	GetSKUSubscriptions(skuID snowflake.ID, before snowflake.ID, after snowflake.ID, limit int, userID snowflake.ID, opts ...RequestOpt) ([]discord.Subscription, error)
+	// GetSKUSubscriptionsPage returns a [Page] which pages through the subscriptions of a SKU using [SKUs.GetSKUSubscriptions], starting at startID.
+	// limit is the number of results to return per page (1-100).
+	//
+	// See: https://discord.com/developers/docs/resources/subscription#list-sku-subscriptions
 	GetSKUSubscriptionsPage(skuID snowflake.ID, userID snowflake.ID, startID snowflake.ID, limit int, opts ...RequestOpt) Page[discord.Subscription]
+	// GetSKUSubscription gets a subscription by its ID. Returns a [discord.Subscription].
+	//
+	// See: https://discord.com/developers/docs/resources/subscription#get-sku-subscription
 	GetSKUSubscription(skuID snowflake.ID, subscriptionID snowflake.ID, opts ...RequestOpt) (*discord.Subscription, error)
 }
 

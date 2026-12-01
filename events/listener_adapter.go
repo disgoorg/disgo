@@ -9,209 +9,361 @@ import (
 
 var _ bot.EventListener = (*ListenerAdapter)(nil)
 
-// ListenerAdapter lets you override the handles for receiving events
+// ListenerAdapter is a [bot.EventListener] which lets you set handler funcs for the events you want to receive.
 type ListenerAdapter struct {
-	// raw event
+	// OnRaw is called for [Raw] events.
 	OnRaw func(event *Raw)
 
-	// heartbeat ack event
+	// OnHeartbeatAck is called for [HeartbeatAck] events.
 	OnHeartbeatAck func(event *HeartbeatAck)
 
-	// gateway ratelimited event
+	// OnGatewayRateLimited is called for [GatewayRateLimited] events.
 	OnGatewayRateLimited func(event *GatewayRateLimited)
 
-	// GuildApplicationCommandPermissionsUpdate
+	// OnGuildApplicationCommandPermissionsUpdate is called for [GuildApplicationCommandPermissionsUpdate] events.
 	OnGuildApplicationCommandPermissionsUpdate func(event *GuildApplicationCommandPermissionsUpdate)
 
 	// AutoModeration
-	OnAutoModerationRuleCreate      func(event *AutoModerationRuleCreate)
-	OnAutoModerationRuleUpdate      func(event *AutoModerationRuleUpdate)
-	OnAutoModerationRuleDelete      func(event *AutoModerationRuleDelete)
+
+	// OnAutoModerationRuleCreate is called for [AutoModerationRuleCreate] events.
+	OnAutoModerationRuleCreate func(event *AutoModerationRuleCreate)
+	// OnAutoModerationRuleUpdate is called for [AutoModerationRuleUpdate] events.
+	OnAutoModerationRuleUpdate func(event *AutoModerationRuleUpdate)
+	// OnAutoModerationRuleDelete is called for [AutoModerationRuleDelete] events.
+	OnAutoModerationRuleDelete func(event *AutoModerationRuleDelete)
+	// OnAutoModerationActionExecution is called for [AutoModerationActionExecution] events.
 	OnAutoModerationActionExecution func(event *AutoModerationActionExecution)
 
 	// Thread Events
+
+	// OnThreadCreate is called for [ThreadCreate] events.
 	OnThreadCreate func(event *ThreadCreate)
+	// OnThreadUpdate is called for [ThreadUpdate] events.
 	OnThreadUpdate func(event *ThreadUpdate)
+	// OnThreadDelete is called for [ThreadDelete] events.
 	OnThreadDelete func(event *ThreadDelete)
-	OnThreadShow   func(event *ThreadShow)
-	OnThreadHide   func(event *ThreadHide)
+	// OnThreadShow is called for [ThreadShow] events.
+	OnThreadShow func(event *ThreadShow)
+	// OnThreadHide is called for [ThreadHide] events.
+	OnThreadHide func(event *ThreadHide)
 
 	// ThreadMember Events
-	OnThreadMemberAdd    func(event *ThreadMemberAdd)
+
+	// OnThreadMemberAdd is called for [ThreadMemberAdd] events.
+	OnThreadMemberAdd func(event *ThreadMemberAdd)
+	// OnThreadMemberUpdate is called for [ThreadMemberUpdate] events.
 	OnThreadMemberUpdate func(event *ThreadMemberUpdate)
+	// OnThreadMemberRemove is called for [ThreadMemberRemove] events.
 	OnThreadMemberRemove func(event *ThreadMemberRemove)
 
 	// Guild Channel Events
-	OnGuildChannelCreate     func(event *GuildChannelCreate)
-	OnGuildChannelUpdate     func(event *GuildChannelUpdate)
-	OnGuildChannelDelete     func(event *GuildChannelDelete)
-	OnGuildChannelInfo       func(event *GuildChannelInfo)
+
+	// OnGuildChannelCreate is called for [GuildChannelCreate] events.
+	OnGuildChannelCreate func(event *GuildChannelCreate)
+	// OnGuildChannelUpdate is called for [GuildChannelUpdate] events.
+	OnGuildChannelUpdate func(event *GuildChannelUpdate)
+	// OnGuildChannelDelete is called for [GuildChannelDelete] events.
+	OnGuildChannelDelete func(event *GuildChannelDelete)
+	// OnGuildChannelInfo is called for [GuildChannelInfo] events.
+	OnGuildChannelInfo func(event *GuildChannelInfo)
+	// OnGuildChannelPinsUpdate is called for [GuildChannelPinsUpdate] events.
 	OnGuildChannelPinsUpdate func(event *GuildChannelPinsUpdate)
 
 	// DM Channel Events
+
+	// OnDMChannelPinsUpdate is called for [DMChannelPinsUpdate] events.
 	OnDMChannelPinsUpdate func(event *DMChannelPinsUpdate)
 
 	// Channel Message Events
+
+	// OnDMMessageCreate is called for [DMMessageCreate] events.
 	OnDMMessageCreate func(event *DMMessageCreate)
+	// OnDMMessageUpdate is called for [DMMessageUpdate] events.
 	OnDMMessageUpdate func(event *DMMessageUpdate)
+	// OnDMMessageDelete is called for [DMMessageDelete] events.
 	OnDMMessageDelete func(event *DMMessageDelete)
 
 	// Channel Reaction Events
-	OnDMMessageReactionAdd         func(event *DMMessageReactionAdd)
-	OnDMMessageReactionRemove      func(event *DMMessageReactionRemove)
+
+	// OnDMMessageReactionAdd is called for [DMMessageReactionAdd] events.
+	OnDMMessageReactionAdd func(event *DMMessageReactionAdd)
+	// OnDMMessageReactionRemove is called for [DMMessageReactionRemove] events.
+	OnDMMessageReactionRemove func(event *DMMessageReactionRemove)
+	// OnDMMessageReactionRemoveEmoji is called for [DMMessageReactionRemoveEmoji] events.
 	OnDMMessageReactionRemoveEmoji func(event *DMMessageReactionRemoveEmoji)
-	OnDMMessageReactionRemoveAll   func(event *DMMessageReactionRemoveAll)
+	// OnDMMessageReactionRemoveAll is called for [DMMessageReactionRemoveAll] events.
+	OnDMMessageReactionRemoveAll func(event *DMMessageReactionRemoveAll)
 
 	// Emoji Events
+
+	// OnEmojisUpdate is called for [EmojisUpdate] events.
 	OnEmojisUpdate func(event *EmojisUpdate)
-	OnEmojiCreate  func(event *EmojiCreate)
-	OnEmojiUpdate  func(event *EmojiUpdate)
-	OnEmojiDelete  func(event *EmojiDelete)
+	// OnEmojiCreate is called for [EmojiCreate] events.
+	OnEmojiCreate func(event *EmojiCreate)
+	// OnEmojiUpdate is called for [EmojiUpdate] events.
+	OnEmojiUpdate func(event *EmojiUpdate)
+	// OnEmojiDelete is called for [EmojiDelete] events.
+	OnEmojiDelete func(event *EmojiDelete)
 
 	// Entitlement Events
+
+	// OnEntitlementCreate is called for [EntitlementCreate] events.
 	OnEntitlementCreate func(event *EntitlementCreate)
+	// OnEntitlementUpdate is called for [EntitlementUpdate] events.
 	OnEntitlementUpdate func(event *EntitlementUpdate)
+	// OnEntitlementDelete is called for [EntitlementDelete] events.
 	OnEntitlementDelete func(event *EntitlementDelete)
 
 	// Subscription Events
+
+	// OnSubscriptionCreate is called for [SubscriptionCreate] events.
 	OnSubscriptionCreate func(event *SubscriptionCreate)
+	// OnSubscriptionUpdate is called for [SubscriptionUpdate] events.
 	OnSubscriptionUpdate func(event *SubscriptionUpdate)
+	// OnSubscriptionDelete is called for [SubscriptionDelete] events.
 	OnSubscriptionDelete func(event *SubscriptionDelete)
 
 	// Sticker Events
+
+	// OnStickersUpdate is called for [StickersUpdate] events.
 	OnStickersUpdate func(event *StickersUpdate)
-	OnStickerCreate  func(event *StickerCreate)
-	OnStickerUpdate  func(event *StickerUpdate)
-	OnStickerDelete  func(event *StickerDelete)
+	// OnStickerCreate is called for [StickerCreate] events.
+	OnStickerCreate func(event *StickerCreate)
+	// OnStickerUpdate is called for [StickerUpdate] events.
+	OnStickerUpdate func(event *StickerUpdate)
+	// OnStickerDelete is called for [StickerDelete] events.
+	OnStickerDelete func(event *StickerDelete)
 
 	// gateway status Events
-	OnReady   func(event *Ready)
+
+	// OnReady is called for [Ready] events.
+	OnReady func(event *Ready)
+	// OnResumed is called for [Resumed] events.
 	OnResumed func(event *Resumed)
 
 	// Guild Events
-	OnGuildJoin                func(event *GuildJoin)
-	OnGuildUpdate              func(event *GuildUpdate)
-	OnGuildLeave               func(event *GuildLeave)
-	OnGuildAvailable           func(event *GuildAvailable)
-	OnGuildUnavailable         func(event *GuildUnavailable)
-	OnGuildReady               func(event *GuildReady)
-	OnGuildsReady              func(event *GuildsReady)
-	OnGuildBan                 func(event *GuildBan)
-	OnGuildUnban               func(event *GuildUnban)
+
+	// OnGuildJoin is called for [GuildJoin] events.
+	OnGuildJoin func(event *GuildJoin)
+	// OnGuildUpdate is called for [GuildUpdate] events.
+	OnGuildUpdate func(event *GuildUpdate)
+	// OnGuildLeave is called for [GuildLeave] events.
+	OnGuildLeave func(event *GuildLeave)
+	// OnGuildAvailable is called for [GuildAvailable] events.
+	OnGuildAvailable func(event *GuildAvailable)
+	// OnGuildUnavailable is called for [GuildUnavailable] events.
+	OnGuildUnavailable func(event *GuildUnavailable)
+	// OnGuildReady is called for [GuildReady] events.
+	OnGuildReady func(event *GuildReady)
+	// OnGuildsReady is called for [GuildsReady] events.
+	OnGuildsReady func(event *GuildsReady)
+	// OnGuildBan is called for [GuildBan] events.
+	OnGuildBan func(event *GuildBan)
+	// OnGuildUnban is called for [GuildUnban] events.
+	OnGuildUnban func(event *GuildUnban)
+	// OnGuildAuditLogEntryCreate is called for [GuildAuditLogEntryCreate] events.
 	OnGuildAuditLogEntryCreate func(event *GuildAuditLogEntryCreate)
 
 	// Guild Invite Events
+
+	// OnGuildInviteCreate is called for [InviteCreate] events.
 	OnGuildInviteCreate func(event *InviteCreate)
+	// OnGuildInviteDelete is called for [InviteDelete] events.
 	OnGuildInviteDelete func(event *InviteDelete)
 
 	// Guild Member Events
-	OnGuildMemberJoin   func(event *GuildMemberJoin)
+
+	// OnGuildMemberJoin is called for [GuildMemberJoin] events.
+	OnGuildMemberJoin func(event *GuildMemberJoin)
+	// OnGuildMemberUpdate is called for [GuildMemberUpdate] events.
 	OnGuildMemberUpdate func(event *GuildMemberUpdate)
-	OnGuildMemberLeave  func(event *GuildMemberLeave)
+	// OnGuildMemberLeave is called for [GuildMemberLeave] events.
+	OnGuildMemberLeave func(event *GuildMemberLeave)
 
 	// Guild Message Events
+
+	// OnGuildMessageCreate is called for [GuildMessageCreate] events.
 	OnGuildMessageCreate func(event *GuildMessageCreate)
+	// OnGuildMessageUpdate is called for [GuildMessageUpdate] events.
 	OnGuildMessageUpdate func(event *GuildMessageUpdate)
+	// OnGuildMessageDelete is called for [GuildMessageDelete] events.
 	OnGuildMessageDelete func(event *GuildMessageDelete)
 
 	// Guild Message Reaction Events
-	OnGuildMessageReactionAdd         func(event *GuildMessageReactionAdd)
-	OnGuildMessageReactionRemove      func(event *GuildMessageReactionRemove)
+
+	// OnGuildMessageReactionAdd is called for [GuildMessageReactionAdd] events.
+	OnGuildMessageReactionAdd func(event *GuildMessageReactionAdd)
+	// OnGuildMessageReactionRemove is called for [GuildMessageReactionRemove] events.
+	OnGuildMessageReactionRemove func(event *GuildMessageReactionRemove)
+	// OnGuildMessageReactionRemoveEmoji is called for [GuildMessageReactionRemoveEmoji] events.
 	OnGuildMessageReactionRemoveEmoji func(event *GuildMessageReactionRemoveEmoji)
-	OnGuildMessageReactionRemoveAll   func(event *GuildMessageReactionRemoveAll)
+	// OnGuildMessageReactionRemoveAll is called for [GuildMessageReactionRemoveAll] events.
+	OnGuildMessageReactionRemoveAll func(event *GuildMessageReactionRemoveAll)
 
 	// Guild Soundboard Events
-	OnGuildSoundboardSoundCreate  func(event *GuildSoundboardSoundCreate)
-	OnGuildSoundboardSoundUpdate  func(event *GuildSoundboardSoundUpdate)
-	OnGuildSoundboardSoundDelete  func(event *GuildSoundboardSoundDelete)
+
+	// OnGuildSoundboardSoundCreate is called for [GuildSoundboardSoundCreate] events.
+	OnGuildSoundboardSoundCreate func(event *GuildSoundboardSoundCreate)
+	// OnGuildSoundboardSoundUpdate is called for [GuildSoundboardSoundUpdate] events.
+	OnGuildSoundboardSoundUpdate func(event *GuildSoundboardSoundUpdate)
+	// OnGuildSoundboardSoundDelete is called for [GuildSoundboardSoundDelete] events.
+	OnGuildSoundboardSoundDelete func(event *GuildSoundboardSoundDelete)
+	// OnGuildSoundboardSoundsUpdate is called for [GuildSoundboardSoundsUpdate] events.
 	OnGuildSoundboardSoundsUpdate func(event *GuildSoundboardSoundsUpdate)
-	OnSoundboardSounds            func(event *SoundboardSounds)
+	// OnSoundboardSounds is called for [SoundboardSounds] events.
+	OnSoundboardSounds func(event *SoundboardSounds)
 
 	// Guild Voice Events
-	OnVoiceServerUpdate                func(event *VoiceServerUpdate)
-	OnGuildVoiceChannelEffectSend      func(event *GuildVoiceChannelEffectSend)
-	OnGuildVoiceChannelStatusUpdate    func(event *GuildVoiceChannelStatusUpdate)
+
+	// OnVoiceServerUpdate is called for [VoiceServerUpdate] events.
+	OnVoiceServerUpdate func(event *VoiceServerUpdate)
+	// OnGuildVoiceChannelEffectSend is called for [GuildVoiceChannelEffectSend] events.
+	OnGuildVoiceChannelEffectSend func(event *GuildVoiceChannelEffectSend)
+	// OnGuildVoiceChannelStatusUpdate is called for [GuildVoiceChannelStatusUpdate] events.
+	OnGuildVoiceChannelStatusUpdate func(event *GuildVoiceChannelStatusUpdate)
+	// OnGuildVoiceChannelStartTimeUpdate is called for [GuildVoiceChannelStartTimeUpdate] events.
 	OnGuildVoiceChannelStartTimeUpdate func(event *GuildVoiceChannelStartTimeUpdate)
-	OnGuildVoiceStateUpdate            func(event *GuildVoiceStateUpdate)
-	OnGuildVoiceJoin                   func(event *GuildVoiceJoin)
-	OnGuildVoiceMove                   func(event *GuildVoiceMove)
-	OnGuildVoiceLeave                  func(event *GuildVoiceLeave)
+	// OnGuildVoiceStateUpdate is called for [GuildVoiceStateUpdate] events.
+	OnGuildVoiceStateUpdate func(event *GuildVoiceStateUpdate)
+	// OnGuildVoiceJoin is called for [GuildVoiceJoin] events.
+	OnGuildVoiceJoin func(event *GuildVoiceJoin)
+	// OnGuildVoiceMove is called for [GuildVoiceMove] events.
+	OnGuildVoiceMove func(event *GuildVoiceMove)
+	// OnGuildVoiceLeave is called for [GuildVoiceLeave] events.
+	OnGuildVoiceLeave func(event *GuildVoiceLeave)
 
 	// Guild StageInstance Events
+
+	// OnStageInstanceCreate is called for [StageInstanceCreate] events.
 	OnStageInstanceCreate func(event *StageInstanceCreate)
+	// OnStageInstanceUpdate is called for [StageInstanceUpdate] events.
 	OnStageInstanceUpdate func(event *StageInstanceUpdate)
+	// OnStageInstanceDelete is called for [StageInstanceDelete] events.
 	OnStageInstanceDelete func(event *StageInstanceDelete)
 
 	// Guild Role Events
+
+	// OnRoleCreate is called for [RoleCreate] events.
 	OnRoleCreate func(event *RoleCreate)
+	// OnRoleUpdate is called for [RoleUpdate] events.
 	OnRoleUpdate func(event *RoleUpdate)
+	// OnRoleDelete is called for [RoleDelete] events.
 	OnRoleDelete func(event *RoleDelete)
 
 	// Guild Scheduled Events
-	OnGuildScheduledEventCreate     func(event *GuildScheduledEventCreate)
-	OnGuildScheduledEventUpdate     func(event *GuildScheduledEventUpdate)
-	OnGuildScheduledEventDelete     func(event *GuildScheduledEventDelete)
-	OnGuildScheduledEventUserAdd    func(event *GuildScheduledEventUserAdd)
+
+	// OnGuildScheduledEventCreate is called for [GuildScheduledEventCreate] events.
+	OnGuildScheduledEventCreate func(event *GuildScheduledEventCreate)
+	// OnGuildScheduledEventUpdate is called for [GuildScheduledEventUpdate] events.
+	OnGuildScheduledEventUpdate func(event *GuildScheduledEventUpdate)
+	// OnGuildScheduledEventDelete is called for [GuildScheduledEventDelete] events.
+	OnGuildScheduledEventDelete func(event *GuildScheduledEventDelete)
+	// OnGuildScheduledEventUserAdd is called for [GuildScheduledEventUserAdd] events.
+	OnGuildScheduledEventUserAdd func(event *GuildScheduledEventUserAdd)
+	// OnGuildScheduledEventUserRemove is called for [GuildScheduledEventUserRemove] events.
 	OnGuildScheduledEventUserRemove func(event *GuildScheduledEventUserRemove)
 
 	// Interaction Events
-	OnInteraction                   func(event *InteractionCreate)
+
+	// OnInteraction is called for [InteractionCreate] events.
+	OnInteraction func(event *InteractionCreate)
+	// OnApplicationCommandInteraction is called for [ApplicationCommandInteractionCreate] events.
 	OnApplicationCommandInteraction func(event *ApplicationCommandInteractionCreate)
-	OnComponentInteraction          func(event *ComponentInteractionCreate)
-	OnAutocompleteInteraction       func(event *AutocompleteInteractionCreate)
-	OnModalSubmit                   func(event *ModalSubmitInteractionCreate)
+	// OnComponentInteraction is called for [ComponentInteractionCreate] events.
+	OnComponentInteraction func(event *ComponentInteractionCreate)
+	// OnAutocompleteInteraction is called for [AutocompleteInteractionCreate] events.
+	OnAutocompleteInteraction func(event *AutocompleteInteractionCreate)
+	// OnModalSubmit is called for [ModalSubmitInteractionCreate] events.
+	OnModalSubmit func(event *ModalSubmitInteractionCreate)
 
 	// Message Events
+
+	// OnMessageCreate is called for [MessageCreate] events.
 	OnMessageCreate func(event *MessageCreate)
+	// OnMessageUpdate is called for [MessageUpdate] events.
 	OnMessageUpdate func(event *MessageUpdate)
+	// OnMessageDelete is called for [MessageDelete] events.
 	OnMessageDelete func(event *MessageDelete)
 
 	// Message Poll Events
-	OnMessagePollVoteAdd    func(event *MessagePollVoteAdd)
+
+	// OnMessagePollVoteAdd is called for [MessagePollVoteAdd] events.
+	OnMessagePollVoteAdd func(event *MessagePollVoteAdd)
+	// OnMessagePollVoteRemove is called for [MessagePollVoteRemove] events.
 	OnMessagePollVoteRemove func(event *MessagePollVoteRemove)
 
 	// DM Message Poll Events
-	OnDMMessagePollVoteAdd    func(event *DMMessagePollVoteAdd)
+
+	// OnDMMessagePollVoteAdd is called for [DMMessagePollVoteAdd] events.
+	OnDMMessagePollVoteAdd func(event *DMMessagePollVoteAdd)
+	// OnDMMessagePollVoteRemove is called for [DMMessagePollVoteRemove] events.
 	OnDMMessagePollVoteRemove func(event *DMMessagePollVoteRemove)
 
 	// Guild Message Poll Events
-	OnGuildMessagePollVoteAdd    func(event *GuildMessagePollVoteAdd)
+
+	// OnGuildMessagePollVoteAdd is called for [GuildMessagePollVoteAdd] events.
+	OnGuildMessagePollVoteAdd func(event *GuildMessagePollVoteAdd)
+	// OnGuildMessagePollVoteRemove is called for [GuildMessagePollVoteRemove] events.
 	OnGuildMessagePollVoteRemove func(event *GuildMessagePollVoteRemove)
 
 	// Message Reaction Events
-	OnMessageReactionAdd         func(event *MessageReactionAdd)
-	OnMessageReactionRemove      func(event *MessageReactionRemove)
+
+	// OnMessageReactionAdd is called for [MessageReactionAdd] events.
+	OnMessageReactionAdd func(event *MessageReactionAdd)
+	// OnMessageReactionRemove is called for [MessageReactionRemove] events.
+	OnMessageReactionRemove func(event *MessageReactionRemove)
+	// OnMessageReactionRemoveEmoji is called for [MessageReactionRemoveEmoji] events.
 	OnMessageReactionRemoveEmoji func(event *MessageReactionRemoveEmoji)
-	OnMessageReactionRemoveAll   func(event *MessageReactionRemoveAll)
+	// OnMessageReactionRemoveAll is called for [MessageReactionRemoveAll] events.
+	OnMessageReactionRemoveAll func(event *MessageReactionRemoveAll)
 
 	// Self Events
+
+	// OnSelfUpdate is called for [SelfUpdate] events.
 	OnSelfUpdate func(event *SelfUpdate)
 
 	// User Events
-	OnUserUpdate             func(event *UserUpdate)
-	OnUserTypingStart        func(event *UserTypingStart)
-	OnGuildMemberTypingStart func(event *GuildMemberTypingStart)
-	OnDMUserTypingStart      func(event *DMUserTypingStart)
 
+	// OnUserUpdate is called for [UserUpdate] events.
+	OnUserUpdate func(event *UserUpdate)
+	// OnUserTypingStart is called for [UserTypingStart] events.
+	OnUserTypingStart func(event *UserTypingStart)
+	// OnGuildMemberTypingStart is called for [GuildMemberTypingStart] events.
+	OnGuildMemberTypingStart func(event *GuildMemberTypingStart)
+	// OnDMUserTypingStart is called for [DMUserTypingStart] events.
+	OnDMUserTypingStart func(event *DMUserTypingStart)
+
+	// OnPresenceUpdate is called for [PresenceUpdate] events.
 	OnPresenceUpdate func(event *PresenceUpdate)
 
 	// User Activity Events
-	OnUserActivityStart  func(event *UserActivityStart)
-	OnUserActivityUpdate func(event *UserActivityUpdate)
-	OnUserActivityStop   func(event *UserActivityStop)
 
-	OnUserStatusUpdate       func(event *UserStatusUpdate)
+	// OnUserActivityStart is called for [UserActivityStart] events.
+	OnUserActivityStart func(event *UserActivityStart)
+	// OnUserActivityUpdate is called for [UserActivityUpdate] events.
+	OnUserActivityUpdate func(event *UserActivityUpdate)
+	// OnUserActivityStop is called for [UserActivityStop] events.
+	OnUserActivityStop func(event *UserActivityStop)
+
+	// OnUserStatusUpdate is called for [UserStatusUpdate] events.
+	OnUserStatusUpdate func(event *UserStatusUpdate)
+	// OnUserClientStatusUpdate is called for [UserClientStatusUpdate] events.
 	OnUserClientStatusUpdate func(event *UserClientStatusUpdate)
 
-	OnIntegrationCreate       func(event *IntegrationCreate)
-	OnIntegrationUpdate       func(event *IntegrationUpdate)
-	OnIntegrationDelete       func(event *IntegrationDelete)
+	// OnIntegrationCreate is called for [IntegrationCreate] events.
+	OnIntegrationCreate func(event *IntegrationCreate)
+	// OnIntegrationUpdate is called for [IntegrationUpdate] events.
+	OnIntegrationUpdate func(event *IntegrationUpdate)
+	// OnIntegrationDelete is called for [IntegrationDelete] events.
+	OnIntegrationDelete func(event *IntegrationDelete)
+	// OnGuildIntegrationsUpdate is called for [GuildIntegrationsUpdate] events.
 	OnGuildIntegrationsUpdate func(event *GuildIntegrationsUpdate)
 
+	// OnGuildWebhooksUpdate is called for [WebhooksUpdate] events.
 	OnGuildWebhooksUpdate func(event *WebhooksUpdate)
 }
 
-// OnEvent is getting called everytime we receive an event
+// OnEvent is called for every event and dispatches it to the matching handler func, if set.
 func (l *ListenerAdapter) OnEvent(event bot.Event) {
 	switch e := event.(type) {
 	case *Raw:

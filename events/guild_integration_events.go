@@ -6,45 +6,69 @@ import (
 	"github.com/disgoorg/disgo/discord"
 )
 
-// GenericIntegration is called upon receiving IntegrationCreate, IntegrationUpdate or IntegrationDelete(requires the gateway.IntentGuildIntegrations)
+// GenericIntegration is called upon receiving [IntegrationCreate] or [IntegrationUpdate]
+// (requires [gateway.IntentGuildIntegrations]).
 type GenericIntegration struct {
 	*GenericEvent
-	GuildID     snowflake.ID
+	// GuildID is the ID of the [discord.Guild].
+	GuildID snowflake.ID
+	// Integration is the [discord.Integration].
 	Integration discord.Integration
 }
 
-// Guild returns the Guild this Integration was created in.
+// Guild returns the [discord.Guild] this integration was created in.
 // This will only check cached guilds!
 func (e *GenericIntegration) Guild() (discord.CacheGuild, bool) {
 	return e.Client().Caches.Guild(e.GuildID)
 }
 
-// IntegrationCreate indicates that a new Integration was created in a Guild
+// IntegrationCreate indicates that a new [discord.Integration] was created in a [discord.Guild]
+// (requires [gateway.IntentGuildIntegrations]).
+//
+// See: https://discord.com/developers/docs/events/gateway-events#integration-create
 type IntegrationCreate struct {
 	*GenericIntegration
 }
 
-// IntegrationUpdate indicates that an integration was updated in a Guild
+// IntegrationUpdate indicates that a [discord.Integration] was updated in a [discord.Guild]
+// (requires [gateway.IntentGuildIntegrations]).
+//
+// See: https://discord.com/developers/docs/events/gateway-events#integration-update
 type IntegrationUpdate struct {
 	*GenericIntegration
 }
 
-// IntegrationDelete indicates that an Integration was deleted from a Guild
+// IntegrationDelete indicates that a [discord.Integration] was deleted from a [discord.Guild]
+// (requires [gateway.IntentGuildIntegrations]).
+//
+// See: https://discord.com/developers/docs/events/gateway-events#integration-delete
 type IntegrationDelete struct {
 	*GenericEvent
-	ID            snowflake.ID
-	GuildID       snowflake.ID
+	// ID is the [discord.Integration] ID.
+	ID snowflake.ID
+	// GuildID is the ID of the [discord.Guild].
+	GuildID snowflake.ID
+	// ApplicationID is the ID of the bot/OAuth2 application ([discord.Application]) for this discord integration.
 	ApplicationID *snowflake.ID
 }
 
-// GuildIntegrationsUpdate indicates that a Guild's integrations were updated
+// GuildIntegrationsUpdate indicates that a [discord.Guild]'s integrations were updated
+// (requires [gateway.IntentGuildIntegrations]).
+//
+// See: https://discord.com/developers/docs/events/gateway-events#guild-integrations-update
 type GuildIntegrationsUpdate struct {
 	*GenericEvent
+	// GuildID is the ID of the [discord.Guild] whose integrations were updated.
 	GuildID snowflake.ID
 }
 
-// GuildApplicationCommandPermissionsUpdate indicates that a Guild's application's permissions were updated
+// GuildApplicationCommandPermissionsUpdate indicates that an application command's permissions
+// ([discord.ApplicationCommandPermissions]) were updated in a
+// [discord.Guild].
+//
+// See: https://discord.com/developers/docs/events/gateway-events#application-command-permissions-update
 type GuildApplicationCommandPermissionsUpdate struct {
 	*GenericEvent
+	// Permissions are the updated application command permissions ([discord.ApplicationCommandPermissions]).
 	Permissions discord.ApplicationCommandPermissions
 }

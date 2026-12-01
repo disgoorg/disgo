@@ -18,7 +18,7 @@ var _ MemberChunkingManager = (*memberChunkingManagerImpl)(nil)
 // ErrNoUserIDs is returned when no user IDs are provided to request members.
 var ErrNoUserIDs = errors.New("no user ids to request")
 
-// NewMemberChunkingManager returns a new MemberChunkingManager with the given MemberChunkingFilter.
+// NewMemberChunkingManager returns a new [MemberChunkingManager] with the given [MemberChunkingFilter].
 func NewMemberChunkingManager(client *Client, logger *slog.Logger, memberChunkingFilter MemberChunkingFilter) MemberChunkingManager {
 	if memberChunkingFilter == nil {
 		memberChunkingFilter = MemberChunkingFilterNone
@@ -36,47 +36,51 @@ func NewMemberChunkingManager(client *Client, logger *slog.Logger, memberChunkin
 	}
 }
 
-// MemberChunkingManager is used to request members for guilds from the discord Gateway.
+// MemberChunkingManager is used to request members for guilds from the discord Gateway
+// via Request Guild Members ([gateway.MessageDataRequestGuildMembers]) and to collect the resulting Guild Members Chunk events ([gateway.EventGuildMembersChunk]).
+//
+// See: https://discord.com/developers/docs/events/gateway-events#request-guild-members
 type MemberChunkingManager interface {
-	// MemberChunkingFilter returns the configured MemberChunkingFilter used by this MemberChunkingManager.
+	// MemberChunkingFilter returns the configured [MemberChunkingFilter] used by this [MemberChunkingManager].
 	MemberChunkingFilter() MemberChunkingFilter
 
-	// HandleChunk handles the discord.EventGuildMembersChunk event payloads from the discord Gateway.
+	// HandleChunk handles the [gateway.EventGuildMembersChunk] event payloads from the discord Gateway.
 	HandleChunk(payload gateway.EventGuildMembersChunk)
 
-	// RequestMembers requests members from the given guildID and userIDs.
-	// Notice: This action requires the gateway.IntentGuildMembers.
+	// RequestMembers requests members ([discord.Member]) from the given guildID and userIDs.
+	// Notice: This action requires the [gateway.IntentGuildMembers].
 	RequestMembers(ctx context.Context, guildID snowflake.ID, userIDs ...snowflake.ID) ([]discord.Member, error)
-	// RequestAllMembers requests all members from the given guildID.
-	// Notice: This action requires the gateway.IntentGuildMembers.
+	// RequestAllMembers requests all members ([discord.Member]) from the given guildID.
+	// Notice: This action requires the [gateway.IntentGuildMembers].
 	RequestAllMembers(ctx context.Context, guildID snowflake.ID) ([]discord.Member, error)
-	// RequestMembersWithQuery requests members from the given guildID and query.
-	// query : string the username starts with
-	// Notice: This action requires the gateway.IntentGuildMembers.
+	// RequestMembersWithQuery requests members ([discord.Member]) from the given guildID whose username starts with query.
+	// limit is the maximum number of members to send matching the query; a limit of 0 can be used with an empty query to return all members.
+	// Notice: This action requires the [gateway.IntentGuildMembers].
 	RequestMembersWithQuery(ctx context.Context, guildID snowflake.ID, query string, limit int) ([]discord.Member, error)
-	// RequestMembersWithFilter requests members from the given guildID and userIDs. memberFilterFunc is used to filter all returned members.
-	// Notice: This action requires the gateway.IntentGuildMembers.
+	// RequestMembersWithFilter requests all members ([discord.Member]) from the given guildID. memberFilterFunc is used to filter all returned members.
+	// Notice: This action requires the [gateway.IntentGuildMembers].
 	RequestMembersWithFilter(ctx context.Context, guildID snowflake.ID, memberFilterFunc func(member discord.Member) bool) ([]discord.Member, error)
 
-	// RequestMembersChan requests members from the given guildID and userIDs.
+	// RequestMembersChan requests members ([discord.Member]) from the given guildID and userIDs.
 	// Returns a channel which will receive the members.
 	// Returns a function which can be used to cancel the request and close the channel.
-	// Notice: This action requires the gateway.IntentGuildMembers.
+	// Notice: This action requires the [gateway.IntentGuildMembers].
 	RequestMembersChan(guildID snowflake.ID, userIDs ...snowflake.ID) (<-chan discord.Member, func(), error)
-	// RequestAllMembersChan requests all members from the given guildID.
+	// RequestAllMembersChan requests all members ([discord.Member]) from the given guildID.
 	// Returns a channel which will receive the members.
 	// Returns a function which can be used to cancel the request and close the channel.
-	// Notice: This action requires the gateway.IntentGuildMembers.
+	// Notice: This action requires the [gateway.IntentGuildMembers].
 	RequestAllMembersChan(guildID snowflake.ID) (<-chan discord.Member, func(), error)
-	// RequestMembersWithQueryChan requests members from the given guildID and query.
+	// RequestMembersWithQueryChan requests members ([discord.Member]) from the given guildID whose username starts with query.
+	// limit is the maximum number of members to send matching the query; a limit of 0 can be used with an empty query to return all members.
 	// Returns a channel which will receive the members.
 	// Returns a function which can be used to cancel the request and close the channel.
-	// Notice: This action requires the gateway.IntentGuildMembers.
+	// Notice: This action requires the [gateway.IntentGuildMembers].
 	RequestMembersWithQueryChan(guildID snowflake.ID, query string, limit int) (<-chan discord.Member, func(), error)
-	// RequestMembersWithFilterChan requests members from the given guildID and userIDs. memberFilterFunc is used to filter all returned members.
+	// RequestMembersWithFilterChan requests all members ([discord.Member]) from the given guildID. memberFilterFunc is used to filter all returned members.
 	// Returns a channel which will receive the members.
 	// Returns a function which can be used to cancel the request and close the channel.
-	// Notice: This action requires the gateway.IntentGuildMembers.
+	// Notice: This action requires the [gateway.IntentGuildMembers].
 	RequestMembersWithFilterChan(guildID snowflake.ID, memberFilterFunc func(member discord.Member) bool) (<-chan discord.Member, func(), error)
 }
 

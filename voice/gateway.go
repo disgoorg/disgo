@@ -21,7 +21,9 @@ import (
 	"github.com/disgoorg/disgo/discord"
 )
 
-// GatewayVersion is the version of the voice gateway we are using.
+// GatewayVersion is the version of the voice gateway disgo uses.
+//
+// See: https://discord.com/developers/docs/topics/voice-connections#voice-gateway-versioning-gateway-versions
 const GatewayVersion = 8
 
 const (
@@ -32,17 +34,25 @@ const (
 // ErrGatewayNotConnected is returned when the gateway is not connected and a message is attempted to be sent.
 var ErrGatewayNotConnected = fmt.Errorf("voice gateway not connected")
 
-// Status returns the current status of the gateway.
+// Status is the current status of the voice [Gateway].
 type Status int
 
 const (
+	// StatusUnconnected is the initial Status of the [Gateway].
 	StatusUnconnected Status = iota
+	// StatusConnecting is the Status while the websocket connection is being established.
 	StatusConnecting
+	// StatusWaitingForHello is the Status while waiting for an [OpcodeHello] message.
 	StatusWaitingForHello
+	// StatusIdentifying is the Status while sending an [OpcodeIdentify] message.
 	StatusIdentifying
+	// StatusResuming is the Status after sending an [OpcodeResume] message while waiting for an [OpcodeResumed] message.
 	StatusResuming
+	// StatusWaitingForReady is the Status after identifying while waiting for an [OpcodeReady] message.
 	StatusWaitingForReady
+	// StatusReady is the Status after receiving an [OpcodeReady] or [OpcodeResumed] message.
 	StatusReady
+	// StatusDisconnected is the Status after the [Gateway] has been disconnected.
 	StatusDisconnected
 )
 
@@ -50,13 +60,13 @@ type (
 	// EventHandlerFunc is a function that handles a voice gateway event.
 	EventHandlerFunc func(gateway Gateway, opCode Opcode, sequenceNumber int, data GatewayMessageData)
 
-	// GatewayCreateFunc is a function that creates a new voice gateway.
+	// GatewayCreateFunc is a function that creates a new voice [Gateway].
 	GatewayCreateFunc func(daveManager godave.Session, eventHandlerFunc EventHandlerFunc, closeHandlerFunc CloseHandlerFunc, opts ...GatewayConfigOpt) Gateway
 
 	// CloseHandlerFunc is a function that handles a voice gateway close.
 	CloseHandlerFunc func(gateway Gateway, err error)
 
-	// StateProviderFunc is a function that provides the current conn state of the voice gateway.
+	// StateProviderFunc is a function that provides the current conn [State] of the voice gateway.
 	StateProviderFunc func() State
 
 	// CloseObserver is a function that observes the close of the voice gateway and can be used for monitoring.
@@ -66,24 +76,34 @@ type (
 
 // State is the current state of the voice conn.
 type State struct {
+	// GuildID is the ID of the guild of the voice connection.
 	GuildID snowflake.ID
-	UserID  snowflake.ID
+	// UserID is the ID of the user of the voice connection.
+	UserID snowflake.ID
 
+	// ChannelID is the ID of the voice channel of the voice connection.
 	ChannelID snowflake.ID
+	// SessionID is the session ID received from the gateway Voice State Update ([gateway.EventVoiceStateUpdate]).
 	SessionID string
-	Token     string
-	Endpoint  string
+	// Token is the voice token received from the gateway Voice Server Update ([gateway.EventVoiceServerUpdate]).
+	Token string
+	// Endpoint is the voice server host received from the gateway Voice Server Update ([gateway.EventVoiceServerUpdate]).
+	Endpoint string
 
+	// SelfMute is whether the user is self-muted.
 	SelfMute bool
+	// SelfDeaf is whether the user is self-deafened.
 	SelfDeaf bool
 }
 
 // Gateway is a websocket connection to the Discord voice gateway.
+//
+// See: https://discord.com/developers/docs/topics/voice-connections#establishing-a-voice-websocket-connection
 type Gateway interface {
 	// SSRC returns the SSRC of the current voice connection.
 	SSRC() uint32
 
-	// Open opens a new websocket connection to the voice gateway.
+	// Open opens a new websocket connection to the voice gateway using the given [State].
 	Open(ctx context.Context, state State) error
 
 	// Close closes the websocket connection to the voice gateway.
@@ -92,17 +112,17 @@ type Gateway interface {
 	// CloseWithCode closes the websocket connection to the voice gateway with a specific close code.
 	CloseWithCode(code int, message string)
 
-	// Status returns the Status of the Gateway.
+	// Status returns the [Status] of the Gateway.
 	Status() Status
 
-	// Send sends a message to the voice gateway.
+	// Send sends a message with the given [Opcode] and [GatewayMessageData] to the voice gateway.
 	Send(ctx context.Context, opCode Opcode, data GatewayMessageData) error
 
 	// Latency returns the current latency of the voice gateway connection.
 	Latency() time.Duration
 }
 
-// NewGateway creates a new voice Gateway.
+// NewGateway creates a new voice [Gateway].
 func NewGateway(daveSession godave.Session, eventHandlerFunc EventHandlerFunc, closeHandlerFunc CloseHandlerFunc, opts ...GatewayConfigOpt) Gateway {
 	cfg := defaultGatewayConfig()
 	cfg.apply(opts)

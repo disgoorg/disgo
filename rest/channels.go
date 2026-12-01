@@ -10,53 +10,220 @@ import (
 
 var _ Channels = (*channelImpl)(nil)
 
+// NewChannels returns a new [Channels] which uses the given [Client] to make requests.
+// defaultAllowedMentions are applied to created or updated messages which do not set their own [discord.AllowedMentions].
 func NewChannels(client Client, defaultAllowedMentions discord.AllowedMentions) Channels {
 	return &channelImpl{client: client, defaultAllowedMentions: defaultAllowedMentions}
 }
 
+// Channels provides access to Discord's channel, message, reaction, pin and poll endpoints.
+//
+// See: https://discord.com/developers/docs/resources/channel
 type Channels interface {
+	// GetChannel gets a channel by ID. Returns a [discord.Channel].
+	// If the channel is a thread, a [discord.ThreadMember] is included in the returned result.
+	//
+	// See: https://discord.com/developers/docs/resources/channel#get-channel
 	GetChannel(channelID snowflake.ID, opts ...RequestOpt) (discord.Channel, error)
+	// UpdateChannel updates a channel's settings. Returns a [discord.Channel] on success, and a 400 BAD REQUEST on invalid parameters.
+	//
+	// See: https://discord.com/developers/docs/resources/channel#modify-channel
 	UpdateChannel(channelID snowflake.ID, channelUpdate discord.ChannelUpdate, opts ...RequestOpt) (discord.Channel, error)
+	// DeleteChannel deletes a channel, or closes a private message.
+	// Requires the [discord.PermissionManageChannels] permission for the guild, or [discord.PermissionManageThreads] if the channel is a thread.
+	// Deleting a category does not delete its child channels; they will have their parent_id removed and a [github.com/disgoorg/disgo/gateway.EventTypeChannelUpdate] Gateway event will fire for each of them.
+	//
+	// See: https://discord.com/developers/docs/resources/channel#deleteclose-channel
 	DeleteChannel(channelID snowflake.ID, opts ...RequestOpt) error
 
+	// GetWebhooks returns a list of channel [discord.Webhook] objects. Requires the [discord.PermissionManageWebhooks] permission.
+	//
+	// See: https://discord.com/developers/docs/resources/webhook#get-channel-webhooks
 	GetWebhooks(channelID snowflake.ID, opts ...RequestOpt) ([]discord.Webhook, error)
+	// CreateWebhook creates a new webhook and returns a [discord.Webhook] on success. Requires the [discord.PermissionManageWebhooks] permission.
+	// Fires a [github.com/disgoorg/disgo/gateway.EventTypeWebhooksUpdate] Gateway event.
+	//
+	// See: https://discord.com/developers/docs/resources/webhook#create-webhook
 	CreateWebhook(channelID snowflake.ID, webhookCreate discord.WebhookCreate, opts ...RequestOpt) (*discord.IncomingWebhook, error)
 
+	// UpdatePermissionOverwrite edits the channel [discord.PermissionOverwrite] for a user or role in a channel. Only usable for guild channels.
+	// Requires the [discord.PermissionManageRoles] permission. Only permissions your bot has in the guild or parent channel (if applicable) can be allowed/denied
+	// (unless your bot has a MANAGE_ROLES overwrite in the channel). Returns a 204 empty response on success. Fires a [github.com/disgoorg/disgo/gateway.EventTypeChannelUpdate] Gateway event.
+	//
+	// See: https://discord.com/developers/docs/resources/channel#edit-channel-permissions
 	UpdatePermissionOverwrite(channelID snowflake.ID, overwriteID snowflake.ID, permissionOverwrite discord.PermissionOverwriteUpdate, opts ...RequestOpt) error
+	// DeletePermissionOverwrite deletes a channel permission overwrite for a user or role in a channel. Only usable for guild channels.
+	// Requires the [discord.PermissionManageRoles] permission. Returns a 204 empty response on success. Fires a [github.com/disgoorg/disgo/gateway.EventTypeChannelUpdate] Gateway event.
+	//
+	// See: https://discord.com/developers/docs/resources/channel#delete-channel-permission
 	DeletePermissionOverwrite(channelID snowflake.ID, overwriteID snowflake.ID, opts ...RequestOpt) error
 
+	// GetChannelMemberPermissions returns the member's computed permissions in the channel, including their roles and member-specific overwrites.
+	// Threads use their parent channel's overwrites. Requires the [discord.PermissionViewChannel] permission, and additionally [discord.PermissionConnect] for voice and stage channels.
+	//
+	// implicit is whether to apply implicit permission masking for missing VIEW_CHANNEL or voice/stage CONNECT. Not applied when the target member is a bot.
+	//
+	// See: https://discord.com/developers/docs/resources/channel#get-channel-member-permissions
 	GetChannelMemberPermissions(channelID snowflake.ID, userID snowflake.ID, implicit bool, opts ...RequestOpt) (discord.Permissions, error)
+	// GetChannelRolePermissions returns the permissions granted by the specified role together with @everyone, applying their channel overwrites.
+	// Other roles and member-specific overwrites are not included. Threads use their parent channel's overwrites.
+	// Requires the [discord.PermissionViewChannel] permission, and additionally [discord.PermissionConnect] for voice and stage channels.
+	//
+	// implicit is whether to apply implicit permission masking for missing VIEW_CHANNEL or voice/stage CONNECT.
+	//
+	// See: https://discord.com/developers/docs/resources/channel#get-channel-role-permissions
 	GetChannelRolePermissions(channelID snowflake.ID, roleID snowflake.ID, implicit bool, opts ...RequestOpt) (discord.Permissions, error)
 
+	// SendTyping posts a typing indicator for the specified channel, which expires after 10 seconds.
+	// Returns a 204 empty response on success. Fires a [github.com/disgoorg/disgo/gateway.EventTypeTypingStart] Gateway event.
+	//
+	// See: https://discord.com/developers/docs/resources/channel#trigger-typing-indicator
 	SendTyping(channelID snowflake.ID, opts ...RequestOpt) error
 
+	// GetMessage retrieves a specific message in the channel. Returns a [discord.Message] on success.
+	//
+	// See: https://discord.com/developers/docs/resources/message#get-channel-message
 	GetMessage(channelID snowflake.ID, messageID snowflake.ID, opts ...RequestOpt) (*discord.Message, error)
+	// GetMessages retrieves the messages in a channel. Returns an array of [discord.Message] objects from newest to oldest on success.
+	// around, before and after are mutually exclusive, a zero value omits the param.
+	//
+	// around gets messages around this message ID.
+	// before gets messages before this message ID.
+	// after gets messages after this message ID.
+	// limit is the max number of messages to return (1-100).
+	//
+	// See: https://discord.com/developers/docs/resources/message#get-channel-messages
 	GetMessages(channelID snowflake.ID, around snowflake.ID, before snowflake.ID, after snowflake.ID, limit int, opts ...RequestOpt) ([]discord.Message, error)
+	// GetMessagesPage returns a [Page] which pages through the messages of a channel using [Channels.GetMessages], starting at startID.
+	// limit is the max number of messages to return per page (1-100).
+	//
+	// See: https://discord.com/developers/docs/resources/message#get-channel-messages
 	GetMessagesPage(channelID snowflake.ID, startID snowflake.ID, limit int, opts ...RequestOpt) Page[discord.Message]
+	// CreateMessage posts a message to a guild text or DM channel. Returns a [discord.Message]. Fires a [github.com/disgoorg/disgo/gateway.EventTypeMessageCreate] Gateway event.
+	//
+	// See: https://discord.com/developers/docs/resources/message#create-message
 	CreateMessage(channelID snowflake.ID, messageCreate discord.MessageCreate, opts ...RequestOpt) (*discord.Message, error)
+	// UpdateMessage edits a previously sent message. The fields content, embeds, flags and components can be edited by the original message author.
+	// Other users can only edit flags and only if they have the [discord.PermissionManageMessages] permission in the corresponding channel.
+	// When specifying flags, ensure to include all previously set flags/bits in addition to ones that you are modifying.
+	//
+	// See: https://discord.com/developers/docs/resources/message#edit-message
 	UpdateMessage(channelID snowflake.ID, messageID snowflake.ID, messageUpdate discord.MessageUpdate, opts ...RequestOpt) (*discord.Message, error)
+	// DeleteMessage deletes a message. If operating on a guild channel and trying to delete a message that was not sent by the current user,
+	// this endpoint requires the [discord.PermissionManageMessages] permission. Returns a 204 empty response on success. Fires a [github.com/disgoorg/disgo/gateway.EventTypeMessageDelete] Gateway event.
+	//
+	// See: https://discord.com/developers/docs/resources/message#delete-message
 	DeleteMessage(channelID snowflake.ID, messageID snowflake.ID, opts ...RequestOpt) error
+	// BulkDeleteMessages deletes multiple messages in a single request.
+	// This endpoint can only be used on guild channels and requires the [discord.PermissionManageMessages] permission.
+	// Returns a 204 empty response on success. Fires a [github.com/disgoorg/disgo/gateway.EventTypeMessageDeleteBulk] Gateway event.
+	//
+	// See: https://discord.com/developers/docs/resources/message#bulk-delete-messages
 	BulkDeleteMessages(channelID snowflake.ID, messageIDs []snowflake.ID, opts ...RequestOpt) error
+	// CrosspostMessage crossposts a message in an Announcement Channel to following channels.
+	// This endpoint requires the [discord.PermissionSendMessages] permission, if the current user sent the message,
+	// or additionally the [discord.PermissionManageMessages] permission, for all other messages, to be present for the current user.
+	//
+	// See: https://discord.com/developers/docs/resources/message#crosspost-message
 	CrosspostMessage(channelID snowflake.ID, messageID snowflake.ID, opts ...RequestOpt) (*discord.Message, error)
 
+	// GetReactions gets a list of users that reacted with this emoji. Returns an array of [discord.User] objects on success.
+	// The emoji must be URL Encoded or the request will fail with 10014: Unknown Emoji.
+	// To use custom emoji, you must encode it in the format name:id with the emoji name and emoji id.
+	//
+	// reactionType is the [discord.MessageReactionType] of reaction.
+	// after gets users after this user ID.
+	// limit is the max number of users to return (1-100).
+	//
+	// See: https://discord.com/developers/docs/resources/message#get-reactions
 	GetReactions(channelID snowflake.ID, messageID snowflake.ID, emoji string, reactionType discord.MessageReactionType, after int, limit int, opts ...RequestOpt) ([]discord.User, error)
+	// AddReaction creates a reaction for the message. This endpoint requires the [discord.PermissionReadMessageHistory] permission to be present on the current user.
+	// Additionally, if nobody else has reacted to the message using this emoji, this endpoint requires the [discord.PermissionAddReactions] permission to be present on the current user.
+	// Returns a 204 empty response on success. Fires a [github.com/disgoorg/disgo/gateway.EventTypeMessageReactionAdd] Gateway event.
+	// The emoji must be URL Encoded or the request will fail with 10014: Unknown Emoji.
+	// To use custom emoji, you must encode it in the format name:id with the emoji name and emoji id.
+	//
+	// See: https://discord.com/developers/docs/resources/message#create-reaction
 	AddReaction(channelID snowflake.ID, messageID snowflake.ID, emoji string, opts ...RequestOpt) error
+	// RemoveOwnReaction deletes a reaction the current user has made for the message. Returns a 204 empty response on success.
+	// Fires a [github.com/disgoorg/disgo/gateway.EventTypeMessageReactionRemove] Gateway event.
+	// The emoji must be URL Encoded or the request will fail with 10014: Unknown Emoji.
+	// To use custom emoji, you must encode it in the format name:id with the emoji name and emoji id.
+	//
+	// See: https://discord.com/developers/docs/resources/message#delete-own-reaction
 	RemoveOwnReaction(channelID snowflake.ID, messageID snowflake.ID, emoji string, opts ...RequestOpt) error
+	// RemoveUserReaction deletes another user's reaction. This endpoint requires the [discord.PermissionManageMessages] permission to be present on the current user.
+	// Returns a 204 empty response on success. Fires a [github.com/disgoorg/disgo/gateway.EventTypeMessageReactionRemove] Gateway event.
+	// The emoji must be URL Encoded or the request will fail with 10014: Unknown Emoji.
+	// To use custom emoji, you must encode it in the format name:id with the emoji name and emoji id.
+	//
+	// See: https://discord.com/developers/docs/resources/message#delete-user-reaction
 	RemoveUserReaction(channelID snowflake.ID, messageID snowflake.ID, emoji string, userID snowflake.ID, opts ...RequestOpt) error
+	// RemoveAllReactions deletes all reactions on a message. This endpoint requires the [discord.PermissionManageMessages] permission to be present on the current user.
+	// Fires a [github.com/disgoorg/disgo/gateway.EventTypeMessageReactionRemoveAll] Gateway event.
+	//
+	// See: https://discord.com/developers/docs/resources/message#delete-all-reactions
 	RemoveAllReactions(channelID snowflake.ID, messageID snowflake.ID, opts ...RequestOpt) error
+	// RemoveAllReactionsForEmoji deletes all the reactions for a given emoji on a message.
+	// This endpoint requires the [discord.PermissionManageMessages] permission to be present on the current user.
+	// Fires a [github.com/disgoorg/disgo/gateway.EventTypeMessageReactionRemoveEmoji] Gateway event.
+	// The emoji must be URL Encoded or the request will fail with 10014: Unknown Emoji.
+	// To use custom emoji, you must encode it in the format name:id with the emoji name and emoji id.
+	//
+	// See: https://discord.com/developers/docs/resources/message#delete-all-reactions-for-emoji
 	RemoveAllReactionsForEmoji(channelID snowflake.ID, messageID snowflake.ID, emoji string, opts ...RequestOpt) error
 
+	// GetChannelPins retrieves the list of pins in a channel. Requires the [discord.PermissionViewChannel] permission.
+	// If the user is missing the [discord.PermissionReadMessageHistory] permission in the channel, then no pins will be returned.
+	//
+	// before gets messages pinned before this timestamp, a zero value omits the param.
+	// limit is the max number of pins to return (1-50).
+	//
+	// See: https://discord.com/developers/docs/resources/message#get-channel-pins
 	GetChannelPins(channelID snowflake.ID, before time.Time, limit int, opts ...RequestOpt) (*discord.ChannelPins, error)
+	// GetChannelPinsPage returns a [ChannelPinsPage] which pages through the pins of a channel using [Channels.GetChannelPins], starting at start.
+	// limit is the max number of pins to return per page (1-50).
+	//
+	// See: https://discord.com/developers/docs/resources/message#get-channel-pins
 	GetChannelPinsPage(channelID snowflake.ID, start time.Time, limit int, opts ...RequestOpt) ChannelPinsPage
+	// PinMessage pins a message in a channel. Requires the [discord.PermissionPinMessages] permission. Fires a [github.com/disgoorg/disgo/gateway.EventTypeChannelPinsUpdate] Gateway event.
+	//
+	// See: https://discord.com/developers/docs/resources/message#pin-message
 	PinMessage(channelID snowflake.ID, messageID snowflake.ID, opts ...RequestOpt) error
+	// UnpinMessage unpins a message in a channel. Requires the [discord.PermissionPinMessages] permission. Returns a 204 empty response on success.
+	// Fires a [github.com/disgoorg/disgo/gateway.EventTypeChannelPinsUpdate] Gateway event.
+	//
+	// See: https://discord.com/developers/docs/resources/message#unpin-message
 	UnpinMessage(channelID snowflake.ID, messageID snowflake.ID, opts ...RequestOpt) error
 
+	// Follow follows an Announcement Channel to send messages to a target channel. Requires the [discord.PermissionManageWebhooks] permission in the target channel.
+	// Returns a [discord.FollowedChannel]. Fires a [github.com/disgoorg/disgo/gateway.EventTypeWebhooksUpdate] Gateway event for the target channel.
+	//
+	// See: https://discord.com/developers/docs/resources/channel#follow-announcement-channel
 	Follow(channelID snowflake.ID, targetChannelID snowflake.ID, opts ...RequestOpt) (*discord.FollowedChannel, error)
 
+	// GetPollAnswerVotes gets a list of [discord.User] objects that voted for this specific answer.
+	//
+	// after gets users after this user ID.
+	// limit is the max number of users to return (1-100).
+	//
+	// See: https://discord.com/developers/docs/resources/poll#get-answer-voters
 	GetPollAnswerVotes(channelID snowflake.ID, messageID snowflake.ID, answerID int, after snowflake.ID, limit int, opts ...RequestOpt) ([]discord.User, error)
+	// GetPollAnswerVotesPage returns a [PollAnswerVotesPage] which pages through the voters of a poll answer using [Channels.GetPollAnswerVotes], starting at startID.
+	// limit is the max number of users to return per page (1-100).
+	//
+	// See: https://discord.com/developers/docs/resources/poll#get-answer-voters
 	GetPollAnswerVotesPage(channelID snowflake.ID, messageID snowflake.ID, answerID int, startID snowflake.ID, limit int, opts ...RequestOpt) PollAnswerVotesPage
+	// ExpirePoll immediately ends the [discord.Poll]. You cannot end polls from other users.
+	//
+	// See: https://discord.com/developers/docs/resources/poll#end-poll
 	ExpirePoll(channelID snowflake.ID, messageID snowflake.ID, opts ...RequestOpt) (*discord.Message, error)
 
+	// SetVoiceChannelStatus sets a voice channel's status. Requires the [discord.PermissionSetVoiceChannelStatus] permission,
+	// and additionally the [discord.PermissionManageChannels] permission if the current user is not connected to the voice channel.
+	// Fires a [github.com/disgoorg/disgo/gateway.EventTypeVoiceChannelStatusUpdate] Gateway event.
+	//
+	// See: https://discord.com/developers/docs/resources/channel#set-voice-channel-status
 	SetVoiceChannelStatus(channelID snowflake.ID, update discord.VoiceChannelStatusUpdate, opts ...RequestOpt) error
 }
 

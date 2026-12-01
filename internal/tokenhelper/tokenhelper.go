@@ -1,3 +1,4 @@
+// Package tokenhelper provides helpers for extracting information from Discord bot tokens.
 package tokenhelper
 
 import (
@@ -9,7 +10,7 @@ import (
 	"github.com/disgoorg/disgo/discord"
 )
 
-// IDFromToken returns the applicationID from the token
+// IDFromToken returns the application ID encoded in the given bot token.
 func IDFromToken(token string) (*snowflake.ID, error) {
 	strs := strings.Split(token, ".")
 	if len(strs) == 0 {

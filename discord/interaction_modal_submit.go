@@ -8,13 +8,19 @@ import (
 
 var _ Interaction = (*ModalSubmitInteraction)(nil)
 
+// ModalSubmitInteraction is an [Interaction] of type [InteractionTypeModalSubmit], sent when a user submits a modal ([ModalCreate]).
+//
+// See: https://discord.com/developers/docs/interactions/receiving-and-responding#interaction-object
 type ModalSubmitInteraction struct {
 	baseInteraction
+	// Data is the interaction data payload as [ModalSubmitInteractionData].
 	Data ModalSubmitInteractionData `json:"data"`
-	// Message is only present if the modal was triggered from a button
+	// Message is the [Message] the component that opened the modal was attached to.
+	// It is only present if the modal was triggered from a component such as a button. Its [Message.GuildID] is populated by disgo.
 	Message *Message `json:"message,omitempty"`
 }
 
+// UnmarshalJSON unmarshals the ModalSubmitInteraction.
 func (i *ModalSubmitInteraction) UnmarshalJSON(data []byte) error {
 	var interaction struct {
 		rawInteraction
@@ -54,6 +60,7 @@ func (i *ModalSubmitInteraction) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
+// MarshalJSON marshals the ModalSubmitInteraction.
 func (i ModalSubmitInteraction) MarshalJSON() ([]byte, error) {
 	return json.Marshal(struct {
 		rawInteraction
@@ -85,18 +92,26 @@ func (i ModalSubmitInteraction) MarshalJSON() ([]byte, error) {
 	})
 }
 
+// Type returns [InteractionTypeModalSubmit].
 func (ModalSubmitInteraction) Type() InteractionType {
 	return InteractionTypeModalSubmit
 }
 
 func (ModalSubmitInteraction) interaction() {}
 
+// ModalSubmitInteractionData is the data of a [ModalSubmitInteraction].
+//
+// See: https://discord.com/developers/docs/interactions/receiving-and-responding#interaction-object-modal-submit-data-structure
 type ModalSubmitInteractionData struct {
-	CustomID   string            `json:"custom_id"`
+	// CustomID is the custom ID provided for the modal.
+	CustomID string `json:"custom_id"`
+	// Components are the values submitted by the user, as [LayoutComponent] values.
 	Components []LayoutComponent `json:"components"`
-	Resolved   ResolvedData      `json:"resolved"`
+	// Resolved contains the resolved entities from selected options as [ResolvedData].
+	Resolved ResolvedData `json:"resolved"`
 }
 
+// UnmarshalJSON unmarshals the ModalSubmitInteractionData and its components.
 func (d *ModalSubmitInteractionData) UnmarshalJSON(data []byte) error {
 	var iData struct {
 		CustomID   string               `json:"custom_id"`
@@ -115,10 +130,12 @@ func (d *ModalSubmitInteractionData) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
+// AllComponents returns an iterator over all [Component] values, including nested ones.
 func (d ModalSubmitInteractionData) AllComponents() iter.Seq[Component] {
 	return componentIter(d.Components)
 }
 
+// Component returns the [InteractiveComponent] with the given custom ID and whether it was found.
 func (d ModalSubmitInteractionData) Component(customID string) (InteractiveComponent, bool) {
 	for component := range d.AllComponents() {
 		if ic, ok := component.(InteractiveComponent); ok && ic.GetCustomID() == customID {
@@ -128,6 +145,7 @@ func (d ModalSubmitInteractionData) Component(customID string) (InteractiveCompo
 	return nil, false
 }
 
+// TextInput returns the [TextInputComponent] with the given custom ID and whether it was found.
 func (d ModalSubmitInteractionData) TextInput(customID string) (TextInputComponent, bool) {
 	if component, ok := d.Component(customID); ok {
 		textInputComponent, ok := component.(TextInputComponent)
@@ -136,6 +154,7 @@ func (d ModalSubmitInteractionData) TextInput(customID string) (TextInputCompone
 	return TextInputComponent{}, false
 }
 
+// OptText returns the value of the [TextInputComponent] with the given custom ID and whether it was found.
 func (d ModalSubmitInteractionData) OptText(customID string) (string, bool) {
 	if textInputComponent, ok := d.TextInput(customID); ok {
 		return textInputComponent.Value, true
@@ -143,6 +162,7 @@ func (d ModalSubmitInteractionData) OptText(customID string) (string, bool) {
 	return "", false
 }
 
+// Text returns the value of the [TextInputComponent] with the given custom ID, or an empty string if not found.
 func (d ModalSubmitInteractionData) Text(customID string) string {
 	if text, ok := d.OptText(customID); ok {
 		return text
@@ -150,6 +170,7 @@ func (d ModalSubmitInteractionData) Text(customID string) string {
 	return ""
 }
 
+// StringSelectMenu returns the [StringSelectMenuComponent] with the given custom ID and whether it was found.
 func (d ModalSubmitInteractionData) StringSelectMenu(customID string) (StringSelectMenuComponent, bool) {
 	if component, ok := d.Component(customID); ok {
 		selectMenuComponent, ok := component.(StringSelectMenuComponent)
@@ -158,6 +179,7 @@ func (d ModalSubmitInteractionData) StringSelectMenu(customID string) (StringSel
 	return StringSelectMenuComponent{}, false
 }
 
+// OptStringValues returns the selected values of the [StringSelectMenuComponent] with the given custom ID and whether it was found.
 func (d ModalSubmitInteractionData) OptStringValues(customID string) ([]string, bool) {
 	if selectMenuComponent, ok := d.StringSelectMenu(customID); ok {
 		return selectMenuComponent.Values, true
@@ -165,6 +187,7 @@ func (d ModalSubmitInteractionData) OptStringValues(customID string) ([]string, 
 	return nil, false
 }
 
+// StringValues returns the selected values of the [StringSelectMenuComponent] with the given custom ID, or nil if not found.
 func (d ModalSubmitInteractionData) StringValues(customID string) []string {
 	if text, ok := d.OptStringValues(customID); ok {
 		return text
@@ -172,6 +195,7 @@ func (d ModalSubmitInteractionData) StringValues(customID string) []string {
 	return nil
 }
 
+// UserSelectMenu returns the [UserSelectMenuComponent] with the given custom ID and whether it was found.
 func (d ModalSubmitInteractionData) UserSelectMenu(customID string) (UserSelectMenuComponent, bool) {
 	if component, ok := d.Component(customID); ok {
 		selectMenuComponent, ok := component.(UserSelectMenuComponent)
@@ -180,6 +204,7 @@ func (d ModalSubmitInteractionData) UserSelectMenu(customID string) (UserSelectM
 	return UserSelectMenuComponent{}, false
 }
 
+// OptUsers returns the resolved [User] values selected in the [UserSelectMenuComponent] with the given custom ID and whether it was found.
 func (d ModalSubmitInteractionData) OptUsers(customID string) ([]User, bool) {
 	if selectMenuComponent, ok := d.UserSelectMenu(customID); ok {
 		users := make([]User, 0, len(selectMenuComponent.Values))
@@ -193,6 +218,7 @@ func (d ModalSubmitInteractionData) OptUsers(customID string) ([]User, bool) {
 	return nil, false
 }
 
+// Users returns the resolved [User] values selected in the [UserSelectMenuComponent] with the given custom ID, or nil if not found.
 func (d ModalSubmitInteractionData) Users(customID string) []User {
 	if users, ok := d.OptUsers(customID); ok {
 		return users
@@ -200,6 +226,7 @@ func (d ModalSubmitInteractionData) Users(customID string) []User {
 	return nil
 }
 
+// RoleSelectMenu returns the [RoleSelectMenuComponent] with the given custom ID and whether it was found.
 func (d ModalSubmitInteractionData) RoleSelectMenu(customID string) (RoleSelectMenuComponent, bool) {
 	if component, ok := d.Component(customID); ok {
 		selectMenuComponent, ok := component.(RoleSelectMenuComponent)
@@ -208,6 +235,7 @@ func (d ModalSubmitInteractionData) RoleSelectMenu(customID string) (RoleSelectM
 	return RoleSelectMenuComponent{}, false
 }
 
+// OptRoles returns the resolved [Role] values selected in the [RoleSelectMenuComponent] with the given custom ID and whether it was found.
 func (d ModalSubmitInteractionData) OptRoles(customID string) ([]Role, bool) {
 	if selectMenuComponent, ok := d.RoleSelectMenu(customID); ok {
 		roles := make([]Role, 0, len(selectMenuComponent.Values))
@@ -221,6 +249,7 @@ func (d ModalSubmitInteractionData) OptRoles(customID string) ([]Role, bool) {
 	return nil, false
 }
 
+// Roles returns the resolved [Role] values selected in the [RoleSelectMenuComponent] with the given custom ID, or nil if not found.
 func (d ModalSubmitInteractionData) Roles(customID string) []Role {
 	if roles, ok := d.OptRoles(customID); ok {
 		return roles
@@ -228,15 +257,16 @@ func (d ModalSubmitInteractionData) Roles(customID string) []Role {
 	return nil
 }
 
-// MentionableValue is an interface for all values a [MentionableSelectMenuComponent] can return.
-// [User]
-// [ResolvedMember]
-// [Role]
-// [ResolvedChannel]
+// MentionableValue is an interface for all values a [MentionableSelectMenuComponent] can return:
+//   - [User]
+//   - [ResolvedMember]
+//   - [Role]
+//   - [ResolvedChannel]
 type MentionableValue interface {
 	isMentionableValue()
 }
 
+// MentionableSelectMenu returns the [MentionableSelectMenuComponent] with the given custom ID and whether it was found.
 func (d ModalSubmitInteractionData) MentionableSelectMenu(customID string) (MentionableSelectMenuComponent, bool) {
 	if component, ok := d.Component(customID); ok {
 		selectMenuComponent, ok := component.(MentionableSelectMenuComponent)
@@ -245,6 +275,7 @@ func (d ModalSubmitInteractionData) MentionableSelectMenu(customID string) (Ment
 	return MentionableSelectMenuComponent{}, false
 }
 
+// OptMentionables returns the resolved [User] and [Role] values selected in the [MentionableSelectMenuComponent] with the given custom ID and whether it was found.
 func (d ModalSubmitInteractionData) OptMentionables(customID string) ([]Mentionable, bool) {
 	if selectMenuComponent, ok := d.MentionableSelectMenu(customID); ok {
 		mentionables := make([]Mentionable, 0, len(selectMenuComponent.Values))
@@ -263,6 +294,7 @@ func (d ModalSubmitInteractionData) OptMentionables(customID string) ([]Mentiona
 	return nil, false
 }
 
+// Mentionables returns the resolved [User] and [Role] values selected in the [MentionableSelectMenuComponent] with the given custom ID, or nil if not found.
 func (d ModalSubmitInteractionData) Mentionables(customID string) []Mentionable {
 	if mentionables, ok := d.OptMentionables(customID); ok {
 		return mentionables
@@ -270,6 +302,7 @@ func (d ModalSubmitInteractionData) Mentionables(customID string) []Mentionable 
 	return nil
 }
 
+// ChannelSelectMenu returns the [ChannelSelectMenuComponent] with the given custom ID and whether it was found.
 func (d ModalSubmitInteractionData) ChannelSelectMenu(customID string) (ChannelSelectMenuComponent, bool) {
 	if component, ok := d.Component(customID); ok {
 		selectMenuComponent, ok := component.(ChannelSelectMenuComponent)
@@ -278,6 +311,7 @@ func (d ModalSubmitInteractionData) ChannelSelectMenu(customID string) (ChannelS
 	return ChannelSelectMenuComponent{}, false
 }
 
+// OptChannels returns the resolved [ResolvedChannel] values selected in the [ChannelSelectMenuComponent] with the given custom ID and whether it was found.
 func (d ModalSubmitInteractionData) OptChannels(customID string) ([]ResolvedChannel, bool) {
 	if selectMenuComponent, ok := d.ChannelSelectMenu(customID); ok {
 		channels := make([]ResolvedChannel, 0, len(selectMenuComponent.Values))
@@ -291,6 +325,7 @@ func (d ModalSubmitInteractionData) OptChannels(customID string) ([]ResolvedChan
 	return nil, false
 }
 
+// Channels returns the resolved [ResolvedChannel] values selected in the [ChannelSelectMenuComponent] with the given custom ID, or nil if not found.
 func (d ModalSubmitInteractionData) Channels(customID string) []ResolvedChannel {
 	if channels, ok := d.OptChannels(customID); ok {
 		return channels
@@ -298,6 +333,7 @@ func (d ModalSubmitInteractionData) Channels(customID string) []ResolvedChannel 
 	return nil
 }
 
+// FileUpload returns the [FileUploadComponent] with the given custom ID and whether it was found.
 func (d ModalSubmitInteractionData) FileUpload(customID string) (FileUploadComponent, bool) {
 	if component, ok := d.Component(customID); ok {
 		fileUploadComponent, ok := component.(FileUploadComponent)
@@ -306,6 +342,7 @@ func (d ModalSubmitInteractionData) FileUpload(customID string) (FileUploadCompo
 	return FileUploadComponent{}, false
 }
 
+// OptAttachments returns the resolved [Attachment] values uploaded in the [FileUploadComponent] with the given custom ID and whether it was found.
 func (d ModalSubmitInteractionData) OptAttachments(customID string) ([]Attachment, bool) {
 	if fileUploadComponent, ok := d.FileUpload(customID); ok {
 		attachments := make([]Attachment, 0, len(fileUploadComponent.Values))
@@ -319,6 +356,7 @@ func (d ModalSubmitInteractionData) OptAttachments(customID string) ([]Attachmen
 	return nil, false
 }
 
+// Attachments returns the resolved [Attachment] values uploaded in the [FileUploadComponent] with the given custom ID, or nil if not found.
 func (d ModalSubmitInteractionData) Attachments(customID string) []Attachment {
 	if attachments, ok := d.OptAttachments(customID); ok {
 		return attachments
@@ -326,6 +364,7 @@ func (d ModalSubmitInteractionData) Attachments(customID string) []Attachment {
 	return nil
 }
 
+// Checkbox returns the [CheckboxComponent] with the given custom ID and whether it was found.
 func (d ModalSubmitInteractionData) Checkbox(customID string) (CheckboxComponent, bool) {
 	if component, ok := d.Component(customID); ok {
 		checkboxComponent, ok := component.(CheckboxComponent)
@@ -334,6 +373,7 @@ func (d ModalSubmitInteractionData) Checkbox(customID string) (CheckboxComponent
 	return CheckboxComponent{}, false
 }
 
+// OptBool returns the value of the [CheckboxComponent] with the given custom ID and whether it was found.
 func (d ModalSubmitInteractionData) OptBool(customID string) (bool, bool) {
 	if checkbox, ok := d.Checkbox(customID); ok {
 		return checkbox.Value, ok
