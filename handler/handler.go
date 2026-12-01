@@ -104,7 +104,7 @@ func (h *handlerHolder[T]) Handle(path string, event *InteractionEvent) error {
 		}
 		e.Respond = wrapRespond(event.Respond, &e.Ctx)
 		return handler(e)
-	case ComponentHandler, ButtonComponentHandler, SelectMenuComponentHandler:
+	case ComponentHandler, ButtonComponentHandler, MenuActionItemComponentHandler, SelectMenuComponentHandler:
 		e := &ComponentEvent{
 			ComponentInteractionCreate: &events.ComponentInteractionCreate{
 				GenericEvent:         event.GenericEvent,
@@ -119,6 +119,8 @@ func (h *handlerHolder[T]) Handle(path string, event *InteractionEvent) error {
 			return handler(e)
 		case ButtonComponentHandler:
 			return handler(e.ButtonInteractionData(), e)
+		case MenuActionItemComponentHandler:
+			return handler(e.MenuActionItemInteractionData(), e)
 		case SelectMenuComponentHandler:
 			return handler(e.SelectMenuInteractionData(), e)
 		}
