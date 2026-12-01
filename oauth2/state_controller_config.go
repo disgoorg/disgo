@@ -22,7 +22,7 @@ type stateControllerConfig struct {
 	MaxTTL       time.Duration
 }
 
-// StateControllerConfigOpt is used to pass optional parameters to NewStateController
+// StateControllerConfigOpt is used to pass optional parameters to [NewStateController].
 type StateControllerConfigOpt func(config *stateControllerConfig)
 
 func (c *stateControllerConfig) apply(opts []StateControllerConfigOpt) {
@@ -32,28 +32,28 @@ func (c *stateControllerConfig) apply(opts []StateControllerConfigOpt) {
 	c.Logger = c.Logger.With(slog.String("name", "oauth2_state_controller"))
 }
 
-// WithStateControllerLogger sets the logger for the StateController
+// WithStateControllerLogger sets the [slog.Logger] for the [StateController].
 func WithStateControllerLogger(logger *slog.Logger) StateControllerConfigOpt {
 	return func(config *stateControllerConfig) {
 		config.Logger = logger
 	}
 }
 
-// WithStates loads states from an existing map
+// WithStates loads states from an existing map.
 func WithStates(states map[string]string) StateControllerConfigOpt {
 	return func(config *stateControllerConfig) {
 		config.States = states
 	}
 }
 
-// WithNewStateFunc sets the function which is used to generate a new random state
+// WithNewStateFunc sets the function which is used to generate a new random state.
 func WithNewStateFunc(newStateFunc func() string) StateControllerConfigOpt {
 	return func(config *stateControllerConfig) {
 		config.NewStateFunc = newStateFunc
 	}
 }
 
-// WithMaxTTL sets the maximum time to live for a state
+// WithMaxTTL sets the maximum time to live for a state.
 func WithMaxTTL(maxTTL time.Duration) StateControllerConfigOpt {
 	return func(config *stateControllerConfig) {
 		config.MaxTTL = maxTTL

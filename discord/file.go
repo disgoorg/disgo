@@ -12,17 +12,24 @@ import (
 	"github.com/disgoorg/disgo/internal/flags"
 )
 
+// Payload is a request body which may need to be sent as multipart/form-data, for example when it contains a [File].
 type Payload interface {
+	// ToBody returns the body to send, either the payload itself or a [MultipartBuffer] containing it and its files.
 	ToBody() (any, error)
 }
 
-// MultipartBuffer holds the Body & ContentType of the multipart body
+// MultipartBuffer holds the Buffer & ContentType of the multipart body.
 type MultipartBuffer struct {
-	Buffer      *bytes.Buffer
+	// Buffer is the encoded multipart body.
+	Buffer *bytes.Buffer
+	// ContentType is the multipart/form-data content type including the boundary.
 	ContentType string
 }
 
-// PayloadWithFiles returns the given payload as multipart body with all files in it
+// PayloadWithFiles returns the given payload as a [MultipartBuffer] with all files in it.
+// The payload is sent as JSON in the payload_json form field and each file as files[n].
+//
+// See: https://discord.com/developers/docs/reference#uploading-files
 func PayloadWithFiles(v any, files ...*File) (*MultipartBuffer, error) {
 	buffer := &bytes.Buffer{}
 	writer := multipart.NewWriter(buffer)
@@ -94,7 +101,7 @@ func parseAttachments(files []*File) []AttachmentCreate {
 	return attachments
 }
 
-// NewFile returns a new File struct with the given name, io.Reader & FileFlags
+// NewFile returns a new [File] with the given name, description, [io.Reader] and [FileFlags].
 func NewFile(name string, description string, reader io.Reader, flags ...FileFlags) *File {
 	return &File{
 		Name:        name,
@@ -104,39 +111,45 @@ func NewFile(name string, description string, reader io.Reader, flags ...FileFla
 	}
 }
 
-// File holds all information about a given io.Reader
+// File holds all information about a given [io.Reader] to upload.
 type File struct {
-	Name        string
+	// Name is the file name of the file.
+	Name string
+	// Description is the description (alt text) for the file.
 	Description string
-	Reader      io.Reader
-	Flags       FileFlags
+	// Reader is the reader the file content is read from.
+	Reader io.Reader
+	// Flags are the [FileFlags] of the file.
+	Flags FileFlags
 }
 
-// FileFlags are used to mark Attachments as Spoiler
+// FileFlags are used to mark an [Attachment] as spoiler.
 type FileFlags int
 
-// all FileFlags
+// All [FileFlags].
 const (
+	// FileFlagSpoiler marks the file as spoiler.
 	FileFlagSpoiler FileFlags = 1 << iota
-	FileFlagsNone   FileFlags = 0
+	// FileFlagsNone means no flags are set.
+	FileFlagsNone FileFlags = 0
 )
 
-// Add allows you to add multiple bits together, producing a new bit
+// Add allows you to add multiple bits together, producing a new bit.
 func (f FileFlags) Add(bits ...FileFlags) FileFlags {
 	return flags.Add(f, bits...)
 }
 
-// Remove allows you to subtract multiple bits from the first, producing a new bit
+// Remove allows you to subtract multiple bits from the first, producing a new bit.
 func (f FileFlags) Remove(bits ...FileFlags) FileFlags {
 	return flags.Remove(f, bits...)
 }
 
-// Has will ensure that the bit includes all the bits entered
+// Has will ensure that the bit includes all the bits entered.
 func (f FileFlags) Has(bits ...FileFlags) bool {
 	return flags.Has(f, bits...)
 }
 
-// Missing will check whether the bit is missing any one of the bits
+// Missing will check whether the bit is missing any one of the bits.
 func (f FileFlags) Missing(bits ...FileFlags) bool {
 	return flags.Missing(f, bits...)
 }

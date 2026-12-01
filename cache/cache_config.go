@@ -69,7 +69,7 @@ type config struct {
 	StickerCachePolicy Policy[discord.Sticker]
 }
 
-// ConfigOpt is a type alias for a function that takes a config and is used to configure your Caches.
+// ConfigOpt is a type alias for a function that takes a config and is used to configure your [Caches].
 type ConfigOpt func(config *config)
 
 func (c *config) apply(opts []ConfigOpt) {
@@ -120,196 +120,196 @@ func (c *config) apply(opts []ConfigOpt) {
 	}
 }
 
-// WithCaches sets the Flags of the config.
+// WithCaches adds the given [Flags] to the config, enabling the corresponding caches.
 func WithCaches(flags ...Flags) ConfigOpt {
 	return func(config *config) {
 		config.CacheFlags = config.CacheFlags.Add(flags...)
 	}
 }
 
-// WithSelfUserCache sets the SelfUserCache of the config.
+// WithSelfUserCache sets the [SelfUserCache] of the config.
 func WithSelfUserCache(cache SelfUserCache) ConfigOpt {
 	return func(config *config) {
 		config.SelfUserCache = cache
 	}
 }
 
-// WithGuildCachePolicy sets the Policy[discord.CacheGuild] of the config.
+// WithGuildCachePolicy sets the [discord.CacheGuild] [Policy] of the config.
 func WithGuildCachePolicy(policy Policy[discord.CacheGuild]) ConfigOpt {
 	return func(config *config) {
 		config.GuildCachePolicy = policy
 	}
 }
 
-// WithGuildCache sets the GuildCache of the config.
+// WithGuildCache sets the [GuildCache] of the config.
 func WithGuildCache(guildCache GuildCache) ConfigOpt {
 	return func(config *config) {
 		config.GuildCache = guildCache
 	}
 }
 
-// WithChannelCachePolicy sets the Policy[discord.Channel] of the config.
+// WithChannelCachePolicy sets the [discord.GuildChannel] [Policy] of the config.
 func WithChannelCachePolicy(policy Policy[discord.GuildChannel]) ConfigOpt {
 	return func(config *config) {
 		config.ChannelCachePolicy = policy
 	}
 }
 
-// WithChannelCache sets the ChannelCache of the config.
+// WithChannelCache sets the [ChannelCache] of the config.
 func WithChannelCache(channelCache ChannelCache) ConfigOpt {
 	return func(config *config) {
 		config.ChannelCache = channelCache
 	}
 }
 
-// WithStageInstanceCachePolicy sets the Policy[discord.Guild] of the config.
+// WithStageInstanceCachePolicy sets the [discord.StageInstance] [Policy] of the config.
 func WithStageInstanceCachePolicy(policy Policy[discord.StageInstance]) ConfigOpt {
 	return func(config *config) {
 		config.StageInstanceCachePolicy = policy
 	}
 }
 
-// WithStageInstanceCache sets the StageInstanceCache of the config.
+// WithStageInstanceCache sets the [StageInstanceCache] of the config.
 func WithStageInstanceCache(stageInstanceCache StageInstanceCache) ConfigOpt {
 	return func(config *config) {
 		config.StageInstanceCache = stageInstanceCache
 	}
 }
 
-// WithGuildScheduledEventCachePolicy sets the Policy[discord.GuildScheduledEvent] of the config.
+// WithGuildScheduledEventCachePolicy sets the [discord.GuildScheduledEvent] [Policy] of the config.
 func WithGuildScheduledEventCachePolicy(policy Policy[discord.GuildScheduledEvent]) ConfigOpt {
 	return func(config *config) {
 		config.GuildScheduledEventCachePolicy = policy
 	}
 }
 
-// WithGuildScheduledEventCache sets the GuildScheduledEventCache of the config.
+// WithGuildScheduledEventCache sets the [GuildScheduledEventCache] of the config.
 func WithGuildScheduledEventCache(guildScheduledEventCache GuildScheduledEventCache) ConfigOpt {
 	return func(config *config) {
 		config.GuildScheduledEventCache = guildScheduledEventCache
 	}
 }
 
-// WithGuildSoundboardSoundCachePolicy sets the Policy[discord.SoundboardSound] of the config.
+// WithGuildSoundboardSoundCachePolicy sets the [discord.SoundboardSound] [Policy] of the config.
 func WithGuildSoundboardSoundCachePolicy(policy Policy[discord.SoundboardSound]) ConfigOpt {
 	return func(config *config) {
 		config.GuildSoundboardSoundCachePolicy = policy
 	}
 }
 
-// WithGuildSoundboardSoundCache sets the GuildSoundboardSoundCache of the config.
+// WithGuildSoundboardSoundCache sets the [GuildSoundboardSoundCache] of the config.
 func WithGuildSoundboardSoundCache(guildSoundboardSoundCache GuildSoundboardSoundCache) ConfigOpt {
 	return func(config *config) {
 		config.GuildSoundboardSoundCache = guildSoundboardSoundCache
 	}
 }
 
-// WithRoleCachePolicy sets the Policy[discord.Role] of the config.
+// WithRoleCachePolicy sets the [discord.Role] [Policy] of the config.
 func WithRoleCachePolicy(policy Policy[discord.Role]) ConfigOpt {
 	return func(config *config) {
 		config.RoleCachePolicy = policy
 	}
 }
 
-// WithRoleCache sets the RoleCache of the config.
+// WithRoleCache sets the [RoleCache] of the config.
 func WithRoleCache(roleCache RoleCache) ConfigOpt {
 	return func(config *config) {
 		config.RoleCache = roleCache
 	}
 }
 
-// WithMemberCachePolicy sets the Policy[discord.Member] of the config.
+// WithMemberCachePolicy sets the [discord.Member] [Policy] of the config.
 func WithMemberCachePolicy(policy Policy[discord.Member]) ConfigOpt {
 	return func(config *config) {
 		config.MemberCachePolicy = policy
 	}
 }
 
-// WithMemberCache sets the MemberCache of the config.
+// WithMemberCache sets the [MemberCache] of the config.
 func WithMemberCache(memberCache MemberCache) ConfigOpt {
 	return func(config *config) {
 		config.MemberCache = memberCache
 	}
 }
 
-// WithThreadMemberCachePolicy sets the Policy[discord.ThreadMember] of the config.
+// WithThreadMemberCachePolicy sets the [discord.ThreadMember] [Policy] of the config.
 func WithThreadMemberCachePolicy(policy Policy[discord.ThreadMember]) ConfigOpt {
 	return func(config *config) {
 		config.ThreadMemberCachePolicy = policy
 	}
 }
 
-// WithThreadMemberCache sets the ThreadMemberCache of the config.
+// WithThreadMemberCache sets the [ThreadMemberCache] of the config.
 func WithThreadMemberCache(threadMemberCache ThreadMemberCache) ConfigOpt {
 	return func(config *config) {
 		config.ThreadMemberCache = threadMemberCache
 	}
 }
 
-// WithPresenceCachePolicy sets the Policy[discord.Presence] of the config.
+// WithPresenceCachePolicy sets the [discord.Presence] [Policy] of the config.
 func WithPresenceCachePolicy(policy Policy[discord.Presence]) ConfigOpt {
 	return func(config *config) {
 		config.PresenceCachePolicy = policy
 	}
 }
 
-// WithPresenceCache sets the PresenceCache of the config.
+// WithPresenceCache sets the [PresenceCache] of the config.
 func WithPresenceCache(presenceCache PresenceCache) ConfigOpt {
 	return func(config *config) {
 		config.PresenceCache = presenceCache
 	}
 }
 
-// WithVoiceStateCachePolicy sets the Policy[discord.VoiceState] of the config.
+// WithVoiceStateCachePolicy sets the [discord.VoiceState] [Policy] of the config.
 func WithVoiceStateCachePolicy(policy Policy[discord.VoiceState]) ConfigOpt {
 	return func(config *config) {
 		config.VoiceStateCachePolicy = policy
 	}
 }
 
-// WithVoiceStateCache sets the VoiceStateCache of the config.
+// WithVoiceStateCache sets the [VoiceStateCache] of the config.
 func WithVoiceStateCache(voiceStateCache VoiceStateCache) ConfigOpt {
 	return func(config *config) {
 		config.VoiceStateCache = voiceStateCache
 	}
 }
 
-// WithMessageCachePolicy sets the Policy[discord.Message] of the config.
+// WithMessageCachePolicy sets the [discord.Message] [Policy] of the config.
 func WithMessageCachePolicy(policy Policy[discord.Message]) ConfigOpt {
 	return func(config *config) {
 		config.MessageCachePolicy = policy
 	}
 }
 
-// WithMessageCache sets the MessageCache of the config.
+// WithMessageCache sets the [MessageCache] of the config.
 func WithMessageCache(messageCache MessageCache) ConfigOpt {
 	return func(config *config) {
 		config.MessageCache = messageCache
 	}
 }
 
-// WithEmojiCachePolicy sets the Policy[discord.Emoji] of the config.
+// WithEmojiCachePolicy sets the [discord.Emoji] [Policy] of the config.
 func WithEmojiCachePolicy(policy Policy[discord.Emoji]) ConfigOpt {
 	return func(config *config) {
 		config.EmojiCachePolicy = policy
 	}
 }
 
-// WithEmojiCache sets the EmojiCache of the config.
+// WithEmojiCache sets the [EmojiCache] of the config.
 func WithEmojiCache(emojiCache EmojiCache) ConfigOpt {
 	return func(config *config) {
 		config.EmojiCache = emojiCache
 	}
 }
 
-// WithStickerCachePolicy sets the Policy[discord.Sticker] of the config.
+// WithStickerCachePolicy sets the [discord.Sticker] [Policy] of the config.
 func WithStickerCachePolicy(policy Policy[discord.Sticker]) ConfigOpt {
 	return func(config *config) {
 		config.StickerCachePolicy = policy
 	}
 }
 
-// WithStickerCache sets the StickerCache of the config.
+// WithStickerCache sets the [StickerCache] of the config.
 func WithStickerCache(stickerCache StickerCache) ConfigOpt {
 	return func(config *config) {
 		config.StickerCache = stickerCache

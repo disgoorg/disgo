@@ -1,3 +1,4 @@
+// Package xdebug provides debugging helpers such as filtered stack traces.
 package xdebug
 
 import (

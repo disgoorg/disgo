@@ -24,7 +24,7 @@ type clientConfig struct {
 	UserAgent             string
 }
 
-// ClientConfigOpt can be used to supply optional parameters to NewClient
+// ClientConfigOpt can be used to supply optional parameters to [NewClient].
 type ClientConfigOpt func(config *clientConfig)
 
 func (c *clientConfig) apply(opts []ClientConfigOpt) {
@@ -37,49 +37,53 @@ func (c *clientConfig) apply(opts []ClientConfigOpt) {
 	}
 }
 
-// WithLogger applies a custom logger to the rest rate limiter
+// WithLogger applies a custom [slog.Logger] to the rest client.
 func WithLogger(logger *slog.Logger) ClientConfigOpt {
 	return func(config *clientConfig) {
 		config.Logger = logger
 	}
 }
 
-// WithHTTPClient applies a custom http.Client to the rest rate limiter
+// WithHTTPClient applies a custom [http.Client] to the rest client.
 func WithHTTPClient(httpClient *http.Client) ClientConfigOpt {
 	return func(config *clientConfig) {
 		config.HTTPClient = httpClient
 	}
 }
 
-// WithRateLimiter applies a custom RateLimiter to the rest client
+// WithRateLimiter applies a custom [RateLimiter] to the rest client.
 func WithRateLimiter(rateLimiter RateLimiter) ClientConfigOpt {
 	return func(config *clientConfig) {
 		config.RateLimiter = rateLimiter
 	}
 }
 
-// WithRateLimiterConfigOpts applies RateLimiterConfigOpt to the RateLimiter
+// WithRateLimiterConfigOpts applies [RateLimiterConfigOpt] values to the default [RateLimiter].
+// They are ignored when a custom RateLimiter is set via [WithRateLimiter].
 func WithRateLimiterConfigOpts(opts ...RateLimiterConfigOpt) ClientConfigOpt {
 	return func(config *clientConfig) {
 		config.RateLimiterConfigOpts = append(config.RateLimiterConfigOpts, opts...)
 	}
 }
 
-// WithDefaultRateLimiterConfigOpts applies [RateLimiterConfigOpt] to the RateLimiter and prepend the options to the existing ones.
+// WithDefaultRateLimiterConfigOpts applies [RateLimiterConfigOpt] values to the default [RateLimiter] and prepends them to the existing ones.
+// They are ignored when a custom RateLimiter is set via [WithRateLimiter].
 func WithDefaultRateLimiterConfigOpts(opts ...RateLimiterConfigOpt) ClientConfigOpt {
 	return func(config *clientConfig) {
 		config.RateLimiterConfigOpts = append(opts, config.RateLimiterConfigOpts...)
 	}
 }
 
-// WithURL sets the api url for all requests
+// WithURL sets the api url for all requests. Defaults to [API] + "v" + [Version].
 func WithURL(url string) ClientConfigOpt {
 	return func(config *clientConfig) {
 		config.URL = url
 	}
 }
 
-// WithUserAgent sets the user agent for all requests
+// WithUserAgent sets the user agent for all requests.
+//
+// See: https://discord.com/developers/docs/reference#user-agent
 func WithUserAgent(userAgent string) ClientConfigOpt {
 	return func(config *clientConfig) {
 		config.UserAgent = userAgent

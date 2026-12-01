@@ -10,18 +10,19 @@ import (
 )
 
 const (
-	// Name is the library name
+	// Name is the library name.
 	Name = "disgo"
-	// Module is the library module name
+	// Module is the library module name.
 	Module = "github.com/disgoorg/disgo"
-	// GitHub is a link to the libraries GitHub repository
+	// GitHub is a link to the library's GitHub repository.
 	GitHub = "https://github.com/disgoorg/disgo"
 )
 
 var (
-	// Version is the currently used version of DisGo
+	// Version is the currently used version of DisGo, read from the module build info ("unknown" if unavailable).
 	Version = getVersion()
 
+	// SemVersion is [Version] prefixed with "semver:".
 	SemVersion = "semver:" + Version
 )
 
@@ -37,7 +38,7 @@ func getVersion() string {
 	return "unknown"
 }
 
-// New creates a new bot.Client with the provided token & bot.ConfigOpt(s)
+// New creates a new [bot.Client] with the provided token & [bot.ConfigOpt] values and the default gateway and HTTP server event handlers from [handlers.GetGatewayHandlers] and [handlers.GetHTTPServerHandler].
 func New(token string, opts ...bot.ConfigOpt) (*bot.Client, error) {
 	return bot.BuildClient(token,
 		opts,

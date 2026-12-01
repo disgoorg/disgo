@@ -12,60 +12,232 @@ import (
 
 var _ Guilds = (*guildImpl)(nil)
 
+// NewGuilds returns a new [Guilds] which uses the given [Client] to make requests.
 func NewGuilds(client Client) Guilds {
 	return &guildImpl{client: client}
 }
 
+// Guilds provides access to Discord's guild endpoints.
+//
+// See: https://discord.com/developers/docs/resources/guild
 type Guilds interface {
+	// GetGuild returns the [discord.RestGuild] for the given id.
+	//
+	// withCounts is whether to also return approximate_member_count and approximate_presence_count for the guild.
+	//
+	// See: https://discord.com/developers/docs/resources/guild#get-guild
 	GetGuild(guildID snowflake.ID, withCounts bool, opts ...RequestOpt) (*discord.RestGuild, error)
+	// GetGuildPreview returns the [discord.GuildPreview] for the given id. If the user is not in the guild, then the guild must be discoverable.
+	//
+	// See: https://discord.com/developers/docs/resources/guild#get-guild-preview
 	GetGuildPreview(guildID snowflake.ID, opts ...RequestOpt) (*discord.GuildPreview, error)
+	// UpdateGuild modifies a guild's settings. Requires the [discord.PermissionManageGuild] permission. Returns the updated [discord.RestGuild] on success.
+	// Fires a [github.com/disgoorg/disgo/gateway.EventTypeGuildUpdate] Gateway event.
+	//
+	// See: https://discord.com/developers/docs/resources/guild#modify-guild
 	UpdateGuild(guildID snowflake.ID, guildUpdate discord.GuildUpdate, opts ...RequestOpt) (*discord.RestGuild, error)
 
+	// GetGuildVanityURL returns a [discord.PartialInvite] for guilds with that feature enabled. Requires the [discord.PermissionManageGuild] permission.
+	// code will be null if a vanity url for the guild is not set.
+	//
+	// See: https://discord.com/developers/docs/resources/guild#get-guild-vanity-url
 	GetGuildVanityURL(guildID snowflake.ID, opts ...RequestOpt) (*discord.PartialInvite, error)
 
+	// CreateGuildChannel creates a new [discord.GuildChannel] for the guild. Requires the [discord.PermissionManageChannels] permission.
+	// If setting [discord.PermissionOverwrites], only permissions your bot has in the guild can be allowed/denied.
+	// Setting [discord.PermissionManageRoles] permission in channels is only possible for guild administrators.
+	// Returns the new channel object on success. Fires a [github.com/disgoorg/disgo/gateway.EventTypeChannelCreate] Gateway event.
+	//
+	// See: https://discord.com/developers/docs/resources/guild#create-guild-channel
 	CreateGuildChannel(guildID snowflake.ID, guildChannelCreate discord.GuildChannelCreate, opts ...RequestOpt) (discord.GuildChannel, error)
+	// GetGuildChannels returns a list of [discord.GuildChannel] objects. Does not include threads.
+	//
+	// See: https://discord.com/developers/docs/resources/guild#get-guild-channels
 	GetGuildChannels(guildID snowflake.ID, opts ...RequestOpt) ([]discord.GuildChannel, error)
+	// UpdateChannelPositions modifies the positions of a set of [discord.GuildChannel] objects for the guild. Requires [discord.PermissionManageChannels] permission.
+	// Returns a 204 empty response on success. Fires multiple [github.com/disgoorg/disgo/gateway.EventTypeChannelUpdate] Gateway events.
+	//
+	// See: https://discord.com/developers/docs/resources/guild#modify-guild-channel-positions
 	UpdateChannelPositions(guildID snowflake.ID, guildChannelPositionUpdates []discord.GuildChannelPositionUpdate, opts ...RequestOpt) error
 
+	// GetRoles returns a list of [discord.Role] objects for the guild.
+	// The [discord.Role.GuildID] of the returned roles is populated by disgo.
+	//
+	// See: https://discord.com/developers/docs/resources/guild#get-guild-roles
 	GetRoles(guildID snowflake.ID, opts ...RequestOpt) ([]discord.Role, error)
+	// GetRole returns a [discord.Role] for the specified role.
+	// The [discord.Role.GuildID] of the returned role is populated by disgo.
+	//
+	// See: https://discord.com/developers/docs/resources/guild#get-guild-role
 	GetRole(guildID snowflake.ID, roleID snowflake.ID, opts ...RequestOpt) (*discord.Role, error)
+	// CreateRole creates a new role for the guild. Requires the [discord.PermissionManageRoles] permission. Returns the new [discord.Role] on success.
+	// Fires a [github.com/disgoorg/disgo/gateway.EventTypeGuildRoleCreate] Gateway event.
+	// The [discord.Role.GuildID] of the returned role is populated by disgo.
+	//
+	// See: https://discord.com/developers/docs/resources/guild#create-guild-role
 	CreateRole(guildID snowflake.ID, createRole discord.RoleCreate, opts ...RequestOpt) (*discord.Role, error)
+	// UpdateRole modifies a guild role. Requires the [discord.PermissionManageRoles] permission. Returns the updated [discord.Role] on success.
+	// Fires a [github.com/disgoorg/disgo/gateway.EventTypeGuildRoleUpdate] Gateway event.
+	// The [discord.Role.GuildID] of the returned role is populated by disgo.
+	//
+	// See: https://discord.com/developers/docs/resources/guild#modify-guild-role
 	UpdateRole(guildID snowflake.ID, roleID snowflake.ID, roleUpdate discord.RoleUpdate, opts ...RequestOpt) (*discord.Role, error)
+	// UpdateRolePositions modifies the positions of a set of [discord.Role] objects for the guild. Requires the [discord.PermissionManageRoles] permission.
+	// Returns a list of all of the guild's role objects on success. Fires multiple [github.com/disgoorg/disgo/gateway.EventTypeGuildRoleUpdate] Gateway events.
+	// The [discord.Role.GuildID] of the returned roles is populated by disgo.
+	//
+	// See: https://discord.com/developers/docs/resources/guild#modify-guild-role-positions
 	UpdateRolePositions(guildID snowflake.ID, rolePositionUpdates []discord.RolePositionUpdate, opts ...RequestOpt) ([]discord.Role, error)
+	// DeleteRole deletes a guild role. Requires the [discord.PermissionManageRoles] permission. Returns a 204 empty response on success.
+	// Fires a [github.com/disgoorg/disgo/gateway.EventTypeGuildRoleDelete] Gateway event.
+	//
+	// See: https://discord.com/developers/docs/resources/guild#delete-guild-role
 	DeleteRole(guildID snowflake.ID, roleID snowflake.ID, opts ...RequestOpt) error
+	// GetRoleMemberCounts returns a map of role IDs to the number of members with the role. Does not include the @everyone role.
+	//
+	// See: https://discord.com/developers/docs/resources/guild#get-guild-role-member-counts
 	GetRoleMemberCounts(guildID snowflake.ID, opts ...RequestOpt) (map[snowflake.ID]int, error)
 
+	// GetGuildMemberPermissions returns the member's computed guild [discord.Permissions], combining their roles with @everyone.
+	//
+	// See: https://discord.com/developers/docs/resources/guild#get-guild-member-permissions
 	GetGuildMemberPermissions(guildID snowflake.ID, userID snowflake.ID, opts ...RequestOpt) (discord.Permissions, error)
+	// GetGuildRolePermissions returns the combined guild [discord.Permissions] of the specified role and @everyone.
+	// This calculation does not include other roles or member-specific restrictions.
+	//
+	// See: https://discord.com/developers/docs/resources/guild#get-guild-role-permissions
 	GetGuildRolePermissions(guildID snowflake.ID, roleID snowflake.ID, opts ...RequestOpt) (discord.Permissions, error)
 
+	// GetBans returns a list of [discord.Ban] objects for the users banned from this guild. Requires the [discord.PermissionBanMembers] or [discord.PermissionViewAuditLog] permission.
+	//
+	// before considers only users before the given user id.
+	// after considers only users after the given user id.
+	// limit is the number of users to return (up to maximum 1000).
+	//
+	// See: https://discord.com/developers/docs/resources/guild#get-guild-bans
 	GetBans(guildID snowflake.ID, before snowflake.ID, after snowflake.ID, limit int, opts ...RequestOpt) ([]discord.Ban, error)
+	// GetBansPage returns a [Page] which pages through the bans of a guild using [Guilds.GetBans], starting at startID.
+	// limit is the number of users to return per page (up to maximum 1000).
+	//
+	// See: https://discord.com/developers/docs/resources/guild#get-guild-bans
 	GetBansPage(guildID snowflake.ID, startID snowflake.ID, limit int, opts ...RequestOpt) Page[discord.Ban]
+	// GetBan returns a [discord.Ban] for the given user or a 404 not found if the ban cannot be found.
+	// Requires the [discord.PermissionBanMembers] or [discord.PermissionViewAuditLog] permission.
+	//
+	// See: https://discord.com/developers/docs/resources/guild#get-guild-ban
 	GetBan(guildID snowflake.ID, userID snowflake.ID, opts ...RequestOpt) (*discord.Ban, error)
+	// AddBan creates a guild ban, and optionally deletes previous messages sent by the banned user. Requires the [discord.PermissionBanMembers] permission.
+	// Returns a 204 empty response on success. Fires a [github.com/disgoorg/disgo/gateway.EventTypeGuildBanAdd] Gateway event.
+	//
+	// deleteMessageDuration is the duration to delete messages for, between 0 and 604800 seconds (7 days). It is sent in whole seconds.
+	//
+	// See: https://discord.com/developers/docs/resources/guild#create-guild-ban
 	AddBan(guildID snowflake.ID, userID snowflake.ID, deleteMessageDuration time.Duration, opts ...RequestOpt) error
+	// DeleteBan removes the ban for a user. Requires the [discord.PermissionBanMembers] permissions. Returns a 204 empty response on success.
+	// Fires a [github.com/disgoorg/disgo/gateway.EventTypeGuildBanRemove] Gateway event.
+	//
+	// See: https://discord.com/developers/docs/resources/guild#remove-guild-ban
 	DeleteBan(guildID snowflake.ID, userID snowflake.ID, opts ...RequestOpt) error
+	// BulkBan bans up to 200 users from a guild, and optionally deletes previous messages sent by the banned users.
+	// Requires both the [discord.PermissionBanMembers] and [discord.PermissionManageGuild] permissions. Returns a 200 response on success,
+	// including the fields banned_users ([discord.BulkBanResult.BannedUsers]) with the IDs of the banned users and failed_users with IDs that could not be banned or were already banned.
+	//
+	// See: https://discord.com/developers/docs/resources/guild#bulk-guild-ban
 	BulkBan(guildID snowflake.ID, ban discord.BulkBan, opts ...RequestOpt) (*discord.BulkBanResult, error)
 
+	// GetIntegrations returns a list of [discord.Integration] objects for the guild. Requires the [discord.PermissionManageGuild] permission.
+	//
+	// See: https://discord.com/developers/docs/resources/guild#get-guild-integrations
 	GetIntegrations(guildID snowflake.ID, opts ...RequestOpt) ([]discord.Integration, error)
+	// DeleteIntegration deletes the attached integration object for the guild.
+	// Deletes any associated webhooks and kicks the associated bot if there is one. Requires the [discord.PermissionManageGuild] permission.
+	// Returns a 204 empty response on success. Fires [github.com/disgoorg/disgo/gateway.EventTypeGuildIntegrationsUpdate] and [github.com/disgoorg/disgo/gateway.EventTypeIntegrationDelete] Gateway events.
+	//
+	// See: https://discord.com/developers/docs/resources/guild#delete-guild-integration
 	DeleteIntegration(guildID snowflake.ID, integrationID snowflake.ID, opts ...RequestOpt) error
 
+	// GetGuildPruneCount returns a [discord.GuildPruneResult] with one pruned key indicating the number of members that would be removed in a prune operation.
+	// Requires the [discord.PermissionManageGuild] and [discord.PermissionKickMembers] permissions, unless the guild has the [discord.GuildFeaturePruneRequiresAdmin] guild feature,
+	// in which case it requires the [discord.PermissionAdministrator] permission.
+	//
+	// days is the number of days to count prune for (1-30).
+	// includeRoles are the roles to include.
+	//
+	// See: https://discord.com/developers/docs/resources/guild#get-guild-prune-count
 	GetGuildPruneCount(guildID snowflake.ID, days int, includeRoles []snowflake.ID, opts ...RequestOpt) (*discord.GuildPruneResult, error)
+	// BeginGuildPrune begins a prune operation. Requires the [discord.PermissionManageGuild] and [discord.PermissionKickMembers] permissions,
+	// unless the guild has the [discord.GuildFeaturePruneRequiresAdmin] guild feature, in which case it requires the [discord.PermissionAdministrator] permission.
+	// Returns a [discord.GuildPruneResult] with one pruned key indicating the number of members that were removed in the prune operation.
+	//
+	// See: https://discord.com/developers/docs/resources/guild#begin-guild-prune
 	BeginGuildPrune(guildID snowflake.ID, guildPrune discord.GuildPrune, opts ...RequestOpt) (*discord.GuildPruneResult, error)
 
+	// GetAllWebhooks returns a list of guild [discord.Webhook] objects. Requires the [discord.PermissionManageWebhooks] permission.
+	//
+	// See: https://discord.com/developers/docs/resources/webhook#get-guild-webhooks
 	GetAllWebhooks(guildID snowflake.ID, opts ...RequestOpt) ([]discord.Webhook, error)
 
+	// GetGuildVoiceRegions returns a list of [discord.VoiceRegion] objects for the guild.
+	// Unlike the similar /voice route, this returns VIP servers when the guild is VIP-enabled.
+	//
+	// See: https://discord.com/developers/docs/resources/guild#get-guild-voice-regions
 	GetGuildVoiceRegions(guildID snowflake.ID, opts ...RequestOpt) ([]discord.VoiceRegion, error)
 
+	// GetAuditLog returns a [discord.AuditLog] for the guild. Requires the [discord.PermissionViewAuditLog] permission.
+	//
+	// userID filters entries from a specific user ID.
+	// actionType filters entries for a specific [discord.AuditLogEvent].
+	// before filters entries with ID less than a specific audit log entry ID.
+	// after filters entries with ID greater than a specific audit log entry ID.
+	// limit is the maximum number of entries (between 1-100) to return, defaults to 50.
+	//
+	// See: https://discord.com/developers/docs/resources/audit-log#get-guild-audit-log
 	GetAuditLog(guildID snowflake.ID, userID snowflake.ID, actionType discord.AuditLogEvent, before snowflake.ID, after snowflake.ID, limit int, opts ...RequestOpt) (*discord.AuditLog, error)
+	// GetAuditLogPage returns an [AuditLogPage] which pages through the audit log of a guild using [Guilds.GetAuditLog], starting at startID.
+	// limit is the maximum number of entries (between 1-100) to return per page.
+	//
+	// See: https://discord.com/developers/docs/resources/audit-log#get-guild-audit-log
 	GetAuditLogPage(guildID snowflake.ID, userID snowflake.ID, actionType discord.AuditLogEvent, startID snowflake.ID, limit int, opts ...RequestOpt) AuditLogPage
 
+	// GetGuildWelcomeScreen returns the [discord.GuildWelcomeScreen] for the guild.
+	// If the welcome screen is not enabled, the [discord.PermissionManageGuild] permission is required.
+	//
+	// See: https://discord.com/developers/docs/resources/guild#get-guild-welcome-screen
 	GetGuildWelcomeScreen(guildID snowflake.ID, opts ...RequestOpt) (*discord.GuildWelcomeScreen, error)
+	// UpdateGuildWelcomeScreen modifies the guild's Welcome Screen. Requires the [discord.PermissionManageGuild] permission.
+	// Returns the updated [discord.GuildWelcomeScreen]. May fire a [github.com/disgoorg/disgo/gateway.EventTypeGuildUpdate] Gateway event.
+	//
+	// See: https://discord.com/developers/docs/resources/guild#modify-guild-welcome-screen
 	UpdateGuildWelcomeScreen(guildID snowflake.ID, screenUpdate discord.GuildWelcomeScreenUpdate, opts ...RequestOpt) (*discord.GuildWelcomeScreen, error)
 
+	// GetGuildOnboarding returns the [discord.GuildOnboarding] for the guild.
+	//
+	// See: https://discord.com/developers/docs/resources/guild#get-guild-onboarding
 	GetGuildOnboarding(guildID snowflake.ID, opts ...RequestOpt) (*discord.GuildOnboarding, error)
+	// UpdateGuildOnboarding modifies the onboarding configuration of the guild. Returns a 200 with the [discord.GuildOnboarding] for the guild.
+	// Requires the [discord.PermissionManageGuild] and [discord.PermissionManageRoles] permissions.
+	//
+	// See: https://discord.com/developers/docs/resources/guild#modify-guild-onboarding
 	UpdateGuildOnboarding(guildID snowflake.ID, onboardingUpdate discord.GuildOnboardingUpdate, opts ...RequestOpt) (*discord.GuildOnboarding, error)
 
+	// UpdateGuildIncidentActions modifies the incident actions of the guild. Returns a 200 with the [discord.GuildIncidentsData] for the guild.
+	// Requires the [discord.PermissionManageGuild] permission.
+	//
+	// See: https://discord.com/developers/docs/resources/guild#modify-guild-incident-actions
 	UpdateGuildIncidentActions(guildID snowflake.ID, actionsUpdate discord.GuildIncidentActionsUpdate, opts ...RequestOpt) (*discord.GuildIncidentsData, error)
 
+	// SearchGuildMessages returns a list of [discord.Message] objects without the reactions key that match a [discord.GuildMessagesSearch] query in the guild.
+	// Requires the [discord.PermissionReadMessageHistory] permission.
+	// This endpoint is restricted according to whether the MESSAGE_CONTENT Privileged Intent ([github.com/disgoorg/disgo/gateway.IntentMessageContent]) is enabled for your application.
+	//
+	// If the guild is not yet indexed, Discord returns a 202 accepted response without search results.
+	// In that case disgo waits for [discord.GuildMessageSearchIndexing.RetryAfter] (or one second if it is 0) and retries the request until it succeeds or ctx is done.
+	//
+	// Due to speed optimizations, search may return slightly fewer results than the limit specified when messages have not been accessed for a long time.
+	// Clients should not rely on the length of the [discord.GuildMessagesSearchResult.Messages] slice to paginate results.
+	// Additionally, when messages are actively being created or deleted, the [discord.GuildMessagesSearchResult.TotalResults] field may not be accurate.
+	//
+	// See: https://discord.com/developers/docs/resources/message#search-guild-messages
 	SearchGuildMessages(ctx context.Context, guildID snowflake.ID, query discord.GuildMessagesSearch, opts ...RequestOpt) (*discord.GuildMessagesSearchResult, error)
 }
 
@@ -339,17 +511,8 @@ func (s *guildImpl) UpdateGuildIncidentActions(guildID snowflake.ID, actionsUpda
 	return
 }
 
-// SearchGuildMessages searches for messages in a guild matching the given query.
-// Returns a list of Messages without the Reactions field that match a search query in the guild. Requires the READ_MESSAGE_HISTORY permission.
-// Note: The Search Guild Messages endpoint is restricted according to whether the MESSAGE_CONTENT Privileged Intent is enabled for your application.
-//
-// If the entity you are searching is not yet indexed, the endpoint will return a 202 accepted response. The response body will not contain any search results, and will look similar to an error response.
-// You should retry the request after the timeframe specified in the RetryAfter field. If the RetryAfter field is 0, you should retry the request after a short delay.
-//
-// Due to speed optimizations, search may return slightly fewer results than the limit specified when messages have not been accessed for a long time.
-// Clients should not rely on the length of the `Messages` slice to paginate results.
-//
-// Additionally, when messages are actively being created or deleted, the `TotalResults` field may not be accurate.
+// SearchGuildMessages implements [Guilds.SearchGuildMessages].
+// It retries the request while Discord responds with [JSONErrorCodeIndexNotYetAvailable].
 func (s *guildImpl) SearchGuildMessages(ctx context.Context, guildID snowflake.ID, query discord.GuildMessagesSearch, opts ...RequestOpt) (*discord.GuildMessagesSearchResult, error) {
 	opts = append([]RequestOpt{WithCtx(ctx)}, opts...)
 	for {

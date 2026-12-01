@@ -1,2 +1,2 @@
-// Package httpserver is used to interact with the Discord outgoing webhooks for interactions.
+// Package httpserver is used to receive Discord interactions via an Interactions Endpoint URL.
 package httpserver

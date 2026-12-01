@@ -1,3 +1,7 @@
+// Package handlers contains the default handlers which convert raw [gateway] & [httpserver] events into [events].
+// They update the [cache.Caches] and dispatch the resulting events to the [bot.EventManager].
+//
+// See: https://discord.com/developers/docs/events/gateway-events#receive-events
 package handlers
 
 import (
@@ -5,12 +9,12 @@ import (
 	"github.com/disgoorg/disgo/gateway"
 )
 
-// GetHTTPServerHandler returns the default httpserver.Server event handler for processing the raw payload which gets passed into the bot.EventManager
+// GetHTTPServerHandler returns the default [httpserver.Server] event handler for processing the raw payload which gets passed into the [bot.EventManager].
 func GetHTTPServerHandler() bot.HTTPServerEventHandler {
 	return &httpserverHandlerInteractionCreate{}
 }
 
-// GetGatewayHandlers returns the default gateway.Gateway event handlers for processing the raw payload which gets passed into the bot.EventManager
+// GetGatewayHandlers returns the default [gateway.Gateway] event handlers for processing the raw payload which gets passed into the [bot.EventManager].
 func GetGatewayHandlers() map[gateway.EventType]bot.GatewayEventHandler {
 	handlers := make(map[gateway.EventType]bot.GatewayEventHandler, len(allEventHandlers))
 	for _, handler := range allEventHandlers {

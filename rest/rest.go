@@ -1,6 +1,9 @@
 package rest
 
-// Rest is a manager for all of disgo's HTTP requests
+// Rest is a manager for all of disgo's HTTP requests.
+// It embeds the [Client] and all REST resource interfaces.
+//
+// See: https://discord.com/developers/docs/reference#http-api
 type Rest interface {
 	Client
 
@@ -28,7 +31,7 @@ type Rest interface {
 
 var _ Rest = (*restImpl)(nil)
 
-// New returns a new default Rest
+// New returns a new default [Rest] which uses the given [Client] and [ConfigOpt] values.
 func New(client Client, opts ...ConfigOpt) Rest {
 	cfg := defaultConfig()
 	cfg.apply(opts)

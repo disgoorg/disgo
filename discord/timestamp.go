@@ -7,50 +7,53 @@ import (
 	"time"
 )
 
-// ErrNoTimestampMatch is returned when no valid Timestamp is found in the Message
+// ErrNoTimestampMatch is returned when no valid [Timestamp] is found in the [Message].
 var ErrNoTimestampMatch = errors.New("no matching timestamp found in string")
 
-// TimestampStyle is used to determine how to display the Timestamp for the User in the client
+// TimestampStyle is used to determine how to display the [Timestamp] for the [User] in the client.
+// Timestamps are displayed in the user's timezone and locale.
+//
+// See: https://discord.com/developers/docs/reference#message-formatting-timestamp-styles
 type TimestampStyle string
 
 const (
-	// TimestampStyleNone formats as default
+	// TimestampStyleNone formats as default ([TimestampStyleShortDateTime]).
 	TimestampStyleNone TimestampStyle = ""
 
-	// TimestampStyleShortTime formats time as 16:20
+	// TimestampStyleShortTime formats time as Short Time, e.g. 16:20.
 	TimestampStyleShortTime TimestampStyle = "t"
 
-	// TimestampStyleLongTime formats time as 16:20:30
+	// TimestampStyleLongTime formats time as Medium Time, e.g. 16:20:30.
 	TimestampStyleLongTime TimestampStyle = "T"
 
-	// TimestampStyleShortDate formats time as 20/04/2021
+	// TimestampStyleShortDate formats time as Short Date, e.g. 20/04/2021.
 	TimestampStyleShortDate TimestampStyle = "d"
 
-	// TimestampStyleLongDate formats time as 20 April 2021
+	// TimestampStyleLongDate formats time as Long Date, e.g. April 20, 2021.
 	TimestampStyleLongDate TimestampStyle = "D"
 
-	// TimestampStyleShortDateTime formats time as 20 April 2021 16:20
+	// TimestampStyleShortDateTime formats time as Long Date, Short Time, e.g. April 20, 2021 at 16:20. This is the default style.
 	TimestampStyleShortDateTime TimestampStyle = "f"
 
-	// TimestampStyleLongDateTime formats time as Tuesday, 20 April 2021 16:20
+	// TimestampStyleLongDateTime formats time as Full Date, Short Time, e.g. Tuesday, April 20, 2021 at 16:20.
 	TimestampStyleLongDateTime TimestampStyle = "F"
 
-	// TimestampStyleShortDateShortTime formats time as 20/04/2021, 16:20
+	// TimestampStyleShortDateShortTime formats time as Short Date, Short Time, e.g. 20/04/2021, 16:20.
 	TimestampStyleShortDateShortTime TimestampStyle = "s"
 
-	// TimestampStyleShortDateMediumTime formats time as 20/04/2021, 16:20:30
+	// TimestampStyleShortDateMediumTime formats time as Short Date, Medium Time, e.g. 20/04/2021, 16:20:30.
 	TimestampStyleShortDateMediumTime TimestampStyle = "S"
 
-	// TimestampStyleRelative formats time as 2 months ago
+	// TimestampStyleRelative formats time as Relative Time, e.g. 4 years ago.
 	TimestampStyleRelative TimestampStyle = "R"
 )
 
-// FormatTime returns the time.Time formatted as markdown string
+// FormatTime returns the [time.Time] formatted as markdown string.
 func (f TimestampStyle) FormatTime(time time.Time) string {
 	return f.Format(time.Unix())
 }
 
-// Format returns the seconds formatted as markdown string
+// Format returns the seconds formatted as markdown string.
 func (f TimestampStyle) Format(seconds int64) string {
 	if f == TimestampStyleNone {
 		return TimestampMention(seconds)
@@ -58,7 +61,7 @@ func (f TimestampStyle) Format(seconds int64) string {
 	return FormattedTimestampMention(seconds, f)
 }
 
-// ParseTimestamps parses all Timestamp(s) found in the provided string
+// ParseTimestamps parses all [Timestamp] values found in the provided string.
 func ParseTimestamps(str string, n int) ([]Timestamp, error) {
 	matches := MentionTypeTimestamp.FindAllStringSubmatch(str, n)
 	if matches == nil {
@@ -80,7 +83,7 @@ func ParseTimestamps(str string, n int) ([]Timestamp, error) {
 	return timestamps, nil
 }
 
-// ParseTimestamp parses the first Timestamp found in the provided string
+// ParseTimestamp parses the first [Timestamp] found in the provided string.
 func ParseTimestamp(str string) (*Timestamp, error) {
 	timestamps, err := ParseTimestamps(str, 1)
 	if err != nil {
@@ -90,7 +93,7 @@ func ParseTimestamp(str string) (*Timestamp, error) {
 	return &timestamps[0], nil
 }
 
-// NewTimestamp returns a new Timestamp with the given TimestampStyle & time.Time
+// NewTimestamp returns a new [Timestamp] with the given [TimestampStyle] & [time.Time].
 func NewTimestamp(style TimestampStyle, time time.Time) Timestamp {
 	return Timestamp{
 		TimestampStyle: style,
@@ -100,23 +103,26 @@ func NewTimestamp(style TimestampStyle, time time.Time) Timestamp {
 
 var _ fmt.Stringer = (*Timestamp)(nil)
 
-// Timestamp represents a timestamp markdown object https://discord.com/developers/docs/reference#message-formatting
+// Timestamp represents a timestamp markdown object.
+//
+// See: https://discord.com/developers/docs/reference#message-formatting
 type Timestamp struct {
 	time.Time
+	// TimestampStyle is the [TimestampStyle] used to display the [Timestamp].
 	TimestampStyle TimestampStyle
 }
 
-// String returns the Timestamp as markdown
+// String returns the Timestamp as markdown.
 func (t Timestamp) String() string {
 	return t.Format()
 }
 
-// Format returns the Timestamp as markdown
+// Format returns the Timestamp as markdown.
 func (t Timestamp) Format() string {
 	return t.TimestampStyle.Format(t.Unix())
 }
 
-// FormatWith returns the Timestamp as markdown with the given TimestampStyle
+// FormatWith returns the Timestamp as markdown with the given [TimestampStyle].
 func (t Timestamp) FormatWith(style TimestampStyle) string {
 	return style.Format(t.Unix())
 }

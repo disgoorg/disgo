@@ -8,18 +8,58 @@ import (
 
 var _ GuildScheduledEvents = (*guildScheduledEventImpl)(nil)
 
+// NewGuildScheduledEvents returns a new [GuildScheduledEvents] which uses the given [Client] to make requests.
 func NewGuildScheduledEvents(client Client) GuildScheduledEvents {
 	return &guildScheduledEventImpl{client: client}
 }
 
+// GuildScheduledEvents provides access to Discord's guild scheduled event endpoints.
+//
+// See: https://discord.com/developers/docs/resources/guild-scheduled-event
 type GuildScheduledEvents interface {
+	// GetGuildScheduledEvents returns a list of [discord.GuildScheduledEvent] objects for the given guild.
+	//
+	// withUserCount is whether to include the number of users subscribed to each event.
+	//
+	// See: https://discord.com/developers/docs/resources/guild-scheduled-event#list-scheduled-events-for-guild
 	GetGuildScheduledEvents(guildID snowflake.ID, withUserCount bool, opts ...RequestOpt) ([]discord.GuildScheduledEvent, error)
+	// GetGuildScheduledEvent gets a guild scheduled event. Returns a [discord.GuildScheduledEvent] on success.
+	//
+	// withUserCount is whether to include the number of users subscribed to this event.
+	//
+	// See: https://discord.com/developers/docs/resources/guild-scheduled-event#get-guild-scheduled-event
 	GetGuildScheduledEvent(guildID snowflake.ID, guildScheduledEventID snowflake.ID, withUserCount bool, opts ...RequestOpt) (*discord.GuildScheduledEvent, error)
+	// CreateGuildScheduledEvent creates a guild scheduled event in the guild. Returns a [discord.GuildScheduledEvent] on success.
+	// Fires a [github.com/disgoorg/disgo/gateway.EventTypeGuildScheduledEventCreate] Gateway event.
+	//
+	// See: https://discord.com/developers/docs/resources/guild-scheduled-event#create-guild-scheduled-event
 	CreateGuildScheduledEvent(guildID snowflake.ID, guildScheduledEventCreate discord.GuildScheduledEventCreate, opts ...RequestOpt) (*discord.GuildScheduledEvent, error)
+	// UpdateGuildScheduledEvent modifies a guild scheduled event. Returns the modified [discord.GuildScheduledEvent] on success.
+	// Fires a [github.com/disgoorg/disgo/gateway.EventTypeGuildScheduledEventUpdate] Gateway event.
+	//
+	// See: https://discord.com/developers/docs/resources/guild-scheduled-event#modify-guild-scheduled-event
 	UpdateGuildScheduledEvent(guildID snowflake.ID, guildScheduledEventID snowflake.ID, guildScheduledEventUpdate discord.GuildScheduledEventUpdate, opts ...RequestOpt) (*discord.GuildScheduledEvent, error)
+	// DeleteGuildScheduledEvent deletes a guild scheduled event. Returns a 204 on success.
+	// Fires a [github.com/disgoorg/disgo/gateway.EventTypeGuildScheduledEventDelete] Gateway event.
+	//
+	// See: https://discord.com/developers/docs/resources/guild-scheduled-event#delete-guild-scheduled-event
 	DeleteGuildScheduledEvent(guildID snowflake.ID, guildScheduledEventID snowflake.ID, opts ...RequestOpt) error
 
+	// GetGuildScheduledEventUsers gets a list of guild scheduled event users subscribed to a guild scheduled event.
+	// Returns a list of [discord.GuildScheduledEventUser] objects on success.
+	//
+	// withMember is whether to include guild member data if it exists.
+	// before considers only users before the given user id.
+	// after considers only users after the given user id.
+	// limit is the number of users to return (up to maximum 100).
+	//
+	// See: https://discord.com/developers/docs/resources/guild-scheduled-event#get-guild-scheduled-event-users
 	GetGuildScheduledEventUsers(guildID snowflake.ID, guildScheduledEventID snowflake.ID, withMember bool, before snowflake.ID, after snowflake.ID, limit int, opts ...RequestOpt) ([]discord.GuildScheduledEventUser, error)
+	// GetGuildScheduledEventUsersPage returns a [Page] which pages through the users subscribed to a guild scheduled event
+	// using [GuildScheduledEvents.GetGuildScheduledEventUsers], starting at startID.
+	// limit is the number of users to return per page (up to maximum 100).
+	//
+	// See: https://discord.com/developers/docs/resources/guild-scheduled-event#get-guild-scheduled-event-users
 	GetGuildScheduledEventUsersPage(guildID snowflake.ID, guildScheduledEventID snowflake.ID, withMember bool, startID snowflake.ID, limit int, opts ...RequestOpt) Page[discord.GuildScheduledEventUser]
 }
 

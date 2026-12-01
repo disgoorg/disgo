@@ -16,18 +16,23 @@ import (
 )
 
 type (
-	// EventHandlerFunc is used to handle events from Discord's Outgoing Webhooks
+	// EventHandlerFunc is used to handle interactions ([EventInteractionCreate]) received via the Interactions Endpoint URL.
 	EventHandlerFunc func(responseFunc RespondFunc, event EventInteractionCreate)
 
-	// RespondFunc is used to respond to Discord's Outgoing Webhooks
+	// RespondFunc is used to respond to interactions received via the Interactions Endpoint URL with a [discord.InteractionResponse].
+	//
+	// See: https://discord.com/developers/docs/interactions/receiving-and-responding#responding-to-an-interaction
 	RespondFunc func(response discord.InteractionResponse) error
 )
 
-// EventInteractionCreate is the event payload when an interaction is created via Discord's Outgoing Webhooks
+// EventInteractionCreate is the event payload when a [discord.Interaction] is received via the Interactions Endpoint URL.
+//
+// See: https://discord.com/developers/docs/interactions/receiving-and-responding#receiving-an-interaction
 type EventInteractionCreate struct {
 	discord.Interaction
 }
 
+// UnmarshalJSON unmarshals the EventInteractionCreate from JSON using [discord.UnmarshalInteraction].
 func (e *EventInteractionCreate) UnmarshalJSON(data []byte) error {
 	interaction, err := discord.UnmarshalInteraction(data)
 	if err != nil {
@@ -37,12 +42,15 @@ func (e *EventInteractionCreate) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
+// MarshalJSON marshals the underlying [discord.Interaction] to JSON.
 func (e EventInteractionCreate) MarshalJSON() ([]byte, error) {
 	return json.Marshal(e.Interaction)
 }
 
-// VerifyRequest implements the verification side of the discord interactions api signing algorithm, as documented here: https://discord.com/developers/docs/interactions/slash-commands#security-and-authorization
+// VerifyRequest verifies the X-Signature-Ed25519 and X-Signature-Timestamp headers of an interaction request using the given [Verifier] and [PublicKey].
 // Credit: https://github.com/bsdlp/discord-interactions-go/blob/main/interactions/verify.go
+//
+// See: https://discord.com/developers/docs/interactions/overview#setting-up-an-endpoint-validating-security-request-headers
 func VerifyRequest(verifier Verifier, r *http.Request, key PublicKey) bool {
 	var msg bytes.Buffer
 
@@ -92,7 +100,9 @@ const (
 	replyStatusTimedOut
 )
 
-// HandleInteraction handles an interaction from Discord's Outgoing Webhooks. It verifies and parses the interaction and then calls the passed EventHandlerFunc.
+// HandleInteraction handles an interaction received via the Interactions Endpoint URL. It verifies and parses the interaction and then calls the passed [EventHandlerFunc].
+//
+// See: https://discord.com/developers/docs/interactions/overview#configuring-an-interactions-endpoint-url
 func HandleInteraction(verifier Verifier, publicKey PublicKey, logger *slog.Logger, handleFunc EventHandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		// we only read & keep bodies around for logging if debug logging is enabled

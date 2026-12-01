@@ -17,7 +17,7 @@ type Set[T comparable] interface {
 	Len() int
 	// Clear removes all items from the set.
 	Clear()
-	// All returns an iterator over all items in the set.
+	// All returns an [iter.Seq] over all items in the set.
 	All() iter.Seq[T]
 }
 
@@ -26,7 +26,7 @@ type set[T comparable] struct {
 	items map[T]struct{}
 }
 
-// NewSet returns a thread-safe in memory implementation of a set.
+// NewSet returns a thread-safe in memory implementation of a [Set].
 func NewSet[T comparable]() Set[T] {
 	return &set[T]{
 		items: make(map[T]struct{}),

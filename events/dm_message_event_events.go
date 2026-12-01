@@ -6,26 +6,37 @@ import (
 	"github.com/disgoorg/disgo/discord"
 )
 
-// GenericDMMessage is called upon receiving DMMessageCreate , DMMessageUpdate , DMMessageDelete , GenericDMMessageReaction , DMMessageReactionAdd , DMMessageReactionRemove , DMMessageReactionRemoveEmoji or DMMessageReactionRemoveAll (requires gateway.IntentsDirectMessage)
+// GenericDMMessage is called upon receiving [DMMessageCreate], [DMMessageUpdate] or [DMMessageDelete]
+// (requires [gateway.IntentDirectMessages]).
 type GenericDMMessage struct {
 	*GenericEvent
+	// MessageID is the ID of the [discord.Message].
 	MessageID snowflake.ID
-	Message   discord.Message
+	// Message is the [discord.Message]. For [DMMessageDelete] this is the cached message, if it was cached.
+	Message discord.Message
+	// ChannelID is the ID of the [discord.Channel].
 	ChannelID snowflake.ID
 }
 
-// DMMessageCreate is called upon receiving a discord.Message in a Channel (requires gateway.IntentsDirectMessage)
+// DMMessageCreate is called upon receiving a [discord.Message] in a [discord.DMChannel] (requires [gateway.IntentDirectMessages]).
+//
+// See: https://discord.com/developers/docs/events/gateway-events#message-create
 type DMMessageCreate struct {
 	*GenericDMMessage
 }
 
-// DMMessageUpdate is called upon editing a discord.Message in a Channel (requires gateway.IntentsDirectMessage)
+// DMMessageUpdate is called upon editing a [discord.Message] in a [discord.DMChannel] (requires [gateway.IntentDirectMessages]).
+//
+// See: https://discord.com/developers/docs/events/gateway-events#message-update
 type DMMessageUpdate struct {
 	*GenericDMMessage
+	// OldMessage is the cached [discord.Message] before the update, if it was cached.
 	OldMessage discord.Message
 }
 
-// DMMessageDelete is called upon deleting a discord.Message in a Channel (requires gateway.IntentsDirectMessage)
+// DMMessageDelete is called upon deleting a [discord.Message] in a [discord.DMChannel] (requires [gateway.IntentDirectMessages]).
+//
+// See: https://discord.com/developers/docs/events/gateway-events#message-delete
 type DMMessageDelete struct {
 	*GenericDMMessage
 }

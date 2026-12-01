@@ -14,33 +14,87 @@ var ErrMissingBearerToken = errors.New("missing bearer token")
 
 var _ OAuth2 = (*oAuth2Impl)(nil)
 
+// NewOAuth2 returns a new [OAuth2] which uses the given [Client] to make requests.
 func NewOAuth2(client Client) OAuth2 {
 	return &oAuth2Impl{client: client}
 }
 
+// OAuth2 provides access to Discord's OAuth2 endpoints and endpoints which require an OAuth2 bearer token.
+// Methods taking a bearerToken send it as Bearer authorization. Unless stated otherwise, an empty bearerToken returns [ErrMissingBearerToken].
+//
+// See: https://discord.com/developers/docs/topics/oauth2
 type OAuth2 interface {
+	// GetBotApplicationInfo returns the bot's [discord.Application].
+	//
+	// See: https://discord.com/developers/docs/topics/oauth2#get-current-bot-application-information
 	GetBotApplicationInfo(opts ...RequestOpt) (*discord.Application, error)
 
+	// GetCurrentAuthorizationInfo returns [discord.AuthorizationInformation] about the current authorization. Requires authentication with a bearer token.
+	//
+	// See: https://discord.com/developers/docs/topics/oauth2#get-current-authorization-information
 	GetCurrentAuthorizationInfo(bearerToken string, opts ...RequestOpt) (*discord.AuthorizationInformation, error)
-	// GetCurrentUser returns the current user
+	// GetCurrentUser returns the [discord.OAuth2User] of the requester's account.
+	// For OAuth2, this requires the identify scope ([discord.OAuth2ScopeIdentify]), which will return the object without an email,
+	// and optionally the email scope ([discord.OAuth2ScopeEmail]), which returns the object with an email if the user has one.
 	// Leave bearerToken empty to use the bot token.
+	//
+	// See: https://discord.com/developers/docs/resources/user#get-current-user
 	GetCurrentUser(bearerToken string, opts ...RequestOpt) (*discord.OAuth2User, error)
+	// GetCurrentMember returns a [discord.Member] for the current user. Requires the guilds.members.read OAuth2 scope ([discord.OAuth2ScopeGuildsMembersRead]).
+	//
+	// See: https://discord.com/developers/docs/resources/user#get-current-user-guild-member
 	GetCurrentMember(bearerToken string, guildID snowflake.ID, opts ...RequestOpt) (*discord.Member, error)
-	// GetCurrentUserGuilds returns a list of guilds the current user is a member of. Requires the discord.OAuth2ScopeGuilds scope.
+	// GetCurrentUserGuilds returns a list of [discord.OAuth2Guild] objects the current user is a member of. For OAuth2, requires the [discord.OAuth2ScopeGuilds] scope.
 	// Leave bearerToken empty to use the bot token.
+	//
+	// before gets guilds before this guild ID.
+	// after gets guilds after this guild ID.
+	// limit is the max number of guilds to return (1-200).
+	// shard only returns guilds in this shard (0 to max_concurrency - 1), required for apps using large bot sharding.
+	// withCounts is whether to include approximate member and presence counts in the response.
+	//
+	// See: https://discord.com/developers/docs/resources/user#get-current-user-guilds
 	GetCurrentUserGuilds(bearerToken string, before snowflake.ID, after snowflake.ID, limit int, shard int, withCounts bool, opts ...RequestOpt) ([]discord.OAuth2Guild, error)
-	// GetCurrentUserGuildsPage returns a Page of guilds the current user is a member of. Requires the discord.OAuth2ScopeGuilds scope.
+	// GetCurrentUserGuildsPage returns a [Page] which pages through the guilds the current user is a member of using [OAuth2.GetCurrentUserGuilds], starting at startID.
+	// For OAuth2, requires the [discord.OAuth2ScopeGuilds] scope.
 	// Leave bearerToken empty to use the bot token.
+	//
+	// See: https://discord.com/developers/docs/resources/user#get-current-user-guilds
 	GetCurrentUserGuildsPage(bearerToken string, startID snowflake.ID, limit int, shard int, withCounts bool, opts ...RequestOpt) Page[discord.OAuth2Guild]
+	// GetCurrentUserConnections returns a list of [discord.Connection] objects. Requires the connections OAuth2 scope ([discord.OAuth2ScopeConnections]).
+	//
+	// See: https://discord.com/developers/docs/resources/user#get-current-user-connections
 	GetCurrentUserConnections(bearerToken string, opts ...RequestOpt) ([]discord.Connection, error)
 
+	// SetGuildCommandPermissions edits command permissions for a specific command for your application in a guild
+	// and returns a [discord.ApplicationCommandPermissions]. Fires a [github.com/disgoorg/disgo/gateway.EventTypeApplicationCommandPermissionsUpdate] Gateway event.
+	//
+	// See: https://discord.com/developers/docs/interactions/application-commands#edit-application-command-permissions
 	SetGuildCommandPermissions(bearerToken string, applicationID snowflake.ID, guildID snowflake.ID, commandID snowflake.ID, commandPermissions []discord.ApplicationCommandPermission, opts ...RequestOpt) (*discord.ApplicationCommandPermissions, error)
 
+	// GetCurrentUserApplicationRoleConnection returns the [discord.ApplicationRoleConnection] for the user.
+	// Requires an OAuth2 access token with role_connections.write scope ([discord.OAuth2ScopeRoleConnectionsWrite]) for the application specified in the path.
+	//
+	// See: https://discord.com/developers/docs/resources/user#get-current-user-application-role-connection
 	GetCurrentUserApplicationRoleConnection(bearerToken string, applicationID snowflake.ID, opts ...RequestOpt) (*discord.ApplicationRoleConnection, error)
+	// UpdateCurrentUserApplicationRoleConnection updates and returns the [discord.ApplicationRoleConnection] for the user.
+	// Requires an OAuth2 access token with role_connections.write scope ([discord.OAuth2ScopeRoleConnectionsWrite]) for the application specified in the path.
+	//
+	// See: https://discord.com/developers/docs/resources/user#update-current-user-application-role-connection
 	UpdateCurrentUserApplicationRoleConnection(bearerToken string, applicationID snowflake.ID, connectionUpdate discord.ApplicationRoleConnectionUpdate, opts ...RequestOpt) (*discord.ApplicationRoleConnection, error)
+	// DeleteCurrentUserApplicationRoleConnection deletes the [discord.ApplicationRoleConnection] for the user.
+	// Requires an OAuth2 access token with role_connections.write scope ([discord.OAuth2ScopeRoleConnectionsWrite]) for the application specified in the path.
+	//
+	// See: https://discord.com/developers/docs/resources/user#delete-current-user-application-role-connection
 	DeleteCurrentUserApplicationRoleConnection(bearerToken string, applicationID snowflake.ID, opts ...RequestOpt) error
 
+	// GetAccessToken exchanges an authorization code for an access token ([discord.AccessTokenResponse]) using the authorization code grant ([discord.GrantTypeAuthorizationCode]).
+	//
+	// See: https://discord.com/developers/docs/topics/oauth2#authorization-code-grant-access-token-exchange-example
 	GetAccessToken(clientID snowflake.ID, clientSecret string, code string, redirectURI string, opts ...RequestOpt) (*discord.AccessTokenResponse, error)
+	// RefreshAccessToken exchanges a refresh token for a new access token ([discord.AccessTokenResponse]).
+	//
+	// See: https://discord.com/developers/docs/topics/oauth2#authorization-code-grant-refresh-token-exchange-example
 	RefreshAccessToken(clientID snowflake.ID, clientSecret string, refreshToken string, opts ...RequestOpt) (*discord.AccessTokenResponse, error)
 }
 

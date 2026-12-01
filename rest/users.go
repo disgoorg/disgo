@@ -8,14 +8,32 @@ import (
 
 var _ Users = (*userImpl)(nil)
 
+// NewUsers returns a new [Users] which uses the given [Client] to make requests.
 func NewUsers(client Client) Users {
 	return &userImpl{client: client}
 }
 
+// Users provides access to Discord's user endpoints.
+//
+// See: https://discord.com/developers/docs/resources/user
 type Users interface {
+	// GetUser returns a [discord.User] for a given user ID.
+	//
+	// See: https://discord.com/developers/docs/resources/user#get-user
 	GetUser(userID snowflake.ID, opts ...RequestOpt) (*discord.User, error)
+	// UpdateCurrentUser modifies the requester's user account settings. Returns a [discord.OAuth2User] on success.
+	// Fires a [github.com/disgoorg/disgo/gateway.EventTypeUserUpdate] Gateway event.
+	//
+	// See: https://discord.com/developers/docs/resources/user#modify-current-user
 	UpdateCurrentUser(userUpdate discord.UserUpdate, opts ...RequestOpt) (*discord.OAuth2User, error)
+	// LeaveGuild leaves a guild. Returns a 204 empty response on success.
+	// Fires a [github.com/disgoorg/disgo/gateway.EventTypeGuildDelete] Gateway event and a [github.com/disgoorg/disgo/gateway.EventTypeGuildMemberRemove] Gateway event.
+	//
+	// See: https://discord.com/developers/docs/resources/user#leave-guild
 	LeaveGuild(guildID snowflake.ID, opts ...RequestOpt) error
+	// CreateDMChannel creates a new DM channel with a user. Returns a [discord.DMChannel] (if one already exists, it will be returned instead).
+	//
+	// See: https://discord.com/developers/docs/resources/user#create-dm
 	CreateDMChannel(userID snowflake.ID, opts ...RequestOpt) (*discord.DMChannel, error)
 }
 

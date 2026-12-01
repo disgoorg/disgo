@@ -8,20 +8,56 @@ import (
 
 var _ Interactions = (*interactionImpl)(nil)
 
+// NewInteractions returns a new [Interactions] which uses the given [Client] to make requests.
+// defaultAllowedMentions are applied to created or updated messages which do not set their own [discord.AllowedMentions].
 func NewInteractions(client Client, defaultAllowedMentions discord.AllowedMentions) Interactions {
 	return &interactionImpl{client: client, defaultAllowedMentions: defaultAllowedMentions}
 }
 
+// Interactions provides access to Discord's interaction response and followup message endpoints.
+//
+// See: https://discord.com/developers/docs/interactions/receiving-and-responding
 type Interactions interface {
+	// GetInteractionResponse returns the initial [discord.Interaction] response. Functions the same as [Webhooks.GetWebhookMessage].
+	//
+	// See: https://discord.com/developers/docs/interactions/receiving-and-responding#get-original-interaction-response
 	GetInteractionResponse(applicationID snowflake.ID, interactionToken string, opts ...RequestOpt) (*discord.Message, error)
+	// CreateInteractionResponse creates a [discord.InteractionResponse] to a [discord.Interaction] without returning the interaction callback response.
+	// If you need the interaction callback response, use [Interactions.CreateInteractionResponseWithCallback].
+	//
+	// See: https://discord.com/developers/docs/interactions/receiving-and-responding#create-interaction-response
 	CreateInteractionResponse(interactionID snowflake.ID, interactionToken string, interactionResponse discord.InteractionResponse, opts ...RequestOpt) error
+	// CreateInteractionResponseWithCallback creates a [discord.InteractionResponse] to a [discord.Interaction] with with_response set to true,
+	// which returns the [discord.InteractionCallbackResponse].
+	//
+	// See: https://discord.com/developers/docs/interactions/receiving-and-responding#create-interaction-response
 	CreateInteractionResponseWithCallback(interactionID snowflake.ID, interactionToken string, interactionResponse discord.InteractionResponse, opts ...RequestOpt) (*discord.InteractionCallbackResponse, error)
+	// UpdateInteractionResponse edits the initial [discord.Interaction] response. Functions the same as [Webhooks.UpdateWebhookMessage].
+	//
+	// See: https://discord.com/developers/docs/interactions/receiving-and-responding#edit-original-interaction-response
 	UpdateInteractionResponse(applicationID snowflake.ID, interactionToken string, messageUpdate discord.MessageUpdate, opts ...RequestOpt) (*discord.Message, error)
+	// DeleteInteractionResponse deletes the initial [discord.Interaction] response. Returns 204 No Content on success.
+	//
+	// See: https://discord.com/developers/docs/interactions/receiving-and-responding#delete-original-interaction-response
 	DeleteInteractionResponse(applicationID snowflake.ID, interactionToken string, opts ...RequestOpt) error
 
+	// GetFollowupMessage returns a followup [discord.Message] for a [discord.Interaction]. Functions the same as [Webhooks.GetWebhookMessage].
+	//
+	// See: https://discord.com/developers/docs/interactions/receiving-and-responding#get-followup-message
 	GetFollowupMessage(applicationID snowflake.ID, interactionToken string, messageID snowflake.ID, opts ...RequestOpt) (*discord.Message, error)
+	// CreateFollowupMessage creates a followup [discord.Message] for a [discord.Interaction]. Functions the same as [Webhooks.CreateWebhookMessage], but wait is always true.
+	// The thread_id, avatar_url, and username parameters are not supported when using this endpoint for interaction followups.
+	// You can use the EPHEMERAL message flag ([discord.MessageFlagEphemeral]) to send a message that only the user can see.
+	//
+	// See: https://discord.com/developers/docs/interactions/receiving-and-responding#create-followup-message
 	CreateFollowupMessage(applicationID snowflake.ID, interactionToken string, messageCreate discord.MessageCreate, opts ...RequestOpt) (*discord.Message, error)
+	// UpdateFollowupMessage edits a followup [discord.Message] for a [discord.Interaction]. Functions the same as [Webhooks.UpdateWebhookMessage].
+	//
+	// See: https://discord.com/developers/docs/interactions/receiving-and-responding#edit-followup-message
 	UpdateFollowupMessage(applicationID snowflake.ID, interactionToken string, messageID snowflake.ID, messageUpdate discord.MessageUpdate, opts ...RequestOpt) (*discord.Message, error)
+	// DeleteFollowupMessage deletes a followup [discord.Message] for a [discord.Interaction]. Returns 204 No Content on success.
+	//
+	// See: https://discord.com/developers/docs/interactions/receiving-and-responding#delete-followup-message
 	DeleteFollowupMessage(applicationID snowflake.ID, interactionToken string, messageID snowflake.ID, opts ...RequestOpt) error
 }
 
@@ -35,8 +71,8 @@ func (s *interactionImpl) GetInteractionResponse(interactionID snowflake.ID, int
 	return
 }
 
-// CreateInteractionResponse responds to the interaction without returning the callback.
-// If you need the callback, use CreateInteractionResponseWithCallback.
+// CreateInteractionResponse responds to the [discord.Interaction] without returning the callback.
+// If you need the callback, use [Interactions.CreateInteractionResponseWithCallback].
 func (s *interactionImpl) CreateInteractionResponse(interactionID snowflake.ID, interactionToken string, interactionResponse discord.InteractionResponse, opts ...RequestOpt) error {
 	s.applyDefaultAllowedMentions(&interactionResponse)
 
@@ -117,11 +153,11 @@ func (s *interactionImpl) DeleteFollowupMessage(applicationID snowflake.ID, inte
 	return s.client.Do(DeleteFollowupMessage.Compile(nil, applicationID, interactionToken, messageID), nil, nil, opts...)
 }
 
-// applyDefaultAllowedMentions injects the default AllowedMentions into the response Data when it's a
-// MessageCreate / MessageUpdate (passed by value or pointer) without one set. The handler & events
+// applyDefaultAllowedMentions injects the default [discord.AllowedMentions] into the response Data when it's a
+// [discord.MessageCreate] / [discord.MessageUpdate] (passed by value or pointer) without one set. The handler & events
 // packages forward these as values through Respond, while direct rest callers may pass a pointer — both
 // shapes are handled. For MessageUpdate the default is only applied when there is content to mention
-// against (non-nil Content or the Components V2 flag set), matching UpdateInteractionResponse's behavior.
+// against (non-nil Content or the [discord.MessageFlagIsComponentsV2] flag set), matching UpdateInteractionResponse's behavior.
 func (s *interactionImpl) applyDefaultAllowedMentions(response *discord.InteractionResponse) {
 	switch d := response.Data.(type) {
 	case discord.MessageCreate:

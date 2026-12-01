@@ -15,26 +15,40 @@ import (
 	"github.com/klauspost/compress/zstd"
 )
 
-// CompressionType defines the compression mechanism to use for a gateway connection
+// CompressionType defines the compression mechanism to use for a gateway connection.
+//
+// See: https://discord.com/developers/docs/events/gateway#encoding-and-compression
 type CompressionType string
 
+// Compression types.
 const (
-	CompressionNone        CompressionType = ""
+	// CompressionNone disables compression.
+	CompressionNone CompressionType = ""
+	// CompressionZlibPayload enables payload compression, which compresses some events sent by Discord using zlib.
+	//
+	// See: https://discord.com/developers/docs/events/gateway#payload-compression
 	CompressionZlibPayload CompressionType = "zlib-payload"
-	CompressionZlibStream  CompressionType = "zlib-stream"
-	CompressionZstdStream  CompressionType = "zstd-stream"
+	// CompressionZlibStream enables zlib-stream transport compression, which compresses all packets sent by Discord.
+	//
+	// See: https://discord.com/developers/docs/events/gateway#zlib-stream
+	CompressionZlibStream CompressionType = "zlib-stream"
+	// CompressionZstdStream enables zstd-stream transport compression, which compresses all packets sent by Discord.
+	//
+	// See: https://discord.com/developers/docs/events/gateway#zstd-stream
+	CompressionZstdStream CompressionType = "zstd-stream"
 )
 
-// IsStreamCompression returns whether the compression affects the whole stream
+// IsStreamCompression returns whether the compression affects the whole stream.
 func (t CompressionType) IsStreamCompression() bool {
 	return t == CompressionZstdStream || t == CompressionZlibStream
 }
 
-// IsPayloadCompression returns whether the compression affects only payloads
+// IsPayloadCompression returns whether the compression affects only payloads.
 func (t CompressionType) IsPayloadCompression() bool {
 	return t == CompressionZlibPayload
 }
 
+// String returns the CompressionType as a string, or "none" for [CompressionNone].
 func (t CompressionType) String() string {
 	if t == CompressionNone {
 		return "none"
@@ -159,7 +173,7 @@ func (r *pipeBuffer) Reset() {
 }
 
 // zstdStreamTransport implements zstd-stream compression.
-// See https://discord.com/developers/docs/events/gateway#zstdstream
+// See: https://discord.com/developers/docs/events/gateway#zstd-stream
 type zstdStreamTransport struct {
 	baseTransport
 
@@ -215,7 +229,7 @@ func (t *zstdStreamTransport) Close() error {
 }
 
 // zlibStreamTransport implements zlib-stream compression.
-// See https://discord.com/developers/docs/events/gateway#zlibstream
+// See: https://discord.com/developers/docs/events/gateway#zlib-stream
 type zlibStreamTransport struct {
 	baseTransport
 
@@ -284,7 +298,7 @@ func (t *zlibStreamTransport) Close() error {
 }
 
 // zlibPayloadTransport implements both no compression and payload zlib compression.
-// See https://discord.com/developers/docs/events/gateway#payload-compression
+// See: https://discord.com/developers/docs/events/gateway#payload-compression
 type zlibPayloadTransport struct {
 	baseTransport
 }

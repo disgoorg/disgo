@@ -19,7 +19,9 @@ import (
 )
 
 const (
-	// RTPHeaderSize is the size of the opus packet header.
+	// RTPHeaderSize is the size of the RTP header of a voice packet.
+	//
+	// See: https://discord.com/developers/docs/topics/voice-connections#transport-encryption-modes-voice-packet-structure
 	RTPHeaderSize = 12
 
 	// RTPVersionPadExtend is the first byte of the RTP header.
@@ -35,8 +37,9 @@ const (
 	rtpExtensionBit  = 0x10 // bit index 3
 	rtpCSRCCountMask = 0x0F // bit index 4 to 7
 
-	// RTPPayloadType is Discord's RTP Profile Payload type.
-	// I've yet to find actual documentation on what the bits inside this value represent.
+	// RTPPayloadType is the payload type byte of the RTP header of a voice packet (0x78).
+	//
+	// See: https://discord.com/developers/docs/topics/voice-connections#transport-encryption-modes-voice-packet-structure
 	RTPPayloadType = 0x78
 
 	// MaxOpusFrameSize is the max size of an opus frame in bytes.
@@ -58,13 +61,16 @@ var (
 )
 
 type (
-	// UDPConnCreateFunc is a function that creates a UDPConn.
+	// UDPConnCreateFunc is a function that creates a [UDPConn].
 	UDPConnCreateFunc func(daveSession godave.Session, ssrcLookup SsrcLookupFunc, opts ...UDPConnConfigOpt) UDPConn
 
+	// SsrcLookupFunc is a function that returns the ID of the user for the given SSRC.
 	SsrcLookupFunc func(ssrc uint32) snowflake.ID
 
-	// UDPConn represents a UDP connection to discord voice servers. It is used to send/receive voice packets to/from discord.
-	// It implements the io.Reader, io.Writer and io.Closer interface.
+	// UDPConn represents a UDP connection to Discord voice servers. It is used to send/receive voice packets to/from Discord.
+	// It implements the [io.Reader], [io.Writer] and [io.Closer] interface.
+	//
+	// See: https://discord.com/developers/docs/topics/voice-connections#establishing-a-voice-udp-connection
 	UDPConn interface {
 		// LocalAddr returns the local network address, if known.
 		LocalAddr() net.Addr
@@ -72,9 +78,10 @@ type (
 		// RemoteAddr returns the remote network address, if known.
 		RemoteAddr() net.Addr
 
-		// SetSecretKey sets the secret key used to encrypt packets.
+		// SetSecretKey sets the transport [EncryptionMode] and secret key used to encrypt and decrypt packets.
 		SetSecretKey(encryptionMode EncryptionMode, secretKey []byte) error
 
+		// SetDeadline sets the read and write deadlines for the UDPConn connection.
 		SetDeadline(t time.Time) error
 
 		// SetReadDeadline sets the read deadline for the UDPConn connection.
@@ -83,42 +90,52 @@ type (
 		// SetWriteDeadline sets the write deadline for the UDPConn connection.
 		SetWriteDeadline(t time.Time) error
 
-		// Open opens the UDPConn connection.
+		// Open opens the UDPConn connection and performs IP discovery. It returns our external IP address and port.
+		//
+		// See: https://discord.com/developers/docs/topics/voice-connections#ip-discovery
 		Open(ctx context.Context, ip string, port int, ssrc uint32) (string, int, error)
 
 		// Close closes the UDPConn connection.
 		Close() error
 
-		// Read reads a packet from the UDPConn connection. This implements the io.Reader interface.
+		// Read reads the opus data of a packet from the UDPConn connection into p. This implements the [io.Reader] interface.
 		Read(p []byte) (int, error)
 
-		// ReadPacket reads a packet from the UDPConn connection.
+		// ReadPacket reads and decrypts the next voice [Packet] from the UDPConn connection.
 		ReadPacket() (*Packet, error)
 
-		// Write writes a packet to the UDPConn connection. This implements the io.Writer interface.
+		// Write encrypts the given opus data and writes it as a voice packet to the UDPConn connection. This implements the [io.Writer] interface.
 		Write(p []byte) (int, error)
 	}
 
-	// Packet is a voice packet received from discord.
+	// Packet is a voice packet received from Discord.
+	//
+	// See: https://discord.com/developers/docs/topics/voice-connections#transport-encryption-modes-voice-packet-structure
 	Packet struct {
+		// Type is the payload type of the packet.
 		Type byte
 		// Sequence is the sequence number of the packet.
 		Sequence uint16
 		// Timestamp is the timestamp of the packet.
 		Timestamp uint32
-		// SSRC is the users SSRC of the packet.
-		SSRC         uint32
+		// SSRC is the SSRC of the user who sent the packet.
+		SSRC uint32
+		// HasExtension is whether the RTP header has an extension.
 		HasExtension bool
-		ExtensionID  int
-		Extension    []byte
-		CSRC         []uint32
-		HeaderSize   int
+		// ExtensionID is the profile-specific ID of the RTP header extension.
+		ExtensionID int
+		// Extension is the decrypted RTP header extension data.
+		Extension []byte
+		// CSRC are the contributing source identifiers of the packet.
+		CSRC []uint32
+		// HeaderSize is the size of the unencrypted RTP header including CSRCs and the extension preamble.
+		HeaderSize int
 		// Opus is the actual opus data of the packet.
 		Opus []byte
 	}
 )
 
-// NewUDPConn creates a new voice UDPConn with the given configuration.
+// NewUDPConn creates a new voice [UDPConn] with the given configuration.
 func NewUDPConn(daveSession godave.Session, ssrcLookup SsrcLookupFunc, opts ...UDPConnConfigOpt) UDPConn {
 	cfg := defaultUDPConnConfig()
 	cfg.apply(opts)
@@ -204,7 +221,8 @@ func (u *udpConnImpl) Open(ctx context.Context, ip string, port int, ssrc uint32
 		return "", 0, fmt.Errorf("failed to open UDPConn connection: %w", err)
 	}
 
-	// see payload here https://discord.com/developers/docs/topics/voice-connections#ip-discovery
+	// Build the IP discovery request payload.
+	// See: https://discord.com/developers/docs/topics/voice-connections#ip-discovery
 	sb := make([]byte, 74)
 	binary.BigEndian.PutUint16(sb[:2], 1)      // 1 = send
 	binary.BigEndian.PutUint16(sb[2:4], 70)    // 70 = length

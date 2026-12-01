@@ -29,7 +29,7 @@ type config struct {
 	DefaultAllowedMentions discord.AllowedMentions
 }
 
-// ConfigOpt is used to provide optional parameters to the webhook client
+// ConfigOpt is used to provide optional parameters to the webhook [Client].
 type ConfigOpt func(config *config)
 
 func (c *config) apply(opts []ConfigOpt) {
@@ -45,35 +45,35 @@ func (c *config) apply(opts []ConfigOpt) {
 	}
 }
 
-// WithLogger sets the logger for the webhook client
+// WithLogger sets the [slog.Logger] for the webhook [Client].
 func WithLogger(logger *slog.Logger) ConfigOpt {
 	return func(config *config) {
 		config.Logger = logger
 	}
 }
 
-// WithRestClient sets the rest client for the webhook client
+// WithRestClient sets the [rest.Client] for the webhook [Client].
 func WithRestClient(restClient rest.Client) ConfigOpt {
 	return func(config *config) {
 		config.RestClient = restClient
 	}
 }
 
-// WithRestClientConfigOpts sets the rest client configuration for the webhook client
+// WithRestClientConfigOpts sets the [rest.ClientConfigOpt] options for the webhook [Client].
 func WithRestClientConfigOpts(opts ...rest.ClientConfigOpt) ConfigOpt {
 	return func(config *config) {
 		config.RestClientConfigOpts = append(config.RestClientConfigOpts, opts...)
 	}
 }
 
-// WithWebhooks sets the webhook service for the webhook client
+// WithWebhooks sets the [rest.Webhooks] service for the webhook [Client].
 func WithWebhooks(webhooks rest.Webhooks) ConfigOpt {
 	return func(config *config) {
 		config.Webhooks = webhooks
 	}
 }
 
-// WithDefaultAllowedMentions sets the default allowed mentions for the webhook client
+// WithDefaultAllowedMentions sets the default [discord.AllowedMentions] for the webhook [Client].
 func WithDefaultAllowedMentions(allowedMentions discord.AllowedMentions) ConfigOpt {
 	return func(config *config) {
 		config.DefaultAllowedMentions = allowedMentions

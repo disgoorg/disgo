@@ -14,7 +14,7 @@ var defaultErrorHandler ErrorHandler = func(event *InteractionEvent, err error) 
 	event.Client().Logger.Error("error handling interaction", slog.Any("err", err))
 }
 
-// New returns a new Router.
+// New returns a new root [Mux], which implements [Router].
 func New() *Mux {
 	return &Mux{}
 }
@@ -27,7 +27,7 @@ func newRouter(pattern string, middlewares []Middleware, routes []Route) *Mux {
 	}
 }
 
-// Mux is a basic Router implementation.
+// Mux is a basic [Router] implementation.
 type Mux struct {
 	pattern         string
 	middlewares     []Middleware
@@ -37,7 +37,8 @@ type Mux struct {
 	defaultContext  func() context.Context
 }
 
-// OnEvent is called when a new event is received.
+// OnEvent is called when a new [bot.Event] is received.
+// It routes [events.InteractionCreate] events whose command path or custom ID starts with "/" to the matching handler.
 func (r *Mux) OnEvent(event bot.Event) {
 	e, ok := event.(*events.InteractionCreate)
 	if !ok {
@@ -87,7 +88,7 @@ func (r *Mux) OnEvent(event bot.Event) {
 	}
 }
 
-// Match returns true if the given path matches the Route.
+// Match returns true if the given path matches the [Route].
 func (r *Mux) Match(path string, t discord.InteractionType, t2 int) bool {
 	if r.pattern != "" {
 		parts := splitPath(path)
@@ -115,7 +116,7 @@ func (r *Mux) Match(path string, t discord.InteractionType, t2 int) bool {
 	return false
 }
 
-// Handle handles the given interaction event.
+// Handle handles the given [InteractionEvent].
 func (r *Mux) Handle(path string, event *InteractionEvent) error {
 	path = parseVariables(path, r.pattern, event.Vars)
 
@@ -147,24 +148,25 @@ func (r *Mux) Handle(path string, event *InteractionEvent) error {
 	return handlerChain(event)
 }
 
-// Use adds the given middlewares to the current Router.
+// Use adds the given middlewares to the current [Router].
 func (r *Mux) Use(middlewares ...Middleware) {
 	r.middlewares = append(r.middlewares, middlewares...)
 }
 
-// With returns a new Router with the given middlewares.
+// With returns a new [Router] with the given middlewares.
+// The returned Router is not added to the current Router.
 func (r *Mux) With(middlewares ...Middleware) Router {
 	return newRouter("", middlewares, nil)
 }
 
-// Group creates a new Router and adds it to the current Router.
+// Group creates a new [Router] and adds it to the current Router.
 func (r *Mux) Group(fn func(router Router)) {
 	router := New()
 	fn(router)
 	r.handle(router)
 }
 
-// Route creates a new sub-router with the given pattern and adds it to the current Router.
+// Route creates a new sub-router with the given pattern and adds it to the current [Router].
 func (r *Mux) Route(pattern string, fn func(r Router)) Router {
 	checkPattern(pattern)
 	router := newRouter(pattern, nil, nil)
@@ -173,7 +175,7 @@ func (r *Mux) Route(pattern string, fn func(r Router)) Router {
 	return router
 }
 
-// Mount mounts the given router with the given pattern to the current Router.
+// Mount mounts the given router with the given pattern to the current [Router].
 func (r *Mux) Mount(pattern string, router Router) {
 	if pattern == "" {
 		r.handle(router)
@@ -186,8 +188,8 @@ func (r *Mux) handle(route Route) {
 	r.routes = append(r.routes, route)
 }
 
-// Interaction registers the given InteractionHandler to the current Router.
-// This is a shortcut for Command, Autocomplete, Component and Modal.
+// Interaction registers the given [InteractionHandler] to the current [Router].
+// This is a shortcut for [Mux.Command], [Mux.Autocomplete], [Mux.Component] and [Mux.Modal].
 func (r *Mux) Interaction(pattern string, h InteractionHandler) {
 	checkPattern(pattern)
 	r.handle(&handlerHolder[InteractionHandler]{
@@ -197,7 +199,7 @@ func (r *Mux) Interaction(pattern string, h InteractionHandler) {
 	})
 }
 
-// Command registers the given CommandHandler to the current Router.
+// Command registers the given [CommandHandler] to the current [Router].
 func (r *Mux) Command(pattern string, h CommandHandler) {
 	checkPattern(pattern)
 	r.handle(&handlerHolder[CommandHandler]{
@@ -207,7 +209,7 @@ func (r *Mux) Command(pattern string, h CommandHandler) {
 	})
 }
 
-// SlashCommand registers the given SlashCommandHandler to the current Router.
+// SlashCommand registers the given [SlashCommandHandler] to the current [Router].
 func (r *Mux) SlashCommand(pattern string, h SlashCommandHandler) {
 	checkPattern(pattern)
 	r.handle(&handlerHolder[SlashCommandHandler]{
@@ -218,7 +220,7 @@ func (r *Mux) SlashCommand(pattern string, h SlashCommandHandler) {
 	})
 }
 
-// UserCommand registers the given UserCommandHandler to the current Router.
+// UserCommand registers the given [UserCommandHandler] to the current [Router].
 func (r *Mux) UserCommand(pattern string, h UserCommandHandler) {
 	checkPattern(pattern)
 	r.handle(&handlerHolder[UserCommandHandler]{
@@ -229,7 +231,7 @@ func (r *Mux) UserCommand(pattern string, h UserCommandHandler) {
 	})
 }
 
-// MessageCommand registers the given MessageCommandHandler to the current Router.
+// MessageCommand registers the given [MessageCommandHandler] to the current [Router].
 func (r *Mux) MessageCommand(pattern string, h MessageCommandHandler) {
 	checkPattern(pattern)
 	r.handle(&handlerHolder[MessageCommandHandler]{
@@ -240,7 +242,7 @@ func (r *Mux) MessageCommand(pattern string, h MessageCommandHandler) {
 	})
 }
 
-// EntryPointCommand registers the given EntryPointCommandHandler to the current Router.
+// EntryPointCommand registers the given [EntryPointCommandHandler] to the current [Router].
 func (r *Mux) EntryPointCommand(pattern string, h EntryPointCommandHandler) {
 	checkPattern(pattern)
 	r.handle(&handlerHolder[EntryPointCommandHandler]{
@@ -251,7 +253,7 @@ func (r *Mux) EntryPointCommand(pattern string, h EntryPointCommandHandler) {
 	})
 }
 
-// Autocomplete registers the given AutocompleteHandler to the current Router.
+// Autocomplete registers the given [AutocompleteHandler] to the current [Router].
 func (r *Mux) Autocomplete(pattern string, h AutocompleteHandler) {
 	checkPattern(pattern)
 	r.handle(&handlerHolder[AutocompleteHandler]{
@@ -261,7 +263,7 @@ func (r *Mux) Autocomplete(pattern string, h AutocompleteHandler) {
 	})
 }
 
-// Component registers the given ComponentHandler to the current Router.
+// Component registers the given [ComponentHandler] to the current [Router].
 func (r *Mux) Component(pattern string, h ComponentHandler) {
 	checkPattern(pattern)
 	r.handle(&handlerHolder[ComponentHandler]{
@@ -271,7 +273,7 @@ func (r *Mux) Component(pattern string, h ComponentHandler) {
 	})
 }
 
-// ButtonComponent registers the given ButtonComponentHandler to the current Router.
+// ButtonComponent registers the given [ButtonComponentHandler] to the current [Router].
 func (r *Mux) ButtonComponent(pattern string, h ButtonComponentHandler) {
 	checkPattern(pattern)
 	r.handle(&handlerHolder[ButtonComponentHandler]{
@@ -282,7 +284,7 @@ func (r *Mux) ButtonComponent(pattern string, h ButtonComponentHandler) {
 	})
 }
 
-// SelectMenuComponent registers the given SelectMenuComponentHandler to the current Router.
+// SelectMenuComponent registers the given [SelectMenuComponentHandler] to the current [Router].
 func (r *Mux) SelectMenuComponent(pattern string, h SelectMenuComponentHandler) {
 	checkPattern(pattern)
 	r.handle(&handlerHolder[SelectMenuComponentHandler]{
@@ -299,7 +301,7 @@ func (r *Mux) SelectMenuComponent(pattern string, h SelectMenuComponentHandler) 
 	})
 }
 
-// Modal registers the given ModalHandler to the current Router.
+// Modal registers the given [ModalHandler] to the current [Router].
 func (r *Mux) Modal(pattern string, h ModalHandler) {
 	checkPattern(pattern)
 	r.handle(&handlerHolder[ModalHandler]{
@@ -309,19 +311,19 @@ func (r *Mux) Modal(pattern string, h ModalHandler) {
 	})
 }
 
-// NotFound sets the NotFoundHandler for this router.
+// NotFound sets the [NotFoundHandler] for this router.
 // This handler only works for the root router and will be ignored for sub routers.
 func (r *Mux) NotFound(h NotFoundHandler) {
 	r.notFoundHandler = h
 }
 
-// Error sets the ErrorHandler for this router.
+// Error sets the [ErrorHandler] for this router.
 // This handler only works for the root router and will be ignored for sub routers.
 func (r *Mux) Error(h ErrorHandler) {
 	r.errorHandler = h
 }
 
-// DefaultContext sets the default context for this router.
+// DefaultContext sets the default [context.Context] for this router.
 // This context is attached to each interaction event for the entire handler execution
 // and is used by default for all interaction response and follow-up REST calls on the event.
 func (r *Mux) DefaultContext(ctx func() context.Context) {
