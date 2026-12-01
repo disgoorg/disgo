@@ -4,10 +4,14 @@ import (
 	"crypto/aes"
 	"crypto/cipher"
 	"encoding/binary"
+	"errors"
 	"fmt"
 
 	"golang.org/x/crypto/chacha20poly1305"
 )
+
+// ErrPacketTooShort is returned by [Encrypter.Decrypt] when the packet is too short to be decrypted.
+var ErrPacketTooShort = errors.New("packet too short for decryption")
 
 // NewEncrypter creates a new Encrypter based on the given encryption mode and secret key.
 // If the encryption mode is not supported, an error is returned.
@@ -68,7 +72,7 @@ func (n *NoopEncrypter) Encrypt(header [RTPHeaderSize]byte, data []byte) []byte 
 
 func (n *NoopEncrypter) Decrypt(rtpHeaderSize int, packet []byte) ([]byte, error) {
 	if len(packet) < rtpHeaderSize {
-		return nil, fmt.Errorf("packet too short for decryption")
+		return nil, ErrPacketTooShort
 	}
 	n.recBuf = append(n.recBuf[:0], packet...)
 
@@ -139,7 +143,7 @@ func (a *AEADEncrypter) Encrypt(header [RTPHeaderSize]byte, data []byte) []byte 
 
 func (a *AEADEncrypter) Decrypt(rtpHeaderSize int, packet []byte) ([]byte, error) {
 	if len(packet) < rtpHeaderSize+4 {
-		return nil, fmt.Errorf("packet too short for decryption")
+		return nil, ErrPacketTooShort
 	}
 
 	a.recBuf = a.recBuf[:0]

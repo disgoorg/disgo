@@ -194,14 +194,7 @@ func (c *connImpl) HandleVoiceStateUpdate(update botgateway.EventVoiceStateUpdat
 	if update.ChannelID == nil {
 		c.state.ChannelID = 0
 		c.resetVoiceEventsLocked()
-		if c.audioSender != nil {
-			c.audioSender.Close()
-			c.audioSender = nil
-		}
-		if c.audioReceiver != nil {
-			c.audioReceiver.Close()
-			c.audioReceiver = nil
-		}
+		c.closeAudioLocked()
 		_ = c.udp.Close()
 		c.gateway.Close()
 		_ = c.dave.Close()
@@ -372,6 +365,19 @@ func (c *connImpl) Open(ctx context.Context, channelID snowflake.ID, selfMute bo
 func (c *connImpl) Close(ctx context.Context) {
 	_ = c.voiceStateUpdateFunc(ctx, c.state.GuildID, nil, false, false)
 
+	c.stateMu.Lock()
+	c.closeAudioLocked()
+	c.stateMu.Unlock()
+
+	c.gateway.Close()
+	_ = c.udp.Close()
+	_ = c.dave.Close()
+
+	c.removeConnFunc()
+}
+
+// closeAudioLocked stops the audio sender and receiver. c.stateMu must be held.
+func (c *connImpl) closeAudioLocked() {
 	if c.audioSender != nil {
 		c.audioSender.Close()
 		c.audioSender = nil
@@ -380,12 +386,6 @@ func (c *connImpl) Close(ctx context.Context) {
 		c.audioReceiver.Close()
 		c.audioReceiver = nil
 	}
-
-	c.gateway.Close()
-	_ = c.udp.Close()
-	_ = c.dave.Close()
-
-	c.removeConnFunc()
 }
 
 func (c *connImpl) resetVoiceEventsLocked() {
