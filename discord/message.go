@@ -234,6 +234,9 @@ type Message struct {
 	Call *MessageCall `json:"call,omitempty"`
 	// SharedClientTheme is the custom client-side theme shared via the message.
 	SharedClientTheme *SharedClientTheme `json:"shared_client_theme,omitempty"`
+	// Actor is the user who triggered this message if not the author,
+	// e.g. the user who added the bot for a bot join message.
+	Actor *User `json:"actor,omitempty"`
 	// Nonce is used for validating a message was sent.
 	Nonce Nonce `json:"nonce,omitempty"`
 }
