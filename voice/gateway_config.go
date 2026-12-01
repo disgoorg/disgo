@@ -29,21 +29,21 @@ func (c *gatewayConfig) apply(opts []GatewayConfigOpt) {
 	c.Logger = c.Logger.With(slog.String("name", "voice_conn_gateway"))
 }
 
-// WithGatewayLogger sets the Gateway(s) used Logger.
+// WithGatewayLogger sets the [slog.Logger] used by the [Gateway].
 func WithGatewayLogger(logger *slog.Logger) GatewayConfigOpt {
 	return func(config *gatewayConfig) {
 		config.Logger = logger
 	}
 }
 
-// WithGatewayDialer sets the Gateway(s) used websocket.Dialer.
+// WithGatewayDialer sets the [websocket.Dialer] used by the [Gateway].
 func WithGatewayDialer(dialer *websocket.Dialer) GatewayConfigOpt {
 	return func(config *gatewayConfig) {
 		config.Dialer = dialer
 	}
 }
 
-// WithGatewayCloseObserver sets the Gateway(s) used CloseObserver.
+// WithGatewayCloseObserver sets the [CloseObserver] used by the [Gateway].
 func WithGatewayCloseObserver(observer CloseObserver) GatewayConfigOpt {
 	return func(config *gatewayConfig) {
 		config.Observer = observer

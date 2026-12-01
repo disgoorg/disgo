@@ -13,35 +13,41 @@ import (
 	"github.com/sasha-s/go-csync"
 )
 
-// ErrRateLimiterClosed is returned by RateLimiter.Wait after RateLimiter.Close has been called.
+// ErrRateLimiterClosed is returned by [RateLimiter.Wait] after [RateLimiter.Close] has been called.
 var ErrRateLimiterClosed = errors.New("rate limiter closed")
 
 const (
-	// MaxRetries is the maximum number of retries the client should do
+	// MaxRetries is the default maximum number of retries the client should do when receiving a 429 response.
 	MaxRetries = 10
-	// CleanupInterval is the interval at which the rate limiter cleans up old buckets
+	// CleanupInterval is the default interval at which the rate limiter cleans up old buckets.
 	CleanupInterval = time.Second * 10
 )
 
-// RateLimiter can be used to supply your own rate limit implementation
+// RateLimiter can be used to supply your own rate limit implementation.
+//
+// See: https://discord.com/developers/docs/topics/rate-limits
 type RateLimiter interface {
-	// MaxRetries returns the maximum number of retries the client should do
+	// MaxRetries returns the maximum number of retries the client should do when receiving a 429 response.
 	MaxRetries() int
 
-	// Close marks the RateLimiter closed and waits for requests already admitted by Wait to finish.
-	// Wait calls that have not been admitted fail with ErrRateLimiterClosed.
+	// Close marks the RateLimiter closed and waits for requests already admitted by [RateLimiter.Wait] to finish.
+	// Wait calls that have not been admitted fail with [ErrRateLimiterClosed].
 	// If the context deadline is exceeded, Close returns immediately; new Wait calls are still rejected.
 	Close(ctx context.Context)
 
 	// Wait waits for the given bucket to be available for new requests & locks it.
-	// After Close, Wait returns ErrRateLimiterClosed.
+	// After [RateLimiter.Close], Wait returns [ErrRateLimiterClosed].
 	Wait(ctx context.Context, endpoint *CompiledEndpoint) error
 
-	// Unlock unlocks the given bucket and calculates the rate limit for the next request
+	// Unlock unlocks the given bucket and calculates the rate limit for the next request from the X-RateLimit-* headers of the response.
+	// rs may be nil if the request was not made or failed.
 	Unlock(endpoint *CompiledEndpoint, rs *http.Response) error
 }
 
-// NewRateLimiter return a new default RateLimiter with the given RateLimiterConfigOpt(s).
+// NewRateLimiter returns a new default [RateLimiter] with the given [RateLimiterConfigOpt] values.
+// It keeps track of the per-route rate limit buckets and the global rate limit as described by Discord.
+//
+// See: https://discord.com/developers/docs/topics/rate-limits
 func NewRateLimiter(opts ...RateLimiterConfigOpt) RateLimiter {
 	cfg := defaultRateLimiterConfig()
 	cfg.apply(opts)

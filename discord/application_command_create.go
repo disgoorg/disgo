@@ -5,25 +5,47 @@ import (
 	"github.com/disgoorg/omit"
 )
 
+// ApplicationCommandCreate is used to create a new global or [Guild] [ApplicationCommand].
+// Creating a command with the same name as an existing command for your application will overwrite the old command.
+//
+// See: https://discord.com/developers/docs/interactions/application-commands#create-global-application-command-json-params
 type ApplicationCommandCreate interface {
 	json.Marshaler
+	// Type returns the [ApplicationCommandType] of the command.
 	Type() ApplicationCommandType
+	// CommandName returns the name of the command.
 	CommandName() string
 	applicationCommandCreate()
 }
 
+// SlashCommandCreate is used to create a [SlashCommand].
+//
+// See: https://discord.com/developers/docs/interactions/application-commands#create-global-application-command-json-params
 type SlashCommandCreate struct {
-	Name                     string                       `json:"name"`
-	NameLocalizations        map[Locale]string            `json:"name_localizations,omitempty"`
-	Description              string                       `json:"description"`
-	DescriptionLocalizations map[Locale]string            `json:"description_localizations,omitempty"`
-	Options                  []ApplicationCommandOption   `json:"options,omitempty"`
-	DefaultMemberPermissions omit.Omit[*Permissions]      `json:"default_member_permissions,omitzero"` // different behavior for 0 and null, optional
-	IntegrationTypes         []ApplicationIntegrationType `json:"integration_types,omitempty"`
-	Contexts                 []InteractionContextType     `json:"contexts,omitempty"`
-	NSFW                     *bool                        `json:"nsfw,omitempty"`
+	// Name is the name of the command, 1-32 characters.
+	Name string `json:"name"`
+	// NameLocalizations is the [Locale] localization dictionary for the [SlashCommandCreate.Name] field.
+	// Values follow the same restrictions as Name.
+	NameLocalizations map[Locale]string `json:"name_localizations,omitempty"`
+	// Description is the 1-100 character description of the command.
+	Description string `json:"description"`
+	// DescriptionLocalizations is the [Locale] localization dictionary for the [SlashCommandCreate.Description] field.
+	// Values follow the same restrictions as Description.
+	DescriptionLocalizations map[Locale]string `json:"description_localizations,omitempty"`
+	// Options are the parameters ([ApplicationCommandOption]) for the command, max of 25.
+	Options []ApplicationCommandOption `json:"options,omitempty"`
+	// DefaultMemberPermissions is the set of [Permissions] represented as a bit set.
+	// Omitting it, sending nil (null) and sending 0 behave differently.
+	DefaultMemberPermissions omit.Omit[*Permissions] `json:"default_member_permissions,omitzero"`
+	// IntegrationTypes are the installation contexts ([ApplicationIntegrationType]) where the command is available.
+	IntegrationTypes []ApplicationIntegrationType `json:"integration_types,omitempty"`
+	// Contexts are the interaction contexts ([InteractionContextType]) where the command can be used.
+	Contexts []InteractionContextType `json:"contexts,omitempty"`
+	// NSFW indicates whether the command is age-restricted.
+	NSFW *bool `json:"nsfw,omitempty"`
 }
 
+// MarshalJSON implements json.Marshaler.
 func (c SlashCommandCreate) MarshalJSON() ([]byte, error) {
 	type slashCommandCreate SlashCommandCreate
 	return json.Marshal(struct {
@@ -35,25 +57,38 @@ func (c SlashCommandCreate) MarshalJSON() ([]byte, error) {
 	})
 }
 
+// Type returns [ApplicationCommandTypeSlash].
 func (SlashCommandCreate) Type() ApplicationCommandType {
 	return ApplicationCommandTypeSlash
 }
 
+// CommandName returns the name of the command.
 func (c SlashCommandCreate) CommandName() string {
 	return c.Name
 }
 
 func (SlashCommandCreate) applicationCommandCreate() {}
 
+// UserCommandCreate is used to create a [UserCommand].
+//
+// See: https://discord.com/developers/docs/interactions/application-commands#create-global-application-command-json-params
 type UserCommandCreate struct {
-	Name                     string                       `json:"name"`
-	NameLocalizations        map[Locale]string            `json:"name_localizations,omitempty"`
-	DefaultMemberPermissions omit.Omit[*Permissions]      `json:"default_member_permissions,omitzero"`
-	IntegrationTypes         []ApplicationIntegrationType `json:"integration_types,omitempty"`
-	Contexts                 []InteractionContextType     `json:"contexts,omitempty"`
-	NSFW                     *bool                        `json:"nsfw,omitempty"`
+	// Name is the name of the command, 1-32 characters.
+	Name string `json:"name"`
+	// NameLocalizations is the [Locale] localization dictionary for the [UserCommandCreate.Name] field.
+	// Values follow the same restrictions as Name.
+	NameLocalizations map[Locale]string `json:"name_localizations,omitempty"`
+	// DefaultMemberPermissions is the set of [Permissions] represented as a bit set.
+	DefaultMemberPermissions omit.Omit[*Permissions] `json:"default_member_permissions,omitzero"`
+	// IntegrationTypes are the installation contexts ([ApplicationIntegrationType]) where the command is available.
+	IntegrationTypes []ApplicationIntegrationType `json:"integration_types,omitempty"`
+	// Contexts are the interaction contexts ([InteractionContextType]) where the command can be used.
+	Contexts []InteractionContextType `json:"contexts,omitempty"`
+	// NSFW indicates whether the command is age-restricted.
+	NSFW *bool `json:"nsfw,omitempty"`
 }
 
+// MarshalJSON implements json.Marshaler.
 func (c UserCommandCreate) MarshalJSON() ([]byte, error) {
 	type userCommandCreate UserCommandCreate
 	return json.Marshal(struct {
@@ -65,25 +100,38 @@ func (c UserCommandCreate) MarshalJSON() ([]byte, error) {
 	})
 }
 
+// Type returns [ApplicationCommandTypeUser].
 func (UserCommandCreate) Type() ApplicationCommandType {
 	return ApplicationCommandTypeUser
 }
 
+// CommandName returns the name of the command.
 func (c UserCommandCreate) CommandName() string {
 	return c.Name
 }
 
 func (UserCommandCreate) applicationCommandCreate() {}
 
+// MessageCommandCreate is used to create a [MessageCommand].
+//
+// See: https://discord.com/developers/docs/interactions/application-commands#create-global-application-command-json-params
 type MessageCommandCreate struct {
-	Name                     string                       `json:"name"`
-	NameLocalizations        map[Locale]string            `json:"name_localizations,omitempty"`
-	DefaultMemberPermissions omit.Omit[*Permissions]      `json:"default_member_permissions,omitzero"`
-	IntegrationTypes         []ApplicationIntegrationType `json:"integration_types,omitempty"`
-	Contexts                 []InteractionContextType     `json:"contexts,omitempty"`
-	NSFW                     *bool                        `json:"nsfw,omitempty"`
+	// Name is the name of the command, 1-32 characters.
+	Name string `json:"name"`
+	// NameLocalizations is the [Locale] localization dictionary for the [MessageCommandCreate.Name] field.
+	// Values follow the same restrictions as Name.
+	NameLocalizations map[Locale]string `json:"name_localizations,omitempty"`
+	// DefaultMemberPermissions is the set of [Permissions] represented as a bit set.
+	DefaultMemberPermissions omit.Omit[*Permissions] `json:"default_member_permissions,omitzero"`
+	// IntegrationTypes are the installation contexts ([ApplicationIntegrationType]) where the command is available.
+	IntegrationTypes []ApplicationIntegrationType `json:"integration_types,omitempty"`
+	// Contexts are the interaction contexts ([InteractionContextType]) where the command can be used.
+	Contexts []InteractionContextType `json:"contexts,omitempty"`
+	// NSFW indicates whether the command is age-restricted.
+	NSFW *bool `json:"nsfw,omitempty"`
 }
 
+// MarshalJSON implements json.Marshaler.
 func (c MessageCommandCreate) MarshalJSON() ([]byte, error) {
 	type messageCommandCreate MessageCommandCreate
 	return json.Marshal(struct {
@@ -95,26 +143,40 @@ func (c MessageCommandCreate) MarshalJSON() ([]byte, error) {
 	})
 }
 
+// Type returns [ApplicationCommandTypeMessage].
 func (MessageCommandCreate) Type() ApplicationCommandType {
 	return ApplicationCommandTypeMessage
 }
 
+// CommandName returns the name of the command.
 func (c MessageCommandCreate) CommandName() string {
 	return c.Name
 }
 
 func (MessageCommandCreate) applicationCommandCreate() {}
 
+// EntryPointCommandCreate is used to create an [EntryPointCommand].
+//
+// See: https://discord.com/developers/docs/interactions/application-commands#create-global-application-command-json-params
 type EntryPointCommandCreate struct {
-	Name                     string                       `json:"name"`
-	NameLocalizations        map[Locale]string            `json:"name_localizations,omitempty"`
-	DefaultMemberPermissions omit.Omit[*Permissions]      `json:"default_member_permissions,omitzero"`
-	IntegrationTypes         []ApplicationIntegrationType `json:"integration_types,omitempty"`
-	Contexts                 []InteractionContextType     `json:"contexts,omitempty"`
-	NSFW                     *bool                        `json:"nsfw,omitempty"`
-	Handler                  EntryPointCommandHandlerType `json:"handler,omitempty"`
+	// Name is the name of the command, 1-32 characters.
+	Name string `json:"name"`
+	// NameLocalizations is the [Locale] localization dictionary for the [EntryPointCommandCreate.Name] field.
+	// Values follow the same restrictions as Name.
+	NameLocalizations map[Locale]string `json:"name_localizations,omitempty"`
+	// DefaultMemberPermissions is the set of [Permissions] represented as a bit set.
+	DefaultMemberPermissions omit.Omit[*Permissions] `json:"default_member_permissions,omitzero"`
+	// IntegrationTypes are the installation contexts ([ApplicationIntegrationType]) where the command is available.
+	IntegrationTypes []ApplicationIntegrationType `json:"integration_types,omitempty"`
+	// Contexts are the interaction contexts ([InteractionContextType]) where the command can be used.
+	Contexts []InteractionContextType `json:"contexts,omitempty"`
+	// NSFW indicates whether the command is age-restricted.
+	NSFW *bool `json:"nsfw,omitempty"`
+	// Handler is the [EntryPointCommandHandlerType] that determines whether the interaction is handled by the app's interactions handler or by Discord.
+	Handler EntryPointCommandHandlerType `json:"handler,omitempty"`
 }
 
+// MarshalJSON implements json.Marshaler.
 func (c EntryPointCommandCreate) MarshalJSON() ([]byte, error) {
 	type entryPointCommandCreate EntryPointCommandCreate
 	return json.Marshal(struct {
@@ -126,10 +188,12 @@ func (c EntryPointCommandCreate) MarshalJSON() ([]byte, error) {
 	})
 }
 
+// Type returns [ApplicationCommandTypePrimaryEntryPoint].
 func (EntryPointCommandCreate) Type() ApplicationCommandType {
 	return ApplicationCommandTypePrimaryEntryPoint
 }
 
+// CommandName returns the name of the command.
 func (c EntryPointCommandCreate) CommandName() string {
 	return c.Name
 }

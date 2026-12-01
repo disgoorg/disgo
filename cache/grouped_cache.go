@@ -10,10 +10,10 @@ import (
 // GroupedFilterFunc is used to filter grouped cached entities.
 type GroupedFilterFunc[T any] func(groupID snowflake.ID, entity T) bool
 
-// GroupedCache is a simple key value store grouped by a snowflake.ID. They key is always a snowflake.ID.
-// The cache provides a simple way to store and retrieve entities. But is not guaranteed to be thread safe as this depends on the underlying implementation.
+// GroupedCache is a simple key value store grouped by a [snowflake.ID]. The key is always a snowflake.ID.
+// The cache provides a simple way to store and retrieve entities, but is not guaranteed to be thread safe as this depends on the underlying implementation.
 type GroupedCache[T any] interface {
-	// Get returns a copy of the entity with the given groupID and ID and a bool wheaten it was found or not.
+	// Get returns a copy of the entity with the given groupID and ID and a bool whether it was found or not.
 	Get(groupID snowflake.ID, id snowflake.ID) (T, bool)
 
 	// Put stores the given entity with the given groupID and ID as key. If the entity is already present, it will be overwritten.
@@ -25,10 +25,10 @@ type GroupedCache[T any] interface {
 	// GroupRemove removes all entities in the given groupID.
 	GroupRemove(groupID snowflake.ID)
 
-	// RemoveIf removes all entities that pass the given GroupedFilterFunc.
+	// RemoveIf removes all entities that pass the given [GroupedFilterFunc].
 	RemoveIf(filterFunc GroupedFilterFunc[T])
 
-	// GroupRemoveIf removes all entities that pass the given GroupedFilterFunc within the groupID.
+	// GroupRemoveIf removes all entities that pass the given [GroupedFilterFunc] within the groupID.
 	GroupRemoveIf(groupID snowflake.ID, filterFunc GroupedFilterFunc[T])
 
 	// Len returns the total number of entities in the cache.
@@ -37,7 +37,7 @@ type GroupedCache[T any] interface {
 	// GroupLen returns the number of entities in the cache within the groupID.
 	GroupLen(groupID snowflake.ID) int
 
-	// All returns an [iter.Seq2] of all entities in the cache.
+	// All returns an [iter.Seq2] of all entities in the cache together with their groupID.
 	All() iter.Seq2[snowflake.ID, T]
 
 	// GroupAll returns an [iter.Seq] of all entities in the cache within the groupID.
@@ -46,7 +46,8 @@ type GroupedCache[T any] interface {
 
 var _ GroupedCache[any] = (*defaultGroupedCache[any])(nil)
 
-// NewGroupedCache returns a new default GroupedCache with the provided flags, neededFlags and policy.
+// NewGroupedCache returns a new default thread safe [GroupedCache] with the provided flags, neededFlags and policy.
+// Entities are only stored if flags contains all neededFlags and the policy (if not nil) returns true.
 func NewGroupedCache[T any](flags Flags, neededFlags Flags, policy Policy[T]) GroupedCache[T] {
 	return &defaultGroupedCache[T]{
 		flags:       flags,

@@ -6,21 +6,28 @@ import (
 	"github.com/disgoorg/disgo/discord"
 )
 
-// GenericMessage generic discord.Message event
+// GenericMessage is called upon receiving [MessageCreate], [MessageUpdate] or [MessageDelete]
+// (requires [gateway.IntentGuildMessages] and/or [gateway.IntentDirectMessages]).
 type GenericMessage struct {
 	*GenericEvent
+	// MessageID is the ID of the [discord.Message].
 	MessageID snowflake.ID
-	Message   discord.Message
+	// Message is the [discord.Message]. For [MessageDelete] this is the cached message, if it was cached.
+	Message discord.Message
+	// ChannelID is the ID of the [discord.Channel].
 	ChannelID snowflake.ID
-	GuildID   *snowflake.ID
+	// GuildID is the ID of the [discord.Guild], or nil if the message was sent in a DM or is an ephemeral message.
+	GuildID *snowflake.ID
 }
 
-// Channel returns the discord.GuildMessageChannel where the GenericMessage happened
+// Channel returns the [discord.GuildMessageChannel] where the [GenericMessage] happened.
+// This will only check cached channels!
 func (e *GenericMessage) Channel() (discord.GuildMessageChannel, bool) {
 	return e.Client().Caches.GuildMessageChannel(e.ChannelID)
 }
 
-// Guild returns the discord.Guild where the GenericMessage happened or nil if it happened in DMs
+// Guild returns the [discord.Guild] where the [GenericMessage] happened or false if it happened in DMs.
+// This will only check cached guilds!
 func (e *GenericMessage) Guild() (discord.CacheGuild, bool) {
 	if e.GuildID == nil {
 		return discord.CacheGuild{}, false
@@ -28,18 +35,28 @@ func (e *GenericMessage) Guild() (discord.CacheGuild, bool) {
 	return e.Client().Caches.Guild(*e.GuildID)
 }
 
-// MessageCreate indicates that a discord.Message got received
+// MessageCreate indicates that a [discord.Message] got received
+// (requires [gateway.IntentGuildMessages] and/or [gateway.IntentDirectMessages]).
+//
+// See: https://discord.com/developers/docs/events/gateway-events#message-create
 type MessageCreate struct {
 	*GenericMessage
 }
 
-// MessageUpdate indicates that a discord.Message got update
+// MessageUpdate indicates that a [discord.Message] got updated
+// (requires [gateway.IntentGuildMessages] and/or [gateway.IntentDirectMessages]).
+//
+// See: https://discord.com/developers/docs/events/gateway-events#message-update
 type MessageUpdate struct {
 	*GenericMessage
+	// OldMessage is the cached [discord.Message] before the update, if it was cached.
 	OldMessage discord.Message
 }
 
-// MessageDelete indicates that a discord.Message got deleted
+// MessageDelete indicates that a [discord.Message] got deleted
+// (requires [gateway.IntentGuildMessages] and/or [gateway.IntentDirectMessages]).
+//
+// See: https://discord.com/developers/docs/events/gateway-events#message-delete
 type MessageDelete struct {
 	*GenericMessage
 }

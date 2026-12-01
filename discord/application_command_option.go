@@ -6,36 +6,59 @@ import (
 	"github.com/disgoorg/json/v2"
 )
 
-// ApplicationCommandOptionType specifies the type of the arguments used in ApplicationCommand.Options
+// ApplicationCommandOptionType specifies the type of an [ApplicationCommandOption].
+//
+// See: https://discord.com/developers/docs/interactions/application-commands#application-command-object-application-command-option-type
 type ApplicationCommandOptionType int
 
-// Constants for each slash command option type
+// All ApplicationCommandOptionType values.
 const (
+	// ApplicationCommandOptionTypeSubCommand is a subcommand (SUB_COMMAND).
 	ApplicationCommandOptionTypeSubCommand ApplicationCommandOptionType = iota + 1
+	// ApplicationCommandOptionTypeSubCommandGroup is a subcommand group (SUB_COMMAND_GROUP).
 	ApplicationCommandOptionTypeSubCommandGroup
+	// ApplicationCommandOptionTypeString is a string option (STRING).
 	ApplicationCommandOptionTypeString
+	// ApplicationCommandOptionTypeInt is an integer option (INTEGER). Any integer between -2^53+1 and 2^53-1.
 	ApplicationCommandOptionTypeInt
+	// ApplicationCommandOptionTypeBool is a boolean option (BOOLEAN).
 	ApplicationCommandOptionTypeBool
+	// ApplicationCommandOptionTypeUser is a [User] option (USER).
 	ApplicationCommandOptionTypeUser
+	// ApplicationCommandOptionTypeChannel is a [Channel] option (CHANNEL). Includes all channel types ([ChannelType]) + categories.
 	ApplicationCommandOptionTypeChannel
+	// ApplicationCommandOptionTypeRole is a [Role] option (ROLE).
 	ApplicationCommandOptionTypeRole
+	// ApplicationCommandOptionTypeMentionable is a mentionable option (MENTIONABLE). Includes users ([User]) and roles ([Role]).
 	ApplicationCommandOptionTypeMentionable
+	// ApplicationCommandOptionTypeFloat is a number option (NUMBER). Any double between -2^53 and 2^53.
 	ApplicationCommandOptionTypeFloat
+	// ApplicationCommandOptionTypeAttachment is an [Attachment] option (ATTACHMENT).
 	ApplicationCommandOptionTypeAttachment
 )
 
+// ApplicationCommandOption is an option (parameter, subcommand or subcommand group) of a [SlashCommand].
+// Required options must be listed before optional options.
+//
+// See: https://discord.com/developers/docs/interactions/application-commands#application-command-object-application-command-option-structure
 type ApplicationCommandOption interface {
 	json.Marshaler
+	// Type returns the [ApplicationCommandOptionType] of the option.
 	Type() ApplicationCommandOptionType
+	// OptionName returns the 1-32 character name of the option.
 	OptionName() string
+	// OptionDescription returns the 1-100 character description of the option.
 	OptionDescription() string
 	applicationCommandOption()
 }
 
+// UnmarshalApplicationCommandOption is a helper struct to unmarshal an [ApplicationCommandOption] into its concrete type.
 type UnmarshalApplicationCommandOption struct {
 	ApplicationCommandOption
 }
 
+// UnmarshalJSON implements json.Unmarshaler.
+// It unmarshals the [ApplicationCommandOption] into the concrete type depending on its [ApplicationCommandOptionType].
 func (u *UnmarshalApplicationCommandOption) UnmarshalJSON(data []byte) error {
 	var oType struct {
 		Type ApplicationCommandOptionType `json:"type"`
@@ -122,14 +145,25 @@ func (u *UnmarshalApplicationCommandOption) UnmarshalJSON(data []byte) error {
 
 var _ ApplicationCommandOption = (*ApplicationCommandOptionSubCommand)(nil)
 
+// ApplicationCommandOptionSubCommand is a subcommand [ApplicationCommandOption] ([ApplicationCommandOptionTypeSubCommand]).
+//
+// See: https://discord.com/developers/docs/interactions/application-commands#application-command-object-application-command-option-structure
 type ApplicationCommandOptionSubCommand struct {
-	Name                     string                     `json:"name"`
-	NameLocalizations        map[Locale]string          `json:"name_localizations,omitempty"`
-	Description              string                     `json:"description"`
-	DescriptionLocalizations map[Locale]string          `json:"description_localizations,omitempty"`
-	Options                  []ApplicationCommandOption `json:"options,omitempty"`
+	// Name is the 1-32 character name of the option.
+	Name string `json:"name"`
+	// NameLocalizations is the [Locale] localization dictionary for the [ApplicationCommandOptionSubCommand.Name] field.
+	// Values follow the same restrictions as Name.
+	NameLocalizations map[Locale]string `json:"name_localizations,omitempty"`
+	// Description is the 1-100 character description of the option.
+	Description string `json:"description"`
+	// DescriptionLocalizations is the [Locale] localization dictionary for the [ApplicationCommandOptionSubCommand.Description] field.
+	// Values follow the same restrictions as Description.
+	DescriptionLocalizations map[Locale]string `json:"description_localizations,omitempty"`
+	// Options are the parameters ([ApplicationCommandOption]) of the subcommand; up to 25.
+	Options []ApplicationCommandOption `json:"options,omitempty"`
 }
 
+// MarshalJSON implements json.Marshaler.
 func (o ApplicationCommandOptionSubCommand) MarshalJSON() ([]byte, error) {
 	type applicationCommandOptionSubCommand ApplicationCommandOptionSubCommand
 	return json.Marshal(struct {
@@ -141,6 +175,7 @@ func (o ApplicationCommandOptionSubCommand) MarshalJSON() ([]byte, error) {
 	})
 }
 
+// UnmarshalJSON implements json.Unmarshaler.
 func (o *ApplicationCommandOptionSubCommand) UnmarshalJSON(data []byte) error {
 	type applicationCommandOptionSubCommand ApplicationCommandOptionSubCommand
 	var v struct {
@@ -163,29 +198,44 @@ func (o *ApplicationCommandOptionSubCommand) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
+// OptionName returns the name of the option.
 func (o ApplicationCommandOptionSubCommand) OptionName() string {
 	return o.Name
 }
 
+// OptionDescription returns the description of the option.
 func (o ApplicationCommandOptionSubCommand) OptionDescription() string {
 	return o.Description
 }
 
 func (ApplicationCommandOptionSubCommand) applicationCommandOption() {}
+
+// Type returns [ApplicationCommandOptionTypeSubCommand].
 func (ApplicationCommandOptionSubCommand) Type() ApplicationCommandOptionType {
 	return ApplicationCommandOptionTypeSubCommand
 }
 
 var _ ApplicationCommandOption = (*ApplicationCommandOptionSubCommandGroup)(nil)
 
+// ApplicationCommandOptionSubCommandGroup is a subcommand group [ApplicationCommandOption] ([ApplicationCommandOptionTypeSubCommandGroup]).
+//
+// See: https://discord.com/developers/docs/interactions/application-commands#application-command-object-application-command-option-structure
 type ApplicationCommandOptionSubCommandGroup struct {
-	Name                     string                               `json:"name"`
-	NameLocalizations        map[Locale]string                    `json:"name_localizations,omitempty"`
-	Description              string                               `json:"description"`
-	DescriptionLocalizations map[Locale]string                    `json:"description_localizations,omitempty"`
-	Options                  []ApplicationCommandOptionSubCommand `json:"options,omitempty"`
+	// Name is the 1-32 character name of the option.
+	Name string `json:"name"`
+	// NameLocalizations is the [Locale] localization dictionary for the [ApplicationCommandOptionSubCommandGroup.Name] field.
+	// Values follow the same restrictions as Name.
+	NameLocalizations map[Locale]string `json:"name_localizations,omitempty"`
+	// Description is the 1-100 character description of the option.
+	Description string `json:"description"`
+	// DescriptionLocalizations is the [Locale] localization dictionary for the [ApplicationCommandOptionSubCommandGroup.Description] field.
+	// Values follow the same restrictions as Description.
+	DescriptionLocalizations map[Locale]string `json:"description_localizations,omitempty"`
+	// Options are the subcommands ([ApplicationCommandOptionSubCommand]) of the subcommand group; up to 25.
+	Options []ApplicationCommandOptionSubCommand `json:"options,omitempty"`
 }
 
+// MarshalJSON implements json.Marshaler.
 func (o ApplicationCommandOptionSubCommandGroup) MarshalJSON() ([]byte, error) {
 	type applicationCommandOptionSubCommandGroup ApplicationCommandOptionSubCommandGroup
 	return json.Marshal(struct {
@@ -197,33 +247,53 @@ func (o ApplicationCommandOptionSubCommandGroup) MarshalJSON() ([]byte, error) {
 	})
 }
 
+// OptionName returns the name of the option.
 func (o ApplicationCommandOptionSubCommandGroup) OptionName() string {
 	return o.Name
 }
 
+// OptionDescription returns the description of the option.
 func (o ApplicationCommandOptionSubCommandGroup) OptionDescription() string {
 	return o.Description
 }
 
 func (ApplicationCommandOptionSubCommandGroup) applicationCommandOption() {}
+
+// Type returns [ApplicationCommandOptionTypeSubCommandGroup].
 func (ApplicationCommandOptionSubCommandGroup) Type() ApplicationCommandOptionType {
 	return ApplicationCommandOptionTypeSubCommandGroup
 }
 
 var _ ApplicationCommandOption = (*ApplicationCommandOptionString)(nil)
 
+// ApplicationCommandOptionString is a string [ApplicationCommandOption] ([ApplicationCommandOptionTypeString]).
+//
+// See: https://discord.com/developers/docs/interactions/application-commands#application-command-object-application-command-option-structure
 type ApplicationCommandOptionString struct {
-	Name                     string                                 `json:"name"`
-	NameLocalizations        map[Locale]string                      `json:"name_localizations,omitempty"`
-	Description              string                                 `json:"description"`
-	DescriptionLocalizations map[Locale]string                      `json:"description_localizations,omitempty"`
-	Required                 bool                                   `json:"required,omitempty"`
-	Choices                  []ApplicationCommandOptionChoiceString `json:"choices,omitempty"`
-	Autocomplete             bool                                   `json:"autocomplete,omitempty"`
-	MinLength                *int                                   `json:"min_length,omitempty"`
-	MaxLength                *int                                   `json:"max_length,omitempty"`
+	// Name is the 1-32 character name of the option.
+	Name string `json:"name"`
+	// NameLocalizations is the [Locale] localization dictionary for the [ApplicationCommandOptionString.Name] field.
+	// Values follow the same restrictions as Name.
+	NameLocalizations map[Locale]string `json:"name_localizations,omitempty"`
+	// Description is the 1-100 character description of the option.
+	Description string `json:"description"`
+	// DescriptionLocalizations is the [Locale] localization dictionary for the [ApplicationCommandOptionString.Description] field.
+	// Values follow the same restrictions as Description.
+	DescriptionLocalizations map[Locale]string `json:"description_localizations,omitempty"`
+	// Required is whether the parameter is required or optional, default false.
+	Required bool `json:"required,omitempty"`
+	// Choices are the choices ([ApplicationCommandOptionChoiceString]) for the user to pick from, max 25.
+	Choices []ApplicationCommandOptionChoiceString `json:"choices,omitempty"`
+	// Autocomplete is whether autocomplete interactions are enabled for this option.
+	// It may not be set to true if [ApplicationCommandOptionString.Choices] are present.
+	Autocomplete bool `json:"autocomplete,omitempty"`
+	// MinLength is the minimum allowed length (minimum of 0, maximum of 6000).
+	MinLength *int `json:"min_length,omitempty"`
+	// MaxLength is the maximum allowed length (minimum of 1, maximum of 6000).
+	MaxLength *int `json:"max_length,omitempty"`
 }
 
+// MarshalJSON implements json.Marshaler.
 func (o ApplicationCommandOptionString) MarshalJSON() ([]byte, error) {
 	type applicationCommandOptionString ApplicationCommandOptionString
 	return json.Marshal(struct {
@@ -235,33 +305,53 @@ func (o ApplicationCommandOptionString) MarshalJSON() ([]byte, error) {
 	})
 }
 
+// OptionName returns the name of the option.
 func (o ApplicationCommandOptionString) OptionName() string {
 	return o.Name
 }
 
+// OptionDescription returns the description of the option.
 func (o ApplicationCommandOptionString) OptionDescription() string {
 	return o.Description
 }
 
 func (ApplicationCommandOptionString) applicationCommandOption() {}
+
+// Type returns [ApplicationCommandOptionTypeString].
 func (ApplicationCommandOptionString) Type() ApplicationCommandOptionType {
 	return ApplicationCommandOptionTypeString
 }
 
 var _ ApplicationCommandOption = (*ApplicationCommandOptionInt)(nil)
 
+// ApplicationCommandOptionInt is an integer [ApplicationCommandOption] ([ApplicationCommandOptionTypeInt]).
+//
+// See: https://discord.com/developers/docs/interactions/application-commands#application-command-object-application-command-option-structure
 type ApplicationCommandOptionInt struct {
-	Name                     string                              `json:"name"`
-	NameLocalizations        map[Locale]string                   `json:"name_localizations,omitempty"`
-	Description              string                              `json:"description"`
-	DescriptionLocalizations map[Locale]string                   `json:"description_localizations,omitempty"`
-	Required                 bool                                `json:"required,omitempty"`
-	Choices                  []ApplicationCommandOptionChoiceInt `json:"choices,omitempty"`
-	Autocomplete             bool                                `json:"autocomplete,omitempty"`
-	MinValue                 *int                                `json:"min_value,omitempty"`
-	MaxValue                 *int                                `json:"max_value,omitempty"`
+	// Name is the 1-32 character name of the option.
+	Name string `json:"name"`
+	// NameLocalizations is the [Locale] localization dictionary for the [ApplicationCommandOptionInt.Name] field.
+	// Values follow the same restrictions as Name.
+	NameLocalizations map[Locale]string `json:"name_localizations,omitempty"`
+	// Description is the 1-100 character description of the option.
+	Description string `json:"description"`
+	// DescriptionLocalizations is the [Locale] localization dictionary for the [ApplicationCommandOptionInt.Description] field.
+	// Values follow the same restrictions as Description.
+	DescriptionLocalizations map[Locale]string `json:"description_localizations,omitempty"`
+	// Required is whether the parameter is required or optional, default false.
+	Required bool `json:"required,omitempty"`
+	// Choices are the choices ([ApplicationCommandOptionChoiceInt]) for the user to pick from, max 25.
+	Choices []ApplicationCommandOptionChoiceInt `json:"choices,omitempty"`
+	// Autocomplete is whether autocomplete interactions are enabled for this option.
+	// It may not be set to true if [ApplicationCommandOptionInt.Choices] are present.
+	Autocomplete bool `json:"autocomplete,omitempty"`
+	// MinValue is the minimum value permitted.
+	MinValue *int `json:"min_value,omitempty"`
+	// MaxValue is the maximum value permitted.
+	MaxValue *int `json:"max_value,omitempty"`
 }
 
+// MarshalJSON implements json.Marshaler.
 func (o ApplicationCommandOptionInt) MarshalJSON() ([]byte, error) {
 	type applicationCommandOptionInt ApplicationCommandOptionInt
 	return json.Marshal(struct {
@@ -273,29 +363,44 @@ func (o ApplicationCommandOptionInt) MarshalJSON() ([]byte, error) {
 	})
 }
 
+// OptionName returns the name of the option.
 func (o ApplicationCommandOptionInt) OptionName() string {
 	return o.Name
 }
 
+// OptionDescription returns the description of the option.
 func (o ApplicationCommandOptionInt) OptionDescription() string {
 	return o.Description
 }
 
 func (ApplicationCommandOptionInt) applicationCommandOption() {}
+
+// Type returns [ApplicationCommandOptionTypeInt].
 func (ApplicationCommandOptionInt) Type() ApplicationCommandOptionType {
 	return ApplicationCommandOptionTypeInt
 }
 
 var _ ApplicationCommandOption = (*ApplicationCommandOptionBool)(nil)
 
+// ApplicationCommandOptionBool is a boolean [ApplicationCommandOption] ([ApplicationCommandOptionTypeBool]).
+//
+// See: https://discord.com/developers/docs/interactions/application-commands#application-command-object-application-command-option-structure
 type ApplicationCommandOptionBool struct {
-	Name                     string            `json:"name"`
-	NameLocalizations        map[Locale]string `json:"name_localizations,omitempty"`
-	Description              string            `json:"description"`
+	// Name is the 1-32 character name of the option.
+	Name string `json:"name"`
+	// NameLocalizations is the [Locale] localization dictionary for the [ApplicationCommandOptionBool.Name] field.
+	// Values follow the same restrictions as Name.
+	NameLocalizations map[Locale]string `json:"name_localizations,omitempty"`
+	// Description is the 1-100 character description of the option.
+	Description string `json:"description"`
+	// DescriptionLocalizations is the [Locale] localization dictionary for the [ApplicationCommandOptionBool.Description] field.
+	// Values follow the same restrictions as Description.
 	DescriptionLocalizations map[Locale]string `json:"description_localizations,omitempty"`
-	Required                 bool              `json:"required,omitempty"`
+	// Required is whether the parameter is required or optional, default false.
+	Required bool `json:"required,omitempty"`
 }
 
+// MarshalJSON implements json.Marshaler.
 func (o ApplicationCommandOptionBool) MarshalJSON() ([]byte, error) {
 	type applicationCommandOptionBool ApplicationCommandOptionBool
 	return json.Marshal(struct {
@@ -307,29 +412,44 @@ func (o ApplicationCommandOptionBool) MarshalJSON() ([]byte, error) {
 	})
 }
 
+// OptionName returns the name of the option.
 func (o ApplicationCommandOptionBool) OptionName() string {
 	return o.Name
 }
 
+// OptionDescription returns the description of the option.
 func (o ApplicationCommandOptionBool) OptionDescription() string {
 	return o.Description
 }
 
 func (ApplicationCommandOptionBool) applicationCommandOption() {}
+
+// Type returns [ApplicationCommandOptionTypeBool].
 func (ApplicationCommandOptionBool) Type() ApplicationCommandOptionType {
 	return ApplicationCommandOptionTypeBool
 }
 
 var _ ApplicationCommandOption = (*ApplicationCommandOptionUser)(nil)
 
+// ApplicationCommandOptionUser is a user [ApplicationCommandOption] ([ApplicationCommandOptionTypeUser]).
+//
+// See: https://discord.com/developers/docs/interactions/application-commands#application-command-object-application-command-option-structure
 type ApplicationCommandOptionUser struct {
-	Name                     string            `json:"name"`
-	NameLocalizations        map[Locale]string `json:"name_localizations,omitempty"`
-	Description              string            `json:"description"`
+	// Name is the 1-32 character name of the option.
+	Name string `json:"name"`
+	// NameLocalizations is the [Locale] localization dictionary for the [ApplicationCommandOptionUser.Name] field.
+	// Values follow the same restrictions as Name.
+	NameLocalizations map[Locale]string `json:"name_localizations,omitempty"`
+	// Description is the 1-100 character description of the option.
+	Description string `json:"description"`
+	// DescriptionLocalizations is the [Locale] localization dictionary for the [ApplicationCommandOptionUser.Description] field.
+	// Values follow the same restrictions as Description.
 	DescriptionLocalizations map[Locale]string `json:"description_localizations,omitempty"`
-	Required                 bool              `json:"required,omitempty"`
+	// Required is whether the parameter is required or optional, default false.
+	Required bool `json:"required,omitempty"`
 }
 
+// MarshalJSON implements json.Marshaler.
 func (o ApplicationCommandOptionUser) MarshalJSON() ([]byte, error) {
 	type applicationCommandOptionUser ApplicationCommandOptionUser
 	return json.Marshal(struct {
@@ -341,30 +461,46 @@ func (o ApplicationCommandOptionUser) MarshalJSON() ([]byte, error) {
 	})
 }
 
+// OptionName returns the name of the option.
 func (o ApplicationCommandOptionUser) OptionName() string {
 	return o.Name
 }
 
+// OptionDescription returns the description of the option.
 func (o ApplicationCommandOptionUser) OptionDescription() string {
 	return o.Description
 }
 
 func (ApplicationCommandOptionUser) applicationCommandOption() {}
+
+// Type returns [ApplicationCommandOptionTypeUser].
 func (ApplicationCommandOptionUser) Type() ApplicationCommandOptionType {
 	return ApplicationCommandOptionTypeUser
 }
 
 var _ ApplicationCommandOption = (*ApplicationCommandOptionChannel)(nil)
 
+// ApplicationCommandOptionChannel is a channel [ApplicationCommandOption] ([ApplicationCommandOptionTypeChannel]).
+//
+// See: https://discord.com/developers/docs/interactions/application-commands#application-command-object-application-command-option-structure
 type ApplicationCommandOptionChannel struct {
-	Name                     string            `json:"name"`
-	NameLocalizations        map[Locale]string `json:"name_localizations,omitempty"`
-	Description              string            `json:"description"`
+	// Name is the 1-32 character name of the option.
+	Name string `json:"name"`
+	// NameLocalizations is the [Locale] localization dictionary for the [ApplicationCommandOptionChannel.Name] field.
+	// Values follow the same restrictions as Name.
+	NameLocalizations map[Locale]string `json:"name_localizations,omitempty"`
+	// Description is the 1-100 character description of the option.
+	Description string `json:"description"`
+	// DescriptionLocalizations is the [Locale] localization dictionary for the [ApplicationCommandOptionChannel.Description] field.
+	// Values follow the same restrictions as Description.
 	DescriptionLocalizations map[Locale]string `json:"description_localizations,omitempty"`
-	Required                 bool              `json:"required,omitempty"`
-	ChannelTypes             []ChannelType     `json:"channel_types,omitempty"`
+	// Required is whether the parameter is required or optional, default false.
+	Required bool `json:"required,omitempty"`
+	// ChannelTypes restricts the channels shown to these channel types ([ChannelType]).
+	ChannelTypes []ChannelType `json:"channel_types,omitempty"`
 }
 
+// MarshalJSON implements json.Marshaler.
 func (o ApplicationCommandOptionChannel) MarshalJSON() ([]byte, error) {
 	type applicationCommandOptionChannel ApplicationCommandOptionChannel
 	return json.Marshal(struct {
@@ -376,29 +512,44 @@ func (o ApplicationCommandOptionChannel) MarshalJSON() ([]byte, error) {
 	})
 }
 
+// OptionName returns the name of the option.
 func (o ApplicationCommandOptionChannel) OptionName() string {
 	return o.Name
 }
 
+// OptionDescription returns the description of the option.
 func (o ApplicationCommandOptionChannel) OptionDescription() string {
 	return o.Description
 }
 
 func (ApplicationCommandOptionChannel) applicationCommandOption() {}
+
+// Type returns [ApplicationCommandOptionTypeChannel].
 func (ApplicationCommandOptionChannel) Type() ApplicationCommandOptionType {
 	return ApplicationCommandOptionTypeChannel
 }
 
 var _ ApplicationCommandOption = (*ApplicationCommandOptionRole)(nil)
 
+// ApplicationCommandOptionRole is a role [ApplicationCommandOption] ([ApplicationCommandOptionTypeRole]).
+//
+// See: https://discord.com/developers/docs/interactions/application-commands#application-command-object-application-command-option-structure
 type ApplicationCommandOptionRole struct {
-	Name                     string            `json:"name"`
-	NameLocalizations        map[Locale]string `json:"name_localizations,omitempty"`
-	Description              string            `json:"description"`
+	// Name is the 1-32 character name of the option.
+	Name string `json:"name"`
+	// NameLocalizations is the [Locale] localization dictionary for the [ApplicationCommandOptionRole.Name] field.
+	// Values follow the same restrictions as Name.
+	NameLocalizations map[Locale]string `json:"name_localizations,omitempty"`
+	// Description is the 1-100 character description of the option.
+	Description string `json:"description"`
+	// DescriptionLocalizations is the [Locale] localization dictionary for the [ApplicationCommandOptionRole.Description] field.
+	// Values follow the same restrictions as Description.
 	DescriptionLocalizations map[Locale]string `json:"description_localizations,omitempty"`
-	Required                 bool              `json:"required,omitempty"`
+	// Required is whether the parameter is required or optional, default false.
+	Required bool `json:"required,omitempty"`
 }
 
+// MarshalJSON implements json.Marshaler.
 func (o ApplicationCommandOptionRole) MarshalJSON() ([]byte, error) {
 	type applicationCommandOptionRole ApplicationCommandOptionRole
 	return json.Marshal(struct {
@@ -410,29 +561,44 @@ func (o ApplicationCommandOptionRole) MarshalJSON() ([]byte, error) {
 	})
 }
 
+// OptionName returns the name of the option.
 func (o ApplicationCommandOptionRole) OptionName() string {
 	return o.Name
 }
 
+// OptionDescription returns the description of the option.
 func (o ApplicationCommandOptionRole) OptionDescription() string {
 	return o.Description
 }
 
 func (ApplicationCommandOptionRole) applicationCommandOption() {}
+
+// Type returns [ApplicationCommandOptionTypeRole].
 func (ApplicationCommandOptionRole) Type() ApplicationCommandOptionType {
 	return ApplicationCommandOptionTypeRole
 }
 
 var _ ApplicationCommandOption = (*ApplicationCommandOptionMentionable)(nil)
 
+// ApplicationCommandOptionMentionable is a mentionable [ApplicationCommandOption] ([ApplicationCommandOptionTypeMentionable]).
+//
+// See: https://discord.com/developers/docs/interactions/application-commands#application-command-object-application-command-option-structure
 type ApplicationCommandOptionMentionable struct {
-	Name                     string            `json:"name"`
-	NameLocalizations        map[Locale]string `json:"name_localizations,omitempty"`
-	Description              string            `json:"description"`
+	// Name is the 1-32 character name of the option.
+	Name string `json:"name"`
+	// NameLocalizations is the [Locale] localization dictionary for the [ApplicationCommandOptionMentionable.Name] field.
+	// Values follow the same restrictions as Name.
+	NameLocalizations map[Locale]string `json:"name_localizations,omitempty"`
+	// Description is the 1-100 character description of the option.
+	Description string `json:"description"`
+	// DescriptionLocalizations is the [Locale] localization dictionary for the [ApplicationCommandOptionMentionable.Description] field.
+	// Values follow the same restrictions as Description.
 	DescriptionLocalizations map[Locale]string `json:"description_localizations,omitempty"`
-	Required                 bool              `json:"required,omitempty"`
+	// Required is whether the parameter is required or optional, default false.
+	Required bool `json:"required,omitempty"`
 }
 
+// MarshalJSON implements json.Marshaler.
 func (o ApplicationCommandOptionMentionable) MarshalJSON() ([]byte, error) {
 	type applicationCommandOptionMentionable ApplicationCommandOptionMentionable
 	return json.Marshal(struct {
@@ -444,33 +610,53 @@ func (o ApplicationCommandOptionMentionable) MarshalJSON() ([]byte, error) {
 	})
 }
 
+// OptionName returns the name of the option.
 func (o ApplicationCommandOptionMentionable) OptionName() string {
 	return o.Name
 }
 
+// OptionDescription returns the description of the option.
 func (o ApplicationCommandOptionMentionable) OptionDescription() string {
 	return o.Description
 }
 
 func (ApplicationCommandOptionMentionable) applicationCommandOption() {}
+
+// Type returns [ApplicationCommandOptionTypeMentionable].
 func (ApplicationCommandOptionMentionable) Type() ApplicationCommandOptionType {
 	return ApplicationCommandOptionTypeMentionable
 }
 
 var _ ApplicationCommandOption = (*ApplicationCommandOptionFloat)(nil)
 
+// ApplicationCommandOptionFloat is a number [ApplicationCommandOption] ([ApplicationCommandOptionTypeFloat]).
+//
+// See: https://discord.com/developers/docs/interactions/application-commands#application-command-object-application-command-option-structure
 type ApplicationCommandOptionFloat struct {
-	Name                     string                                `json:"name"`
-	NameLocalizations        map[Locale]string                     `json:"name_localizations,omitempty"`
-	Description              string                                `json:"description"`
-	DescriptionLocalizations map[Locale]string                     `json:"description_localizations,omitempty"`
-	Required                 bool                                  `json:"required,omitempty"`
-	Choices                  []ApplicationCommandOptionChoiceFloat `json:"choices,omitempty"`
-	Autocomplete             bool                                  `json:"autocomplete,omitempty"`
-	MinValue                 *float64                              `json:"min_value,omitempty"`
-	MaxValue                 *float64                              `json:"max_value,omitempty"`
+	// Name is the 1-32 character name of the option.
+	Name string `json:"name"`
+	// NameLocalizations is the [Locale] localization dictionary for the [ApplicationCommandOptionFloat.Name] field.
+	// Values follow the same restrictions as Name.
+	NameLocalizations map[Locale]string `json:"name_localizations,omitempty"`
+	// Description is the 1-100 character description of the option.
+	Description string `json:"description"`
+	// DescriptionLocalizations is the [Locale] localization dictionary for the [ApplicationCommandOptionFloat.Description] field.
+	// Values follow the same restrictions as Description.
+	DescriptionLocalizations map[Locale]string `json:"description_localizations,omitempty"`
+	// Required is whether the parameter is required or optional, default false.
+	Required bool `json:"required,omitempty"`
+	// Choices are the choices ([ApplicationCommandOptionChoiceFloat]) for the user to pick from, max 25.
+	Choices []ApplicationCommandOptionChoiceFloat `json:"choices,omitempty"`
+	// Autocomplete is whether autocomplete interactions are enabled for this option.
+	// It may not be set to true if [ApplicationCommandOptionFloat.Choices] are present.
+	Autocomplete bool `json:"autocomplete,omitempty"`
+	// MinValue is the minimum value permitted.
+	MinValue *float64 `json:"min_value,omitempty"`
+	// MaxValue is the maximum value permitted.
+	MaxValue *float64 `json:"max_value,omitempty"`
 }
 
+// MarshalJSON implements json.Marshaler.
 func (o ApplicationCommandOptionFloat) MarshalJSON() ([]byte, error) {
 	type applicationCommandOptionFloat ApplicationCommandOptionFloat
 	return json.Marshal(struct {
@@ -482,20 +668,29 @@ func (o ApplicationCommandOptionFloat) MarshalJSON() ([]byte, error) {
 	})
 }
 
+// OptionName returns the name of the option.
 func (o ApplicationCommandOptionFloat) OptionName() string {
 	return o.Name
 }
 
+// OptionDescription returns the description of the option.
 func (o ApplicationCommandOptionFloat) OptionDescription() string {
 	return o.Description
 }
 
 func (ApplicationCommandOptionFloat) applicationCommandOption() {}
+
+// Type returns [ApplicationCommandOptionTypeFloat].
 func (ApplicationCommandOptionFloat) Type() ApplicationCommandOptionType {
 	return ApplicationCommandOptionTypeFloat
 }
 
+// ApplicationCommandOptionChoice is a choice for the user to pick from for an [ApplicationCommandOption].
+// If you specify choices for an option, they are the only valid values for a user to pick.
+//
+// See: https://discord.com/developers/docs/interactions/application-commands#application-command-object-application-command-option-choice-structure
 type ApplicationCommandOptionChoice interface {
+	// ChoiceName returns the 1-100 character name of the choice.
 	ChoiceName() string
 
 	applicationCommandOptionChoice()
@@ -503,12 +698,20 @@ type ApplicationCommandOptionChoice interface {
 
 var _ ApplicationCommandOptionChoice = (*ApplicationCommandOptionChoiceInt)(nil)
 
+// ApplicationCommandOptionChoiceInt is a choice for an [ApplicationCommandOptionInt].
+//
+// See: https://discord.com/developers/docs/interactions/application-commands#application-command-object-application-command-option-choice-structure
 type ApplicationCommandOptionChoiceInt struct {
-	Name              string            `json:"name"`
+	// Name is the 1-100 character choice name.
+	Name string `json:"name"`
+	// NameLocalizations is the [Locale] localization dictionary for the [ApplicationCommandOptionChoiceInt.Name] field.
+	// Values follow the same restrictions as Name.
 	NameLocalizations map[Locale]string `json:"name_localizations,omitempty"`
-	Value             int               `json:"value"`
+	// Value is the value for the choice.
+	Value int `json:"value"`
 }
 
+// ChoiceName returns the name of the choice.
 func (c ApplicationCommandOptionChoiceInt) ChoiceName() string {
 	return c.Name
 }
@@ -517,12 +720,20 @@ func (ApplicationCommandOptionChoiceInt) applicationCommandOptionChoice() {}
 
 var _ ApplicationCommandOptionChoice = (*ApplicationCommandOptionChoiceString)(nil)
 
+// ApplicationCommandOptionChoiceString is a choice for an [ApplicationCommandOptionString].
+//
+// See: https://discord.com/developers/docs/interactions/application-commands#application-command-object-application-command-option-choice-structure
 type ApplicationCommandOptionChoiceString struct {
-	Name              string            `json:"name"`
+	// Name is the 1-100 character choice name.
+	Name string `json:"name"`
+	// NameLocalizations is the [Locale] localization dictionary for the [ApplicationCommandOptionChoiceString.Name] field.
+	// Values follow the same restrictions as Name.
 	NameLocalizations map[Locale]string `json:"name_localizations,omitempty"`
-	Value             string            `json:"value"`
+	// Value is the value for the choice, up to 100 characters.
+	Value string `json:"value"`
 }
 
+// ChoiceName returns the name of the choice.
 func (c ApplicationCommandOptionChoiceString) ChoiceName() string {
 	return c.Name
 }
@@ -531,27 +742,48 @@ func (ApplicationCommandOptionChoiceString) applicationCommandOptionChoice() {}
 
 var _ ApplicationCommandOptionChoice = (*ApplicationCommandOptionChoiceInt)(nil)
 
+// ApplicationCommandOptionChoiceFloat is a choice for an [ApplicationCommandOptionFloat].
+//
+// See: https://discord.com/developers/docs/interactions/application-commands#application-command-object-application-command-option-choice-structure
 type ApplicationCommandOptionChoiceFloat struct {
-	Name              string            `json:"name"`
+	// Name is the 1-100 character choice name.
+	Name string `json:"name"`
+	// NameLocalizations is the [Locale] localization dictionary for the [ApplicationCommandOptionChoiceFloat.Name] field.
+	// Values follow the same restrictions as Name.
 	NameLocalizations map[Locale]string `json:"name_localizations,omitempty"`
-	Value             float64           `json:"value"`
+	// Value is the value for the choice.
+	Value float64 `json:"value"`
 }
 
+// ChoiceName returns the name of the choice.
 func (c ApplicationCommandOptionChoiceFloat) ChoiceName() string {
 	return c.Name
 }
 
 func (ApplicationCommandOptionChoiceFloat) applicationCommandOptionChoice() {}
 
+// ApplicationCommandOptionAttachment is an attachment [ApplicationCommandOption] ([ApplicationCommandOptionTypeAttachment]).
+//
+// See: https://discord.com/developers/docs/interactions/application-commands#application-command-object-application-command-option-structure
 type ApplicationCommandOptionAttachment struct {
-	Name                     string            `json:"name"`
-	NameLocalizations        map[Locale]string `json:"name_localizations,omitempty"`
-	Description              string            `json:"description"`
+	// Name is the 1-32 character name of the option.
+	Name string `json:"name"`
+	// NameLocalizations is the [Locale] localization dictionary for the [ApplicationCommandOptionAttachment.Name] field.
+	// Values follow the same restrictions as Name.
+	NameLocalizations map[Locale]string `json:"name_localizations,omitempty"`
+	// Description is the 1-100 character description of the option.
+	Description string `json:"description"`
+	// DescriptionLocalizations is the [Locale] localization dictionary for the [ApplicationCommandOptionAttachment.Description] field.
+	// Values follow the same restrictions as Description.
 	DescriptionLocalizations map[Locale]string `json:"description_localizations,omitempty"`
-	Required                 bool              `json:"required,omitempty"`
-	FileTypes                []FileType        `json:"file_types,omitempty"`
+	// Required is whether the parameter is required or optional, default false.
+	Required bool `json:"required,omitempty"`
+	// FileTypes are the file types ([FileType]) to filter for; can be [FileTypeGroupImage], [FileTypeGroupVideo], [FileTypeGroupAudio],
+	// or any dot-prefixed extension such as ".pdf"; max 10. It only matches against the file extension.
+	FileTypes []FileType `json:"file_types,omitempty"`
 }
 
+// MarshalJSON implements json.Marshaler.
 func (o ApplicationCommandOptionAttachment) MarshalJSON() ([]byte, error) {
 	type applicationCommandOptionAttachment ApplicationCommandOptionAttachment
 	return json.Marshal(struct {
@@ -563,30 +795,39 @@ func (o ApplicationCommandOptionAttachment) MarshalJSON() ([]byte, error) {
 	})
 }
 
+// OptionName returns the name of the option.
 func (o ApplicationCommandOptionAttachment) OptionName() string {
 	return o.Name
 }
 
+// OptionDescription returns the description of the option.
 func (o ApplicationCommandOptionAttachment) OptionDescription() string {
 	return o.Description
 }
 
 func (ApplicationCommandOptionAttachment) applicationCommandOption() {}
+
+// Type returns [ApplicationCommandOptionTypeAttachment].
 func (ApplicationCommandOptionAttachment) Type() ApplicationCommandOptionType {
 	return ApplicationCommandOptionTypeAttachment
 }
 
 var _ ApplicationCommandOption = (*UnknownApplicationCommandOption)(nil)
 
-// UnknownApplicationCommandOption is an ApplicationCommandOption with a type the library does not recognize yet.
-// Data holds the full payload, and MarshalJSON returns it when set.
+// UnknownApplicationCommandOption is an [ApplicationCommandOption] with a type the library does not recognize yet.
+// [UnknownApplicationCommandOption.Data] holds the full payload, and [UnknownApplicationCommandOption.MarshalJSON] returns it when set.
 type UnknownApplicationCommandOption struct {
-	OptionType  ApplicationCommandOptionType `json:"type"`
-	Name        string                       `json:"name"`
-	Description string                       `json:"description"`
-	Data        json.RawMessage              `json:"-"`
+	// OptionType is the [ApplicationCommandOptionType] of the option.
+	OptionType ApplicationCommandOptionType `json:"type"`
+	// Name is the name of the option.
+	Name string `json:"name"`
+	// Description is the description of the option.
+	Description string `json:"description"`
+	// Data is the full raw JSON payload of the option.
+	Data json.RawMessage `json:"-"`
 }
 
+// UnmarshalJSON implements json.Unmarshaler.
 func (o *UnknownApplicationCommandOption) UnmarshalJSON(data []byte) error {
 	type unknownApplicationCommandOption UnknownApplicationCommandOption
 	var v unknownApplicationCommandOption
@@ -598,6 +839,8 @@ func (o *UnknownApplicationCommandOption) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
+// MarshalJSON implements json.Marshaler.
+// It returns Data if present, otherwise the known fields are marshalled.
 func (o UnknownApplicationCommandOption) MarshalJSON() ([]byte, error) {
 	if len(o.Data) > 0 {
 		return o.Data, nil
@@ -606,15 +849,19 @@ func (o UnknownApplicationCommandOption) MarshalJSON() ([]byte, error) {
 	return json.Marshal(unknownApplicationCommandOption(o))
 }
 
+// OptionName returns the name of the option.
 func (o UnknownApplicationCommandOption) OptionName() string {
 	return o.Name
 }
 
+// OptionDescription returns the description of the option.
 func (o UnknownApplicationCommandOption) OptionDescription() string {
 	return o.Description
 }
 
 func (UnknownApplicationCommandOption) applicationCommandOption() {}
+
+// Type returns the [ApplicationCommandOptionType] of the option.
 func (o UnknownApplicationCommandOption) Type() ApplicationCommandOptionType {
 	return o.OptionType
 }

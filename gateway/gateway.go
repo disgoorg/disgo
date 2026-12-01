@@ -19,10 +19,14 @@ import (
 	"github.com/disgoorg/disgo/discord"
 )
 
-// Version defines which discord API version disgo should use to connect to discord.
+// Version defines which Discord API version disgo should use to connect to the gateway.
+//
+// See: https://discord.com/developers/docs/reference#api-versioning-api-versions
 const Version = 10
 
 // URL is the default URL used to connect to the Discord gateway.
+//
+// See: https://discord.com/developers/docs/events/gateway#connecting
 const URL = "wss://gateway.discord.gg"
 
 const maximumConnectDelay = 60 * time.Second
@@ -30,7 +34,7 @@ const maximumConnectDelay = 60 * time.Second
 // Status is the state that the client is currently in.
 type Status int
 
-// IsConnected returns whether the Gateway is connected.
+// IsConnected returns whether the [Gateway] is connected.
 func (s Status) IsConnected() bool {
 	switch s {
 	case StatusWaitingForHello, StatusIdentifying, StatusWaitingForReady, StatusReady:
@@ -40,7 +44,7 @@ func (s Status) IsConnected() bool {
 	}
 }
 
-// String returns the string representation of the Status.
+// String returns the string representation of the [Status].
 func (s Status) String() string {
 	switch s {
 	case StatusUnconnected:
@@ -64,30 +68,30 @@ func (s Status) String() string {
 	}
 }
 
-// Indicates how far along the client is too connecting.
+// Status values indicating how far along the client is in connecting.
 const (
-	// StatusUnconnected is the initial state when a new Gateway is created.
+	// StatusUnconnected is the initial state when a new [Gateway] is created.
 	StatusUnconnected Status = iota
 
 	// StatusConnecting is the state when the client is connecting to the Discord gateway.
 	StatusConnecting
 
-	// StatusWaitingForHello is the state when the Gateway is waiting for the first OpcodeHello packet.
+	// StatusWaitingForHello is the state when the [Gateway] is waiting for the first [OpcodeHello] packet.
 	StatusWaitingForHello
 
-	// StatusIdentifying is the state when the Gateway received its first OpcodeHello packet and now sends a OpcodeIdentify packet.
+	// StatusIdentifying is the state when the [Gateway] received its first [OpcodeHello] packet and now sends a [OpcodeIdentify] packet.
 	StatusIdentifying
 
-	// StatusResuming is the state when the Gateway received its first OpcodeHello packet and now sends a OpcodeResume packet.
+	// StatusResuming is the state when the [Gateway] received its first [OpcodeHello] packet and now sends a [OpcodeResume] packet.
 	StatusResuming
 
-	// StatusWaitingForReady is the state when the Gateway received sent a OpcodeIdentify or OpcodeResume packet and now waits for a OpcodeDispatch with EventTypeReady packet.
+	// StatusWaitingForReady is the state when the [Gateway] sent a [OpcodeIdentify] or [OpcodeResume] packet and now waits for a [OpcodeDispatch] with [EventTypeReady] packet.
 	StatusWaitingForReady
 
-	// StatusReady is the state when the Gateway received a OpcodeDispatch with EventTypeReady packet.
+	// StatusReady is the state when the [Gateway] received a [OpcodeDispatch] with [EventTypeReady] packet.
 	StatusReady
 
-	// StatusDisconnected is the state when the Gateway is disconnected.
+	// StatusDisconnected is the state when the [Gateway] is disconnected.
 	// Either due to an error or because the Gateway was closed gracefully.
 	StatusDisconnected
 )
@@ -96,14 +100,16 @@ type (
 	// EventHandlerFunc is a function that is called when an event is received.
 	EventHandlerFunc func(gateway Gateway, eventType EventType, sequenceNumber int, event EventData)
 
-	// CreateFunc is a type that is used to create a new Gateway(s).
+	// CreateFunc is a type that is used to create new [Gateway] instances.
 	CreateFunc func(token string, eventHandlerFunc EventHandlerFunc, opts ...ConfigOpt) Gateway
 
-	// CloseHandlerFunc is a function that is called when the Gateway is closed.
+	// CloseHandlerFunc is a function that is called when the [Gateway] is closed.
 	CloseHandlerFunc func(gateway Gateway, err error, reconnect bool)
 )
 
-// Gateway is what is used to connect to discord.
+// Gateway is a single connection to the Discord Gateway, which is used to receive events and send gateway commands.
+//
+// See: https://discord.com/developers/docs/events/gateway
 type Gateway interface {
 	// ShardID returns the shard ID that this Gateway is configured to use.
 	ShardID() int
@@ -112,23 +118,23 @@ type Gateway interface {
 	ShardCount() int
 
 	// SessionID returns the session ID that is used by this Gateway.
-	// This may be nil if the Gateway was never connected to Discord, was gracefully closed with websocket.CloseNormalClosure or websocket.CloseGoingAway.
+	// This may be nil if the Gateway was never connected to Discord, was gracefully closed with [websocket.CloseNormalClosure] or [websocket.CloseGoingAway].
 	SessionID() *string
 
 	// LastSequenceReceived returns the last sequence number that was received by the Gateway.
-	// This may be nil if the Gateway was never connected to Discord, was gracefully closed with websocket.CloseNormalClosure or websocket.CloseGoingAway.
+	// This may be nil if the Gateway was never connected to Discord, was gracefully closed with [websocket.CloseNormalClosure] or [websocket.CloseGoingAway].
 	LastSequenceReceived() *int
 
-	// ResumeURL returns the resume url that was received by the Gateway
+	// ResumeURL returns the resume_gateway_url that was received by the Gateway in the [EventReady] event.
 	ResumeURL() *string
 
-	// Intents returns the Intents that are used by this Gateway.
+	// Intents returns the [Intents] that are used by this Gateway.
 	Intents() Intents
 
 	// Open connects this Gateway to the Discord API.
 	Open(ctx context.Context) error
 
-	// Close gracefully closes the Gateway with the websocket.CloseNormalClosure code.
+	// Close gracefully closes the Gateway with the [websocket.CloseNormalClosure] code.
 	// If the context is done, the Gateway connection will be killed.
 	Close(ctx context.Context)
 
@@ -136,7 +142,7 @@ type Gateway interface {
 	// If the context is done, the Gateway connection will be killed.
 	CloseWithCode(ctx context.Context, code int, message string)
 
-	// Status returns the Status of the Gateway.
+	// Status returns the [Status] of the Gateway.
 	Status() Status
 
 	// Send sends a message to the Discord gateway with the opCode and data.
@@ -147,13 +153,13 @@ type Gateway interface {
 	// This is calculated by the time it takes to send a heartbeat and receive a heartbeat ack by discord.
 	Latency() time.Duration
 
-	// Presence returns the current presence of the Gateway.
+	// Presence returns the current presence ([MessageDataPresenceUpdate]) of the Gateway.
 	Presence() *MessageDataPresenceUpdate
 }
 
 var _ Gateway = (*gatewayImpl)(nil)
 
-// New creates a new Gateway instance with the provided token, eventHandlerFunc, closeHandlerFunc and ConfigOpt(s).
+// New creates a new [Gateway] instance with the provided token, eventHandlerFunc and [ConfigOpt] options.
 func New(token string, eventHandlerFunc EventHandlerFunc, opts ...ConfigOpt) Gateway {
 	cfg := defaultConfig()
 	cfg.apply(opts)
@@ -370,7 +376,7 @@ func (g *gatewayImpl) open(ctx context.Context) error {
 	g.statusMu.Unlock()
 
 	var readyOnce sync.Once
-	readyChan := make(chan error)
+	readyChan := make(chan error, 1)
 	go g.listen(t, func(err error) { // nolint:gosec
 		readyOnce.Do(func() {
 			readyChan <- err

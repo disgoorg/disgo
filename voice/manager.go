@@ -12,24 +12,24 @@ import (
 )
 
 type (
-	// StateUpdateFunc is used to update the voice state of the bot from the Manager.
+	// StateUpdateFunc is used to update the voice state of the bot from the [Manager].
 	StateUpdateFunc func(ctx context.Context, guildID snowflake.ID, channelID *snowflake.ID, selfMute bool, selfDeaf bool) error
 
 	// Manager manages all voice connections.
 	Manager interface {
-		// HandleVoiceStateUpdate handles a gateway.EventVoiceStateUpdate
+		// HandleVoiceStateUpdate handles a [gateway.EventVoiceStateUpdate].
 		HandleVoiceStateUpdate(update gateway.EventVoiceStateUpdate)
 
-		// HandleVoiceServerUpdate handles a gateway.EventVoiceServerUpdate
+		// HandleVoiceServerUpdate handles a [gateway.EventVoiceServerUpdate].
 		HandleVoiceServerUpdate(update gateway.EventVoiceServerUpdate)
 
-		// CreateConn creates a new voice connection for the given guild.
+		// CreateConn creates a new voice connection ([Conn]) for the given guild.
 		CreateConn(guildID snowflake.ID) Conn
 
-		// GetConn returns the voice connection for the given guild.
+		// GetConn returns the voice connection ([Conn]) for the given guild.
 		GetConn(guildID snowflake.ID) Conn
 
-		// Conns returns all voice connections. This function is thread-safe.
+		// Conns returns all voice connections ([Conn]). This function is thread-safe.
 		Conns() iter.Seq[Conn]
 
 		// RemoveConn removes the voice connection for the given guild.
@@ -40,7 +40,7 @@ type (
 	}
 )
 
-// NewManager creates a new Manager.
+// NewManager creates a new [Manager].
 func NewManager(voiceStateUpdateFunc StateUpdateFunc, userID snowflake.ID, opts ...ManagerConfigOpt) Manager {
 	cfg := defaultManagerConfig()
 	cfg.apply(opts)

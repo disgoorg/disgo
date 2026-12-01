@@ -2,6 +2,7 @@ package bot
 
 import (
 	"log/slog"
+	"slices"
 	"sync"
 
 	"github.com/disgoorg/disgo/gateway"
@@ -11,7 +12,7 @@ import (
 
 var _ EventManager = (*eventManagerImpl)(nil)
 
-// NewEventManager returns a new EventManager with the EventManagerConfigOpt(s) applied.
+// NewEventManager returns a new [EventManager] with the [EventManagerConfigOpt] values applied.
 func NewEventManager(client *Client, opts ...EventManagerConfigOpt) EventManager {
 	cfg := defaultEventManagerConfig()
 	cfg.apply(opts)
@@ -26,30 +27,31 @@ func NewEventManager(client *Client, opts ...EventManagerConfigOpt) EventManager
 	}
 }
 
-// EventManager lets you listen for specific events triggered by raw Gateway events
+// EventManager lets you listen for specific events triggered by raw Gateway events.
 type EventManager interface {
-	// AddEventListeners adds one or more EventListener(s) to the EventManager
+	// AddEventListeners adds one or more [EventListener] values to the [EventManager].
 	AddEventListeners(eventListeners ...EventListener)
 
-	// RemoveEventListeners removes one or more EventListener(s) from the EventManager
+	// RemoveEventListeners removes one or more [EventListener] values from the [EventManager].
 	RemoveEventListeners(eventListeners ...EventListener)
 
-	// HandleGatewayEvent calls the correct GatewayEventHandler for the payload
+	// HandleGatewayEvent calls the correct [GatewayEventHandler] for the payload.
 	HandleGatewayEvent(gateway gateway.Gateway, eventType gateway.EventType, sequenceNumber int, event gateway.EventData)
 
-	// HandleHTTPEvent calls the HTTPServerEventHandler for the payload
+	// HandleHTTPEvent calls the [HTTPServerEventHandler] for the payload.
 	HandleHTTPEvent(respondFunc httpserver.RespondFunc, event httpserver.EventInteractionCreate)
 
-	// DispatchEvent dispatches a new Event to the Client's EventListener(s)
+	// DispatchEvent dispatches a new [Event] to the [Client]'s [EventListener] values.
 	DispatchEvent(event Event)
 }
 
-// EventListener is used to create new EventListener to listen to events
+// EventListener is used to create new EventListener to listen to events.
 type EventListener interface {
+	// OnEvent is called for every [Event] dispatched by the [EventManager].
 	OnEvent(event Event)
 }
 
-// NewListenerFunc returns a new EventListener for the given func(e E)
+// NewListenerFunc returns a new [EventListener] for the given func(e E).
 func NewListenerFunc[E Event](f func(e E)) EventListener {
 	return &listenerFunc[E]{f: f}
 }
@@ -64,7 +66,7 @@ func (l *listenerFunc[E]) OnEvent(e Event) {
 	}
 }
 
-// NewListenerChan returns a new EventListener for the given chan<- Event
+// NewListenerChan returns a new [EventListener] which sends events of type E to the given chan<- E.
 func NewListenerChan[E Event](c chan<- E) EventListener {
 	return &listenerChan[E]{c: c}
 }
@@ -79,19 +81,23 @@ func (l *listenerChan[E]) OnEvent(e Event) {
 	}
 }
 
-// Event the basic interface each event implement
+// Event is the basic interface each event implements.
 type Event interface {
+	// Client returns the Client which received the event.
 	Client() *Client
+	// SequenceNumber returns the gateway sequence number of the event.
 	SequenceNumber() int
 }
 
-// GatewayEventHandler is used to handle Gateway Event(s)
+// GatewayEventHandler is used to handle Gateway events ([Event]).
 type GatewayEventHandler interface {
+	// EventType returns the [gateway.EventType] this [GatewayEventHandler] handles.
 	EventType() gateway.EventType
+	// HandleGatewayEvent handles the given [gateway.EventData].
 	HandleGatewayEvent(client *Client, sequenceNumber int, shardID int, event gateway.EventData)
 }
 
-// NewGatewayEventHandler returns a new GatewayEventHandler for the given gateway.EventType and handler func
+// NewGatewayEventHandler returns a new [GatewayEventHandler] for the given [gateway.EventType] and handler func.
 func NewGatewayEventHandler[T gateway.EventData](eventType gateway.EventType, handleFunc func(client *Client, sequenceNumber int, shardID int, event T)) GatewayEventHandler {
 	return &genericGatewayEventHandler[T]{eventType: eventType, handleFunc: handleFunc}
 }
@@ -111,8 +117,9 @@ func (h *genericGatewayEventHandler[T]) HandleGatewayEvent(client *Client, seque
 	}
 }
 
-// HTTPServerEventHandler is used to handle HTTP Event(s)
+// HTTPServerEventHandler is used to handle HTTP events ([Event]).
 type HTTPServerEventHandler interface {
+	// HandleHTTPEvent handles the given [httpserver.EventInteractionCreate].
 	HandleHTTPEvent(client *Client, respondFunc httpserver.RespondFunc, event httpserver.EventInteractionCreate)
 }
 
@@ -146,9 +153,12 @@ func (e *eventManagerImpl) DispatchEvent(event Event) {
 		}
 	}()
 	e.eventListenerMu.Lock()
-	defer e.eventListenerMu.Unlock()
-	for _, listener := range e.eventListeners {
-		if e.asyncEventsEnabled {
+	listeners := slices.Clone(e.eventListeners)
+	async := e.asyncEventsEnabled
+	e.eventListenerMu.Unlock()
+
+	for _, listener := range listeners {
+		if async {
 			go func() {
 				defer func() {
 					if r := recover(); r != nil {
@@ -176,7 +186,7 @@ func (e *eventManagerImpl) RemoveEventListeners(listeners ...EventListener) {
 	for _, listener := range listeners {
 		for i, l := range e.eventListeners {
 			if l == listener {
-				e.eventListeners = append(e.eventListeners[:i], e.eventListeners[i+1:]...)
+				e.eventListeners = slices.Delete(e.eventListeners, i, i+1)
 				break
 			}
 		}

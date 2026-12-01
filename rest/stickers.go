@@ -8,17 +8,50 @@ import (
 
 var _ Stickers = (*stickerImpl)(nil)
 
+// NewStickers returns a new [Stickers] which uses the given [Client] to make requests.
 func NewStickers(client Client) Stickers {
 	return &stickerImpl{client: client}
 }
 
+// Stickers provides access to Discord's sticker endpoints.
+//
+// See: https://discord.com/developers/docs/resources/sticker
 type Stickers interface {
+	// GetNitroStickerPacks returns a list of available [discord.StickerPack] objects.
+	//
+	// See: https://discord.com/developers/docs/resources/sticker#list-sticker-packs
 	GetNitroStickerPacks(opts ...RequestOpt) ([]discord.StickerPack, error)
+	// GetNitroStickerPack returns a [discord.StickerPack] for the given sticker pack ID.
+	//
+	// See: https://discord.com/developers/docs/resources/sticker#get-sticker-pack
 	GetNitroStickerPack(packID snowflake.ID, opts ...RequestOpt) (*discord.StickerPack, error)
+	// GetSticker returns a [discord.Sticker] for the given sticker ID.
+	//
+	// See: https://discord.com/developers/docs/resources/sticker#get-sticker
 	GetSticker(stickerID snowflake.ID, opts ...RequestOpt) (*discord.Sticker, error)
+	// GetStickers returns an array of [discord.Sticker] objects for the given guild.
+	// Includes user fields if the bot has the [discord.PermissionCreateGuildExpressions] or [discord.PermissionManageGuildExpressions] permission.
+	//
+	// See: https://discord.com/developers/docs/resources/sticker#list-guild-stickers
 	GetStickers(guildID snowflake.ID, opts ...RequestOpt) ([]discord.Sticker, error)
+	// CreateSticker creates a new sticker for the guild. Requires the [discord.PermissionCreateGuildExpressions] permission.
+	// Returns the new [discord.Sticker] on success. Fires a [github.com/disgoorg/disgo/gateway.EventTypeGuildStickersUpdate] Gateway event.
+	//
+	// See: https://discord.com/developers/docs/resources/sticker#create-guild-sticker
 	CreateSticker(guildID snowflake.ID, createSticker discord.StickerCreate, opts ...RequestOpt) (*discord.Sticker, error)
+	// UpdateSticker modifies the given sticker.
+	// For stickers created by the current user, requires either the [discord.PermissionCreateGuildExpressions] or [discord.PermissionManageGuildExpressions] permission.
+	// For other stickers, requires the MANAGE_GUILD_EXPRESSIONS permission. Returns the updated [discord.Sticker] on success.
+	// Fires a [github.com/disgoorg/disgo/gateway.EventTypeGuildStickersUpdate] Gateway event.
+	//
+	// See: https://discord.com/developers/docs/resources/sticker#modify-guild-sticker
 	UpdateSticker(guildID snowflake.ID, stickerID snowflake.ID, stickerUpdate discord.StickerUpdate, opts ...RequestOpt) (*discord.Sticker, error)
+	// DeleteSticker deletes the given sticker.
+	// For stickers created by the current user, requires either the [discord.PermissionCreateGuildExpressions] or [discord.PermissionManageGuildExpressions] permission.
+	// For other stickers, requires the MANAGE_GUILD_EXPRESSIONS permission. Returns 204 No Content on success.
+	// Fires a [github.com/disgoorg/disgo/gateway.EventTypeGuildStickersUpdate] Gateway event.
+	//
+	// See: https://discord.com/developers/docs/resources/sticker#delete-guild-sticker
 	DeleteSticker(guildID snowflake.ID, stickerID snowflake.ID, opts ...RequestOpt) error
 }
 

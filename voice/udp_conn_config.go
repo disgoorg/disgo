@@ -29,12 +29,14 @@ func (c *udpConnConfig) apply(opts []UDPConnConfigOpt) {
 	c.Logger = c.Logger.With(slog.String("name", "voice_conn_udp_conn"))
 }
 
+// WithUDPConnLogger sets the [slog.Logger] used by the [UDPConn].
 func WithUDPConnLogger(logger *slog.Logger) UDPConnConfigOpt {
 	return func(config *udpConnConfig) {
 		config.Logger = logger
 	}
 }
 
+// WithUDPConnDialer sets the [net.Dialer] used by the [UDPConn].
 func WithUDPConnDialer(dialer *net.Dialer) UDPConnConfigOpt {
 	return func(config *udpConnConfig) {
 		config.Dialer = dialer

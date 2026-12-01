@@ -21,7 +21,7 @@ type config struct {
 	DefaultAllowedMentions discord.AllowedMentions
 }
 
-// ConfigOpt can be used to supply optional parameters to New
+// ConfigOpt can be used to supply optional parameters to [New].
 type ConfigOpt func(config *config)
 
 func (c *config) apply(opts []ConfigOpt) {
@@ -30,6 +30,7 @@ func (c *config) apply(opts []ConfigOpt) {
 	}
 }
 
+// WithDefaultAllowedMentions sets the [discord.AllowedMentions] which [Channels], [Interactions] and [Webhooks] apply to created or updated messages that do not set their own.
 func WithDefaultAllowedMentions(mentions discord.AllowedMentions) ConfigOpt {
 	return func(config *config) {
 		config.DefaultAllowedMentions = mentions

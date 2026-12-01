@@ -11,15 +11,24 @@ import (
 	"github.com/disgoorg/disgo/internal/flags"
 )
 
-// Message raw Message type
+// Message is a Gateway event payload. Gateway event payloads have a common structure, but the contents of the
+// associated data (d) varies between the different events.
+//
+// See: https://discord.com/developers/docs/events/gateway-events#payload-structure
 type Message struct {
-	Op   Opcode          `json:"op"`
-	S    int             `json:"s,omitempty"`
-	T    EventType       `json:"t,omitempty"`
-	D    MessageData     `json:"d,omitempty"`
+	// Op is the Gateway [Opcode], which indicates the payload type.
+	Op Opcode `json:"op"`
+	// S is the sequence number of the event used for resuming sessions and heartbeating. Only set when Op is [OpcodeDispatch].
+	S int `json:"s,omitempty"`
+	// T is the event name ([EventType]). Only set when Op is [OpcodeDispatch].
+	T EventType `json:"t,omitempty"`
+	// D is the event data ([MessageData]).
+	D MessageData `json:"d,omitempty"`
+	// RawD is the raw, undecoded event data. It is populated by disgo when unmarshalling.
 	RawD json.RawMessage `json:"-"`
 }
 
+// UnmarshalJSON unmarshals the payload and decodes D into the [MessageData] type matching Op (and T for dispatch events).
 func (e *Message) UnmarshalJSON(data []byte) error {
 	var v struct {
 		Op Opcode          `json:"op"`
@@ -112,11 +121,13 @@ func (e *Message) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
-// MessageData is the interface for all message data types
+// MessageData is the interface implemented by all Gateway event payload data (d) types.
 type MessageData interface {
 	messageData()
 }
 
+// UnmarshalEventData unmarshals the data of a dispatch event into the [EventData] type matching the given [EventType].
+// Unknown event types are unmarshalled into [EventUnknown].
 func UnmarshalEventData(data []byte, eventType EventType) (EventData, error) {
 	var (
 		eventData EventData
@@ -529,21 +540,28 @@ func UnmarshalEventData(data []byte, eventType EventType) (EventData, error) {
 	return eventData, nil
 }
 
+// MessageDataUnknown is the raw data of a Gateway payload with an opcode not known to disgo.
 type MessageDataUnknown json.RawMessage
 
+// MarshalJSON returns the raw JSON data.
 func (m MessageDataUnknown) MarshalJSON() ([]byte, error) {
 	return json.RawMessage(m).MarshalJSON()
 }
 
+// UnmarshalJSON stores a copy of the raw JSON data.
 func (m *MessageDataUnknown) UnmarshalJSON(data []byte) error {
 	return (*json.RawMessage)(m).UnmarshalJSON(data)
 }
 
 func (MessageDataUnknown) messageData() {}
 
-// MessageDataHeartbeat is used to ensure the websocket connection remains open, and disconnect if not.
+// MessageDataHeartbeat is used to maintain an active gateway connection. Its value is the last sequence number
+// received by the client.
+//
+// See: https://discord.com/developers/docs/events/gateway-events#heartbeat
 type MessageDataHeartbeat int
 
+// MarshalJSON marshals the sequence number, or null if no sequence number has been received yet (0).
 func (m MessageDataHeartbeat) MarshalJSON() ([]byte, error) {
 	if m == 0 {
 		return []byte("null"), nil
@@ -553,71 +571,100 @@ func (m MessageDataHeartbeat) MarshalJSON() ([]byte, error) {
 
 func (MessageDataHeartbeat) messageData() {}
 
-// MessageDataIdentify is the data used in IdentifyCommandData
+// MessageDataIdentify is used to trigger the initial handshake with the gateway.
+//
+// See: https://discord.com/developers/docs/events/gateway-events#identify
 type MessageDataIdentify struct {
-	Token          string                        `json:"token"`
-	Properties     IdentifyCommandDataProperties `json:"properties"`
-	Compress       bool                          `json:"compress,omitempty"`
-	LargeThreshold int                           `json:"large_threshold,omitempty"`
-	Shard          *[2]int                       `json:"shard,omitempty"`
-	Intents        Intents                       `json:"intents"`
-	Presence       *MessageDataPresenceUpdate    `json:"presence,omitempty"`
-	Capabilities   GatewayCapabilities           `json:"capabilities,omitempty"`
+	// Token is the authentication token.
+	Token string `json:"token"`
+	// Properties are the connection properties ([IdentifyCommandDataProperties]).
+	Properties IdentifyCommandDataProperties `json:"properties"`
+	// Compress is whether this connection supports compression of packets.
+	Compress bool `json:"compress,omitempty"`
+	// LargeThreshold is a value between 50 and 250, the total number of members where the gateway will stop sending
+	// offline members in the guild member list.
+	LargeThreshold int `json:"large_threshold,omitempty"`
+	// Shard is used for guild sharding, as (shard_id, num_shards).
+	Shard *[2]int `json:"shard,omitempty"`
+	// Intents are the Gateway [Intents] you wish to receive.
+	Intents Intents `json:"intents"`
+	// Presence is the presence structure ([MessageDataPresenceUpdate]) for initial presence information.
+	Presence *MessageDataPresenceUpdate `json:"presence,omitempty"`
+	// Capabilities is a bitfield ([GatewayCapabilities]) representing capabilities of your gateway client.
+	Capabilities GatewayCapabilities `json:"capabilities,omitempty"`
 }
 
 func (MessageDataIdentify) messageData() {}
 
-// GatewayCapabilities is a bitfield used to opt into in-progress gateway behaviors.
+// GatewayCapabilities is a bitfield you can use to opt a bot client into gateway behaviors. It's a separate Identify
+// bitfield from [Intents]: intents control which events your bot client receives, while capabilities affect gateway
+// behaviors.
+//
+// See: https://discord.com/developers/docs/events/gateway-events#identify-gateway-capabilities
 type GatewayCapabilities int
 
+// Gateway capabilities.
 const (
 	// GatewayCapabilityChannelObfuscation opts the app into receiving obfuscated channel metadata
 	// over the Gateway for channels it can't view (temporary).
 	GatewayCapabilityChannelObfuscation GatewayCapabilities = 1 << 15
-	GatewayCapabilitiesNone             GatewayCapabilities = 0
+	// GatewayCapabilitiesNone represents no capabilities.
+	GatewayCapabilitiesNone GatewayCapabilities = 0
 )
 
-// Add allows you to add multiple bits together, producing a new bit
+// Add returns a new GatewayCapabilities with the given bits added.
 func (c GatewayCapabilities) Add(bits ...GatewayCapabilities) GatewayCapabilities {
 	return flags.Add(c, bits...)
 }
 
-// Remove allows you to subtract multiple bits from the first, producing a new bit
+// Remove returns a new GatewayCapabilities with the given bits removed.
 func (c GatewayCapabilities) Remove(bits ...GatewayCapabilities) GatewayCapabilities {
 	return flags.Remove(c, bits...)
 }
 
-// Has will ensure that the bit includes all the bits entered
+// Has returns whether all the given bits are set.
 func (c GatewayCapabilities) Has(bits ...GatewayCapabilities) bool {
 	return flags.Has(c, bits...)
 }
 
-// Missing will check whether the bit is missing any one of the bits
+// Missing returns whether any of the given bits is not set.
 func (c GatewayCapabilities) Missing(bits ...GatewayCapabilities) bool {
 	return flags.Missing(c, bits...)
 }
 
-// IdentifyCommandDataProperties is used for specifying to discord which library and OS the bot is using, is
-// automatically handled by the library and should rarely be used.
+// IdentifyCommandDataProperties are the connection properties sent when identifying, specifying which library and OS
+// the bot is using. This is automatically handled by the library and should rarely be used.
+//
+// See: https://discord.com/developers/docs/events/gateway-events#identify-identify-connection-properties
 type IdentifyCommandDataProperties struct {
-	OS      string `json:"os"`      // user OS
-	Browser string `json:"browser"` // library name
-	Device  string `json:"device"`  // library name
+	// OS is your operating system.
+	OS string `json:"os"`
+	// Browser is your library name.
+	Browser string `json:"browser"`
+	// Device is your library name.
+	Device string `json:"device"`
 }
 
-// MessageDataPresenceUpdate is used for updating Client's presence
+// MessageDataPresenceUpdate is sent by the client to indicate a presence or status update.
+//
+// See: https://discord.com/developers/docs/events/gateway-events#update-presence
 type MessageDataPresenceUpdate struct {
-	Since      *int64               `json:"since"`
-	Activities []discord.Activity   `json:"activities"`
-	Status     discord.OnlineStatus `json:"status"`
-	AFK        bool                 `json:"afk"`
+	// Since is the Unix time (in milliseconds) of when the client went idle, or nil if the client is not idle.
+	Since *int64 `json:"since"`
+	// Activities are the user's activities ([discord.Activity]).
+	Activities []discord.Activity `json:"activities"`
+	// Status is the user's new status ([discord.OnlineStatus]).
+	Status discord.OnlineStatus `json:"status"`
+	// AFK is whether the client is afk.
+	AFK bool `json:"afk"`
 }
 
 func (MessageDataPresenceUpdate) messageData() {}
 
+// PresenceOpt is a function that modifies a [MessageDataPresenceUpdate].
 type PresenceOpt func(presenceUpdate *MessageDataPresenceUpdate)
 
-// WithPlayingActivity creates a new "Playing ..." activity of type discord.ActivityTypeGame
+// WithPlayingActivity creates a new "Playing ..." activity of type [discord.ActivityTypeGame].
 func WithPlayingActivity(name string, opts ...ActivityOpt) PresenceOpt {
 	return withActivity(discord.Activity{
 		Name: name,
@@ -625,7 +672,7 @@ func WithPlayingActivity(name string, opts ...ActivityOpt) PresenceOpt {
 	}, opts...)
 }
 
-// WithStreamingActivity creates a new "Streaming ..." activity of type discord.ActivityTypeStreaming
+// WithStreamingActivity creates a new "Streaming ..." activity of type [discord.ActivityTypeStreaming].
 func WithStreamingActivity(name string, url string, opts ...ActivityOpt) PresenceOpt {
 	activity := discord.Activity{
 		Name: name,
@@ -637,7 +684,7 @@ func WithStreamingActivity(name string, url string, opts ...ActivityOpt) Presenc
 	return withActivity(activity, opts...)
 }
 
-// WithListeningActivity creates a new "Listening to ..." activity of type discord.ActivityTypeListening
+// WithListeningActivity creates a new "Listening to ..." activity of type [discord.ActivityTypeListening].
 func WithListeningActivity(name string, opts ...ActivityOpt) PresenceOpt {
 	return withActivity(discord.Activity{
 		Name: name,
@@ -645,7 +692,7 @@ func WithListeningActivity(name string, opts ...ActivityOpt) PresenceOpt {
 	}, opts...)
 }
 
-// WithWatchingActivity creates a new "Watching ..." activity of type discord.ActivityTypeWatching
+// WithWatchingActivity creates a new "Watching ..." activity of type [discord.ActivityTypeWatching].
 func WithWatchingActivity(name string, opts ...ActivityOpt) PresenceOpt {
 	return withActivity(discord.Activity{
 		Name: name,
@@ -653,7 +700,7 @@ func WithWatchingActivity(name string, opts ...ActivityOpt) PresenceOpt {
 	}, opts...)
 }
 
-// WithCustomActivity creates a new activity of type discord.ActivityTypeCustom
+// WithCustomActivity creates a new activity of type [discord.ActivityTypeCustom] with the given status as its state.
 func WithCustomActivity(status string, opts ...ActivityOpt) PresenceOpt {
 	return withActivity(discord.Activity{
 		Name:  "Custom Status",
@@ -662,7 +709,7 @@ func WithCustomActivity(status string, opts ...ActivityOpt) PresenceOpt {
 	}, opts...)
 }
 
-// WithCompetingActivity creates a new "Competing in ..." activity of type discord.ActivityTypeCompeting
+// WithCompetingActivity creates a new "Competing in ..." activity of type [discord.ActivityTypeCompeting].
 func WithCompetingActivity(name string, opts ...ActivityOpt) PresenceOpt {
 	return withActivity(discord.Activity{
 		Name: name,
@@ -679,100 +726,146 @@ func withActivity(activity discord.Activity, opts ...ActivityOpt) PresenceOpt {
 	}
 }
 
-// WithOnlineStatus sets the online status to the provided discord.OnlineStatus
+// WithOnlineStatus sets the online status to the provided [discord.OnlineStatus].
 func WithOnlineStatus(status discord.OnlineStatus) PresenceOpt {
 	return func(presence *MessageDataPresenceUpdate) {
 		presence.Status = status
 	}
 }
 
-// WithAfk sets whether the session is afk
+// WithAfk sets whether the client is afk.
 func WithAfk(afk bool) PresenceOpt {
 	return func(presence *MessageDataPresenceUpdate) {
 		presence.AFK = afk
 	}
 }
 
-// WithSince sets when the session has gone afk
+// WithSince sets the Unix time (in milliseconds) of when the client went idle.
 func WithSince(since *int64) PresenceOpt {
 	return func(presence *MessageDataPresenceUpdate) {
 		presence.Since = since
 	}
 }
 
-// ActivityOpt is a type alias for a function that sets optional data for an Activity
+// ActivityOpt is a function that sets optional data for a [discord.Activity].
 type ActivityOpt func(activity *discord.Activity)
 
-// WithActivityState sets the Activity.State
+// WithActivityState sets the [discord.Activity.State].
 func WithActivityState(state string) ActivityOpt {
 	return func(activity *discord.Activity) {
 		activity.State = &state
 	}
 }
 
-// MessageDataVoiceStateUpdate is used for updating the bots voice state in a guild
+// MessageDataVoiceStateUpdate is sent when a client wants to join, move, or disconnect from a voice channel.
+//
+// See: https://discord.com/developers/docs/events/gateway-events#update-voice-state
 type MessageDataVoiceStateUpdate struct {
-	GuildID   snowflake.ID  `json:"guild_id"`
+	// GuildID is the ID of the guild.
+	GuildID snowflake.ID `json:"guild_id"`
+	// ChannelID is the ID of the voice channel the client wants to join (nil if disconnecting).
 	ChannelID *snowflake.ID `json:"channel_id"`
-	SelfMute  bool          `json:"self_mute"`
-	SelfDeaf  bool          `json:"self_deaf"`
+	// SelfMute is whether the client is muted.
+	SelfMute bool `json:"self_mute"`
+	// SelfDeaf is whether the client is deafened.
+	SelfDeaf bool `json:"self_deaf"`
 }
 
 func (MessageDataVoiceStateUpdate) messageData() {}
 
-// MessageDataResume is used to resume a connection to discord in the case that you are disconnected. Is automatically
+// MessageDataResume is used to replay missed events when a disconnected client resumes. This is automatically
 // handled by the library and should rarely be used.
+//
+// See: https://discord.com/developers/docs/events/gateway-events#resume
 type MessageDataResume struct {
-	Token     string `json:"token"`
+	// Token is the session token.
+	Token string `json:"token"`
+	// SessionID is the session ID.
 	SessionID string `json:"session_id"`
-	Seq       int    `json:"seq"`
+	// Seq is the last sequence number received.
+	Seq int `json:"seq"`
 }
 
 func (MessageDataResume) messageData() {}
 
+// MessageDataReconnect is sent when a client should reconnect to the gateway (and resume their existing session, if
+// they have one). A few seconds after it is sent, the connection may be closed by the server.
+//
+// See: https://discord.com/developers/docs/events/gateway-events#reconnect
 type MessageDataReconnect struct{}
 
 func (MessageDataReconnect) messageData() {}
 
-// MessageDataRequestGuildMembers is used for fetching all the members of a guild_events. It is recommended you have a strict
-// member caching policy when using this.
+// MessageDataRequestGuildMembers is used to request all members for a guild or a list of guilds. The server will send
+// Guild Members Chunk events ([EventGuildMembersChunk]) in response with up to 1000 members per chunk until all members that match the request
+// have been sent. It is recommended you have a strict member caching policy when using this.
+//
+// See: https://discord.com/developers/docs/events/gateway-events#request-guild-members
 type MessageDataRequestGuildMembers struct {
-	GuildID   snowflake.ID   `json:"guild_id"`
-	Query     *string        `json:"query,omitempty"` // If specified, user_ids must not be entered
-	Limit     *int           `json:"limit,omitempty"` // Must be >=1 if query/user_ids is used, otherwise 0
-	Presences bool           `json:"presences,omitempty"`
-	UserIDs   []snowflake.ID `json:"user_ids,omitempty"` // If specified, query must not be entered
-	Nonce     string         `json:"nonce,omitempty"`    // All responses are hashed with this nonce, optional
+	// GuildID is the ID of the guild to get members for.
+	GuildID snowflake.ID `json:"guild_id"`
+	// Query is the string that username starts with, or an empty string to return all members.
+	// One of Query or UserIDs is required.
+	Query *string `json:"query,omitempty"`
+	// Limit is the maximum number of members to send matching the Query; a limit of 0 can be used with an empty
+	// string Query to return all members. Required when specifying Query.
+	Limit *int `json:"limit,omitempty"`
+	// Presences is used to specify if we want the presences of the matched members.
+	Presences bool `json:"presences,omitempty"`
+	// UserIDs is used to specify which users you wish to fetch. One of Query or UserIDs is required.
+	UserIDs []snowflake.ID `json:"user_ids,omitempty"`
+	// Nonce is used to identify the Guild Members Chunk response ([EventGuildMembersChunk]). It can only be up to 32 bytes.
+	Nonce string `json:"nonce,omitempty"`
 }
 
 func (MessageDataRequestGuildMembers) messageData() {}
 
+// MessageDataInvalidSession is sent to indicate that the gateway could not initialize or resume a session, or has
+// invalidated an active session. Its value indicates whether the session may be resumable.
+//
+// See: https://discord.com/developers/docs/events/gateway-events#invalid-session
 type MessageDataInvalidSession bool
 
 func (MessageDataInvalidSession) messageData() {}
 
+// MessageDataHello is sent on connection to the websocket and defines the heartbeat interval that an app should
+// heartbeat to.
+//
+// See: https://discord.com/developers/docs/events/gateway-events#hello
 type MessageDataHello struct {
+	// HeartbeatInterval is the interval (in milliseconds) an app should heartbeat with.
 	HeartbeatInterval int `json:"heartbeat_interval"`
 }
 
 func (MessageDataHello) messageData() {}
 
+// MessageDataHeartbeatACK is sent in response to receiving a heartbeat to acknowledge that it has been received.
+//
+// See: https://discord.com/developers/docs/events/gateway#heartbeat-interval
 type MessageDataHeartbeatACK struct{}
 
 func (MessageDataHeartbeatACK) messageData() {}
 
+// MessageDataRequestSoundboardSounds is used to request soundboard sounds for a list of guilds. The server will send
+// Soundboard Sounds events ([EventSoundboardSounds]) for each guild in response.
+//
+// See: https://discord.com/developers/docs/events/gateway-events#request-soundboard-sounds
 type MessageDataRequestSoundboardSounds struct {
+	// GuildIDs are the IDs of the guilds to get soundboard sounds for.
 	GuildIDs []snowflake.ID `json:"guild_ids"`
 }
 
 func (MessageDataRequestSoundboardSounds) messageData() {}
 
-// MessageDataRequestChannelInfo is used to request ephemeral channel data (opcode 43).
-// The server will respond with an EventChannelInfo event containing the requested fields.
-// Available fields: "status", "voice_start_time".
+// MessageDataRequestChannelInfo requests ephemeral channel data for channels in a guild (opcode 43).
+// The server will send an [EventChannelInfo] event in response.
+//
+// See: https://discord.com/developers/docs/events/gateway-events#request-channel-info
 type MessageDataRequestChannelInfo struct {
+	// GuildID is the guild id to request channel info for.
 	GuildID snowflake.ID `json:"guild_id"`
-	Fields  []string     `json:"fields"`
+	// Fields are the fields to request. The current available fields are "status" and "voice_start_time".
+	Fields []string `json:"fields"`
 }
 
 func (MessageDataRequestChannelInfo) messageData() {}

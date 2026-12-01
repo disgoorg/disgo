@@ -16,26 +16,28 @@ const (
 	// OpusFrameSizeMs is the size of an opus frame in milliseconds.
 	OpusFrameSizeMs = 20
 
-	// OpusFrameSize is the size of an opus frame in bytes.
+	// OpusFrameSize is the number of samples per channel in a 20ms opus frame at 48kHz.
 	OpusFrameSize = 960
 
-	// OpusFrameSizeBytes is the size of an opus frame in bytes.
+	// OpusFrameSizeBytes is the size in bytes of a 20ms frame of 16-bit stereo PCM audio. It is used as the maximum opus frame buffer size.
 	OpusFrameSizeBytes = OpusFrameSize * 2 * 2
 )
 
 type (
-	// AudioSenderCreateFunc is used to create a new AudioSender sending audio to the given Conn.
+	// AudioSenderCreateFunc is used to create a new [AudioSender] sending audio to the given [Conn].
 	AudioSenderCreateFunc func(logger *slog.Logger, provider OpusFrameProvider, conn Conn) AudioSender
 
-	// AudioSender is used to send audio to a Conn.
+	// AudioSender is used to send audio to a [Conn].
 	AudioSender interface {
+		// Open starts sending audio in a new goroutine.
 		Open()
+		// Close stops sending audio and closes the [OpusFrameProvider].
 		Close()
 	}
 
-	// OpusFrameProvider is used to provide opus frames to an AudioSender.
+	// OpusFrameProvider is used to provide opus frames to an [AudioSender].
 	OpusFrameProvider interface {
-		// ProvideOpusFrame provides an opus frame to the AudioSender.
+		// ProvideOpusFrame provides an opus frame to the [AudioSender].
 		ProvideOpusFrame() ([]byte, error)
 
 		// Close closes the OpusFrameProvider.
@@ -43,7 +45,7 @@ type (
 	}
 )
 
-// NewAudioSender creates a new AudioSender sending audio from the given OpusFrameProvider to the given Conn.
+// NewAudioSender creates a new [AudioSender] sending audio from the given [OpusFrameProvider] to the given [Conn].
 func NewAudioSender(logger *slog.Logger, opusProvider OpusFrameProvider, conn Conn) AudioSender {
 	return &defaultAudioSender{
 		logger:       logger,

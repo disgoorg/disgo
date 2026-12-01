@@ -15,54 +15,67 @@ import (
 )
 
 type (
-	// ConnCreateFunc is a type alias for a function that creates a new Conn.
+	// ConnCreateFunc is a function that creates a new [Conn].
 	ConnCreateFunc func(guildID snowflake.ID, userID snowflake.ID, voiceStateUpdateFunc StateUpdateFunc, removeConnFunc func(), opts ...ConnConfigOpt) Conn
 
-	// Conn is a complete voice conn to discord. It holds the Gateway and voiceudp.UDPConn conn and combines them.
+	// Conn is a complete voice connection to Discord. It holds the [Gateway] and [UDPConn] and combines them.
+	//
+	// See: https://discord.com/developers/docs/topics/voice-connections
 	Conn interface {
-		// Gateway returns the voice Gateway used by the voice Conn.
+		// Gateway returns the voice [Gateway] used by the voice [Conn].
 		Gateway() Gateway
 
-		// UDP returns the voice UDPConn conn used by the voice Conn.
+		// UDP returns the voice [UDPConn] used by the voice [Conn].
 		UDP() UDPConn
 
+		// DAVE returns the DAVE (end-to-end encryption) [godave.Session] used by the voice [Conn].
+		//
+		// See: https://discord.com/developers/docs/topics/voice-connections#end-to-end-encryption-dave-protocol
 		DAVE() godave.Session
 
-		// ChannelID returns the ID of the voice channel the voice Conn is openedChan to.
+		// ChannelID returns the ID of the voice channel the voice [Conn] is connected to or nil if it is not connected.
 		ChannelID() *snowflake.ID
 
-		// GuildID returns the ID of the guild the voice Conn is openedChan to.
+		// GuildID returns the ID of the guild the voice [Conn] is connected to.
 		GuildID() snowflake.ID
 
 		// UserIDBySSRC returns the ID of the user for the given SSRC.
 		UserIDBySSRC(ssrc uint32) snowflake.ID
 
-		// SetSpeaking sends a speaking packet to the Conn socket discord.
+		// SetSpeaking sends an [OpcodeSpeaking] message with the given [SpeakingFlags] to the voice [Gateway].
+		//
+		// See: https://discord.com/developers/docs/topics/voice-connections#speaking
 		SetSpeaking(ctx context.Context, flags SpeakingFlags) error
 
-		// SetOpusFrameProvider lets you inject your own OpusFrameProvider.
+		// SetOpusFrameProvider lets you inject your own [OpusFrameProvider].
 		SetOpusFrameProvider(handler OpusFrameProvider)
 
-		// SetOpusFrameReceiver lets you inject your own OpusFrameReceiver.
+		// SetOpusFrameReceiver lets you inject your own [OpusFrameReceiver].
 		SetOpusFrameReceiver(handler OpusFrameReceiver)
 
-		// Open opens the voice conn. It will connect to the voice gateway and start the Conn conn after it receives the Gateway events.
+		// Open opens the voice [Conn]. It sends a voice state update ([gateway.MessageDataVoiceStateUpdate]) to the main gateway and waits until the voice connection is established or ctx is done.
+		//
+		// See: https://discord.com/developers/docs/topics/voice-connections#connecting-to-voice
 		Open(ctx context.Context, channelID snowflake.ID, selfMute bool, selfDeaf bool) error
 
-		// Close closes the voice conn. It will close the Conn conn and disconnect from the voice gateway.
+		// Close closes the voice [Conn]. It closes the [UDPConn] and the voice [Gateway] and leaves the voice channel.
 		Close(ctx context.Context)
 
-		// HandleVoiceStateUpdate provides the gateway.EventVoiceStateUpdate to the voice conn. Which is needed to connect to the voice Gateway.
+		// HandleVoiceStateUpdate provides the [gateway.EventVoiceStateUpdate] to the voice [Conn], which is needed to connect to the voice [Gateway].
+		//
+		// See: https://discord.com/developers/docs/topics/voice-connections#retrieving-voice-server-information
 		HandleVoiceStateUpdate(update botgateway.EventVoiceStateUpdate)
 
-		// HandleVoiceServerUpdate provides the gateway.EventVoiceServerUpdate to the voice conn. Which is needed to connect to the voice Gateway.
+		// HandleVoiceServerUpdate provides the [gateway.EventVoiceServerUpdate] to the voice [Conn], which is needed to connect to the voice [Gateway].
+		//
+		// See: https://discord.com/developers/docs/topics/voice-connections#retrieving-voice-server-information
 		HandleVoiceServerUpdate(update botgateway.EventVoiceServerUpdate)
 	}
 )
 
 const voiceReconnectTimeout = 30 * time.Second
 
-// NewConn returns a new default voice conn.
+// NewConn returns a new default voice [Conn].
 func NewConn(guildID snowflake.ID, userID snowflake.ID, voiceStateUpdateFunc StateUpdateFunc, removeConnFunc func(), opts ...ConnConfigOpt) Conn {
 	cfg := defaultConnConfig()
 	cfg.apply(opts)

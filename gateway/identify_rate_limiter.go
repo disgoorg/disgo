@@ -10,37 +10,42 @@ import (
 	"github.com/sasha-s/go-csync"
 )
 
-// ErrIdentifyRateLimiterClosed is returned by IdentifyRateLimiter.Wait after Close has been called.
+// ErrIdentifyRateLimiterClosed is returned by [IdentifyRateLimiter.Wait] after [IdentifyRateLimiter.Close] has been called.
 var ErrIdentifyRateLimiterClosed = errors.New("identify rate limiter closed")
 
 // DefaultMaxConcurrency is the default number of shards that can log in at the same time.
 const DefaultMaxConcurrency = 1
 
 // IdentifyRateLimiter limits how many shards can log in to Discord at the same time.
+//
+// See: https://discord.com/developers/docs/events/gateway#sharding-max-concurrency
 type IdentifyRateLimiter interface {
-	// Close marks the RateLimiter closed and waits for identifies already admitted by Wait to finish.
-	// Wait calls that have not been admitted fail with ErrIdentifyRateLimiterClosed.
+	// Close marks the RateLimiter closed and waits for identifies already admitted by [IdentifyRateLimiter.Wait] to finish.
+	// Wait calls that have not been admitted fail with [ErrIdentifyRateLimiterClosed].
 	// If the context deadline is exceeded, Close returns immediately; new Wait calls are still rejected.
 	Close(ctx context.Context)
 
 	// Wait waits for the given shardID bucket to be available for new logins.
 	// If the context deadline is exceeded, Wait will return immediately and no login will be attempted.
-	// After Close, Wait returns ErrIdentifyRateLimiterClosed.
+	// After [IdentifyRateLimiter.Close], Wait returns [ErrIdentifyRateLimiterClosed].
 	Wait(ctx context.Context, shardID int) error
 
 	// Unlock unlocks the given shardID bucket.
-	// If Wait fails, Unlock should not be called.
+	// If [IdentifyRateLimiter.Wait] fails, Unlock should not be called.
 	Unlock(shardID int)
 }
 
-// MaxConcurrencyKey returns the bucket the given shardID with maxConcurrency belongs to.
+// MaxConcurrencyKey returns the rate limit key (bucket) the given shardID with maxConcurrency belongs to,
+// computed as shard_id % max_concurrency.
+//
+// See: https://discord.com/developers/docs/events/gateway#sharding-max-concurrency
 func MaxConcurrencyKey(shardID int, maxConcurrency int) int {
 	return shardID % maxConcurrency
 }
 
 var _ IdentifyRateLimiter = (*identifyRateLimiterImpl)(nil)
 
-// NewIdentifyRateLimiter creates a new default RateLimiter with the given IdentifyRateLimiterConfigOpt(s).
+// NewIdentifyRateLimiter creates a new default [IdentifyRateLimiter] with the given [IdentifyRateLimiterConfigOpt] options.
 func NewIdentifyRateLimiter(opts ...IdentifyRateLimiterConfigOpt) IdentifyRateLimiter {
 	cfg := defaultIdentifyRateLimiterConfig()
 	cfg.apply(opts)

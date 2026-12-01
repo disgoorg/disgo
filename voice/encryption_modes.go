@@ -13,7 +13,7 @@ import (
 // ErrPacketTooShort is returned by [Encrypter.Decrypt] when the packet is too short to be decrypted.
 var ErrPacketTooShort = errors.New("packet too short for decryption")
 
-// NewEncrypter creates a new Encrypter based on the given encryption mode and secret key.
+// NewEncrypter creates a new [Encrypter] based on the given [EncryptionMode] and secret key.
 // If the encryption mode is not supported, an error is returned.
 func NewEncrypter(encryptionMode EncryptionMode, secretKey []byte) (Encrypter, error) {
 	switch encryptionMode {
@@ -27,7 +27,7 @@ func NewEncrypter(encryptionMode EncryptionMode, secretKey []byte) (Encrypter, e
 	}
 }
 
-// Encrypter is used to encrypt RTP packets before sending them to Discord.
+// Encrypter is used to encrypt RTP packets before sending them to Discord and to decrypt received RTP packets.
 //
 // The header is the 12 byte RTP header.
 // The data is the opus encoded audio data.
@@ -35,9 +35,9 @@ func NewEncrypter(encryptionMode EncryptionMode, secretKey []byte) (Encrypter, e
 // The returned byte slice is the encrypted packet ready to be sent to Discord.
 //
 // [NoopEncrypter] does not encrypt the data and is used for testing purposes only.
-// [AEADEncrypter] is the required aead_xchacha20_poly1305_rtpsize encryption mode by Discord.
-// [AEADAES256GCMRTPSize] is the preferred aead_aes256_gcm_rtpsize encryption mode by Discord.
-// See https://discord.com/developers/docs/topics/voice-connections#transport-encryption-and-sending-voice for more information.
+// [AEADEncrypter] implements the required aead_xchacha20_poly1305_rtpsize ([EncryptionModeAEADXChaCha20Poly1305RTPSize]) and the preferred aead_aes256_gcm_rtpsize ([EncryptionModeAEADAES256GCMRTPSize]) encryption modes.
+//
+// See: https://discord.com/developers/docs/topics/voice-connections#transport-encryption-and-sending-voice
 type Encrypter interface {
 	// Encrypt encrypts the given RTP header and opus data and returns the encrypted packet.
 	Encrypt(header [RTPHeaderSize]byte, data []byte) []byte
@@ -46,7 +46,7 @@ type Encrypter interface {
 	Decrypt(rtpHeaderSize int, packet []byte) ([]byte, error)
 }
 
-// NewNoopEncrypter creates a new NoopEncrypter.
+// NewNoopEncrypter creates a new [NoopEncrypter].
 func NewNoopEncrypter() *NoopEncrypter {
 	return &NoopEncrypter{
 		buf:    make([]byte, RTPHeaderSize, MaxOpusFrameSize+RTPHeaderSize),
@@ -61,6 +61,7 @@ type NoopEncrypter struct {
 	recBuf []byte
 }
 
+// Encrypt returns the RTP header followed by the unencrypted data.
 func (n *NoopEncrypter) Encrypt(header [RTPHeaderSize]byte, data []byte) []byte {
 	n.buf = n.buf[:RTPHeaderSize]
 
@@ -70,6 +71,7 @@ func (n *NoopEncrypter) Encrypt(header [RTPHeaderSize]byte, data []byte) []byte 
 	return n.buf
 }
 
+// Decrypt returns the packet without the RTP header.
 func (n *NoopEncrypter) Decrypt(rtpHeaderSize int, packet []byte) ([]byte, error) {
 	if len(packet) < rtpHeaderSize {
 		return nil, ErrPacketTooShort
@@ -79,7 +81,7 @@ func (n *NoopEncrypter) Decrypt(rtpHeaderSize int, packet []byte) ([]byte, error
 	return n.recBuf[rtpHeaderSize:], nil
 }
 
-// NewAEADEncrypter creates a new AEADEncrypter with the given encryption mode and secret key.
+// NewAEADEncrypter creates a new [AEADEncrypter] with the given [EncryptionMode] and secret key.
 func NewAEADEncrypter(encryptionMode EncryptionMode, secretKey []byte) (*AEADEncrypter, error) {
 	var aead cipher.AEAD
 
@@ -128,6 +130,7 @@ type AEADEncrypter struct {
 	recNonce []byte
 }
 
+// Encrypt encrypts the data using the RTP header as additional data and appends the 32-bit incremental nonce to the payload.
 func (a *AEADEncrypter) Encrypt(header [RTPHeaderSize]byte, data []byte) []byte {
 	a.buf = a.buf[:RTPHeaderSize]
 
@@ -141,6 +144,7 @@ func (a *AEADEncrypter) Encrypt(header [RTPHeaderSize]byte, data []byte) []byte 
 	return a.buf
 }
 
+// Decrypt decrypts the packet using the 32-bit nonce appended to the payload and returns the opus data.
 func (a *AEADEncrypter) Decrypt(rtpHeaderSize int, packet []byte) ([]byte, error) {
 	if len(packet) < rtpHeaderSize+4 {
 		return nil, ErrPacketTooShort

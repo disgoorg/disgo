@@ -19,7 +19,7 @@ type identifyRateLimiterConfig struct {
 	Wait           time.Duration
 }
 
-// IdentifyRateLimiterConfigOpt is a type alias for a function that takes a identifyRateLimiterConfig and is used to configure your Server.
+// IdentifyRateLimiterConfigOpt is a function that takes an identifyRateLimiterConfig and is used to configure the [IdentifyRateLimiter].
 type IdentifyRateLimiterConfigOpt func(config *identifyRateLimiterConfig)
 
 func (c *identifyRateLimiterConfig) apply(opts []IdentifyRateLimiterConfigOpt) {
@@ -29,14 +29,14 @@ func (c *identifyRateLimiterConfig) apply(opts []IdentifyRateLimiterConfigOpt) {
 	c.Logger = c.Logger.With(slog.String("name", "sharding_rate_limiter"))
 }
 
-// WithIdentifyRateLimiterLogger sets the logger for the RateLimiter.
+// WithIdentifyRateLimiterLogger sets the logger ([slog.Logger]) for the [IdentifyRateLimiter].
 func WithIdentifyRateLimiterLogger(logger *slog.Logger) IdentifyRateLimiterConfigOpt {
 	return func(config *identifyRateLimiterConfig) {
 		config.Logger = logger
 	}
 }
 
-// WithIdentifyMaxConcurrency sets the maximum number of concurrent identifies allowed per window duration (default is 5 seconds, configurable via WithIdentifyWait).
+// WithIdentifyMaxConcurrency sets the maximum number of concurrent identifies allowed per window duration (default is 5 seconds, configurable via [WithIdentifyWait]).
 func WithIdentifyMaxConcurrency(maxConcurrency int) IdentifyRateLimiterConfigOpt {
 	return func(config *identifyRateLimiterConfig) {
 		config.MaxConcurrency = maxConcurrency

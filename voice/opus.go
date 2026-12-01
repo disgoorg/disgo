@@ -8,14 +8,14 @@ import (
 	"github.com/disgoorg/snowflake/v2"
 )
 
-// NewOpusReader returns a new OpusFrameProvider that reads opus frames from the given io.Reader.
+// NewOpusReader returns a new [OpusReader] ([OpusFrameProvider]) that reads opus frames from the given [io.Reader].
 func NewOpusReader(r io.Reader) *OpusReader {
 	return &OpusReader{
 		r: r,
 	}
 }
 
-// OpusReader is an OpusFrameProvider that reads opus frames from the given io.Reader.
+// OpusReader is an [OpusFrameProvider] that reads opus frames from the given [io.Reader].
 // Each opus frame is prefixed with a 4 byte little endian uint32 that represents the length of the frame.
 type OpusReader struct {
 	r       io.Reader
@@ -23,7 +23,7 @@ type OpusReader struct {
 	buff    [OpusFrameSizeBytes]byte
 }
 
-// ProvideOpusFrame reads the next opus frame from the underlying io.Reader.
+// ProvideOpusFrame reads the next opus frame from the underlying [io.Reader].
 func (h *OpusReader) ProvideOpusFrame() ([]byte, error) {
 	_, err := h.r.Read(h.lenBuff[:])
 	if err != nil {
@@ -41,7 +41,7 @@ func (h *OpusReader) ProvideOpusFrame() ([]byte, error) {
 // Close is a no-op.
 func (*OpusReader) Close() {}
 
-// NewOpusWriter returns a new OpusFrameReceiver that writes opus frames to the given io.Writer.
+// NewOpusWriter returns a new [OpusWriter] ([OpusFrameReceiver]) that writes opus frames to the given [io.Writer], filtered by the given [UserFilterFunc].
 func NewOpusWriter(w io.Writer, userFilter UserFilterFunc) *OpusWriter {
 	return &OpusWriter{
 		w:          w,
@@ -49,14 +49,14 @@ func NewOpusWriter(w io.Writer, userFilter UserFilterFunc) *OpusWriter {
 	}
 }
 
-// OpusWriter is an OpusFrameReceiver that writes opus frames to the given io.Writer.
+// OpusWriter is an [OpusFrameReceiver] that writes opus frames to the given [io.Writer].
 // Each opus frame is prefixed with a 4 byte little endian uint32 that represents the length of the frame.
 type OpusWriter struct {
 	w          io.Writer
 	userFilter UserFilterFunc
 }
 
-// ReceiveOpusFrame writes the given opus frame to the underlying io.Writer.
+// ReceiveOpusFrame writes the given opus frame to the underlying [io.Writer].
 func (r *OpusWriter) ReceiveOpusFrame(userID snowflake.ID, packet *Packet) error {
 	if r.userFilter != nil && !r.userFilter(userID) {
 		return nil

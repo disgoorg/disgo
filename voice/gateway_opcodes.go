@@ -1,22 +1,38 @@
 package voice
 
+// Opcode is a voice gateway opcode, which denotes the payload type of a voice gateway message.
+//
+// See: https://discord.com/developers/docs/topics/opcodes-and-status-codes#voice-voice-opcodes
 type Opcode int
 
 const (
+	// OpcodeIdentify begins a voice websocket connection.
 	OpcodeIdentify Opcode = iota
+	// OpcodeSelectProtocol selects the voice protocol.
 	OpcodeSelectProtocol
+	// OpcodeReady completes the websocket handshake.
 	OpcodeReady
+	// OpcodeHeartbeat keeps the websocket connection alive.
 	OpcodeHeartbeat
+	// OpcodeSessionDescription describes the session.
 	OpcodeSessionDescription
+	// OpcodeSpeaking indicates which users are speaking.
 	OpcodeSpeaking
+	// OpcodeHeartbeatACK is sent to acknowledge a received client heartbeat.
 	OpcodeHeartbeatACK
+	// OpcodeResume resumes a connection.
 	OpcodeResume
+	// OpcodeHello contains the time to wait between sending heartbeats in milliseconds.
 	OpcodeHello
+	// OpcodeResumed acknowledges a successful session resume.
 	OpcodeResumed
 	_
+	// OpcodeClientsConnect is sent when one or more clients have connected to the voice channel.
 	OpcodeClientsConnect
 	_
+	// OpcodeClientDisconnect is sent when a client has disconnected from the voice channel.
 	OpcodeClientDisconnect
+	// OpcodeGuildSync is not documented by Discord.
 	OpcodeGuildSync
 	_
 	_
@@ -24,19 +40,33 @@ const (
 	_
 	_
 	_
+	// OpcodeDavePrepareTransition is sent when a downgrade from the DAVE protocol is upcoming.
 	OpcodeDavePrepareTransition
+	// OpcodeDaveExecuteTransition executes a previously announced protocol transition.
 	OpcodeDaveExecuteTransition
+	// OpcodeDaveTransitionReady acknowledges readiness for a previously announced transition.
 	OpcodeDaveTransitionReady
+	// OpcodeDavePrepareEpoch is sent when a DAVE protocol version or group change is upcoming.
 	OpcodeDavePrepareEpoch
+	// OpcodeDaveMLSExternalSenderPackage contains the credential and public key for the MLS external sender.
 	OpcodeDaveMLSExternalSenderPackage
+	// OpcodeDaveMLSKeyPackage contains the MLS Key Package for a pending group member.
 	OpcodeDaveMLSKeyPackage
+	// OpcodeDaveMLSProposals contains MLS Proposals to be appended or revoked.
 	OpcodeDaveMLSProposals
+	// OpcodeDaveMLSCommitWelcome contains an MLS Commit with optional MLS Welcome messages.
 	OpcodeDaveMLSCommitWelcome
+	// OpcodeDaveMLSPrepareCommitTransition (DAVE MLS Announce Commit Transition) contains an MLS Commit to be processed for an upcoming transition.
 	OpcodeDaveMLSPrepareCommitTransition
+	// OpcodeDaveMLSWelcome contains an MLS Welcome to the group for an upcoming transition.
 	OpcodeDaveMLSWelcome
+	// OpcodeDaveMLSInvalidCommitWelcome flags an invalid commit or welcome and requests a re-add.
 	OpcodeDaveMLSInvalidCommitWelcome
 )
 
+// IsBinary reports whether messages with this Opcode are sent as binary websocket messages instead of JSON text.
+//
+// See: https://discord.com/developers/docs/topics/voice-connections#binary-websocket-messages
 func (o Opcode) IsBinary() bool {
 	switch o {
 	case OpcodeDavePrepareTransition,
@@ -51,17 +81,24 @@ func (o Opcode) IsBinary() bool {
 	}
 }
 
+// GatewayCloseEventCode is a voice gateway close event code together with disgo's information on how to handle it.
+//
+// See: https://discord.com/developers/docs/topics/opcodes-and-status-codes#voice-voice-close-event-codes
 type GatewayCloseEventCode struct {
-	Code        int
+	// Code is the numeric close code.
+	Code int
+	// Description is Discord's short description of the close code.
 	Description string
+	// Explanation is Discord's explanation of the close code.
 	Explanation string
-	// Reconnect indicates whether we should reconnect to the voice gateway with the same session id, endpoint, token & channel id.
+	// Reconnect indicates whether we should reconnect to the voice [Gateway] with the same session id, endpoint, token & channel id.
 	Reconnect bool
 	// NewConnection indicates whether we should start a new connection when the error is received.
 	NewConnection bool
 }
 
 var (
+	// GatewayCloseEventCodeHeartbeatTimeout is sent when we did not heartbeat in time. This code is not documented by Discord.
 	GatewayCloseEventCodeHeartbeatTimeout = GatewayCloseEventCode{
 		Code:          1000,
 		Description:   "Heartbeat timeout",
@@ -70,6 +107,7 @@ var (
 		NewConnection: true,
 	}
 
+	// GatewayCloseEventCodeUnknownError is sent when something unknown went wrong.
 	GatewayCloseEventCodeUnknownError = GatewayCloseEventCode{
 		Code:          4000,
 		Description:   "Unknown error",
@@ -78,6 +116,7 @@ var (
 		NewConnection: true,
 	}
 
+	// GatewayCloseEventCodeUnknownOpcode is sent when you sent an invalid opcode.
 	GatewayCloseEventCodeUnknownOpcode = GatewayCloseEventCode{
 		Code:          4001,
 		Description:   "Unknown opcode",
@@ -86,6 +125,7 @@ var (
 		NewConnection: true,
 	}
 
+	// GatewayCloseEventCodeFailedDecode is sent when you sent an invalid payload in your identify to the [Gateway].
 	GatewayCloseEventCodeFailedDecode = GatewayCloseEventCode{
 		Code:          4002,
 		Description:   "Failed to decode payload",
@@ -94,6 +134,7 @@ var (
 		NewConnection: true,
 	}
 
+	// GatewayCloseEventCodeNotAuthenticated is sent when you sent a payload before identifying with the [Gateway].
 	GatewayCloseEventCodeNotAuthenticated = GatewayCloseEventCode{
 		Code:          4003,
 		Description:   "Not authenticated",
@@ -102,6 +143,7 @@ var (
 		NewConnection: true,
 	}
 
+	// GatewayCloseEventCodeAuthenticationFailed is sent when the token you sent in your identify payload is incorrect.
 	GatewayCloseEventCodeAuthenticationFailed = GatewayCloseEventCode{
 		Code:          4004,
 		Description:   "Authentication failed",
@@ -110,6 +152,7 @@ var (
 		NewConnection: false,
 	}
 
+	// GatewayCloseEventCodeAlreadyAuthenticated is sent when you sent more than one identify payload.
 	GatewayCloseEventCodeAlreadyAuthenticated = GatewayCloseEventCode{
 		Code:          4005,
 		Description:   "Already authenticated",
@@ -118,6 +161,7 @@ var (
 		NewConnection: true,
 	}
 
+	// GatewayCloseEventCodeSessionNoLongerValid is sent when your session is no longer valid.
 	GatewayCloseEventCodeSessionNoLongerValid = GatewayCloseEventCode{
 		Code:          4006,
 		Description:   "Session no longer valid",
@@ -126,6 +170,7 @@ var (
 		NewConnection: true,
 	}
 
+	// GatewayCloseEventCodeSessionTimeout is sent when your session has timed out.
 	GatewayCloseEventCodeSessionTimeout = GatewayCloseEventCode{
 		Code:          4009,
 		Description:   "Session timeout",
@@ -134,6 +179,7 @@ var (
 		NewConnection: true,
 	}
 
+	// GatewayCloseEventCodeServerNotFound is sent when Discord can't find the server you're trying to connect to.
 	GatewayCloseEventCodeServerNotFound = GatewayCloseEventCode{
 		Code:          4011,
 		Description:   "Server not found",
@@ -142,6 +188,7 @@ var (
 		NewConnection: true,
 	}
 
+	// GatewayCloseEventCodeUnknownProtocol is sent when Discord didn't recognize the protocol you sent.
 	GatewayCloseEventCodeUnknownProtocol = GatewayCloseEventCode{
 		Code:          4012,
 		Description:   "Unknown protocol",
@@ -150,6 +197,7 @@ var (
 		NewConnection: true,
 	}
 
+	// GatewayCloseEventCodeDisconnected is sent when an individual client was disconnected (you were kicked, the main gateway session was dropped, etc.). Should not reconnect.
 	GatewayCloseEventCodeDisconnected = GatewayCloseEventCode{
 		Code:          4014,
 		Description:   "Disconnected",
@@ -158,6 +206,7 @@ var (
 		NewConnection: false,
 	}
 
+	// GatewayCloseEventCodeVoiceServerCrash is sent when the voice server crashed. Try resuming.
 	GatewayCloseEventCodeVoiceServerCrash = GatewayCloseEventCode{
 		Code:          4015,
 		Description:   "Voice server crashed",
@@ -166,6 +215,7 @@ var (
 		NewConnection: true,
 	}
 
+	// GatewayCloseEventCodeUnknownEncryptionMode is sent when Discord didn't recognize your [EncryptionMode].
 	GatewayCloseEventCodeUnknownEncryptionMode = GatewayCloseEventCode{
 		Code:          4016,
 		Description:   "Unknown encryption mode",
@@ -174,6 +224,7 @@ var (
 		NewConnection: false,
 	}
 
+	// GatewayCloseEventCodeEndtoEndEncryptionDAVEProtocolRequired is sent when the channel requires a client supporting E2EE via the DAVE Protocol.
 	GatewayCloseEventCodeEndtoEndEncryptionDAVEProtocolRequired = GatewayCloseEventCode{
 		Code:          4017,
 		Description:   "E2EE/DAVE protocol required",
@@ -182,6 +233,7 @@ var (
 		NewConnection: false,
 	}
 
+	// GatewayCloseEventCodeBadRequest is sent when you sent a malformed request.
 	GatewayCloseEventCodeBadRequest = GatewayCloseEventCode{
 		Code:          4020,
 		Description:   "Bad request",
@@ -190,6 +242,7 @@ var (
 		NewConnection: true,
 	}
 
+	// GatewayCloseEventCodeRateLimited is sent when you were disconnected due to rate limit exceeded. Should not reconnect.
 	GatewayCloseEventCodeRateLimited = GatewayCloseEventCode{
 		Code:          4021,
 		Description:   "Disconnected: Rate Limited",
@@ -198,6 +251,7 @@ var (
 		NewConnection: false,
 	}
 
+	// GatewayCloseEventCodeCallTerminated is sent when all clients were disconnected due to the call being terminated (channel deleted, voice server changed, etc.). Should not reconnect.
 	GatewayCloseEventCodeCallTerminated = GatewayCloseEventCode{
 		Code:          4022,
 		Description:   "Disconnected: Call Terminated",
@@ -206,6 +260,7 @@ var (
 		NewConnection: false,
 	}
 
+	// GatewayCloseEventCodeUnknown is returned by [GatewayCloseEventCodeByCode] for close codes unknown to disgo.
 	GatewayCloseEventCodeUnknown = GatewayCloseEventCode{
 		Code:          0,
 		Description:   "Unknown",
@@ -214,6 +269,7 @@ var (
 		NewConnection: true,
 	}
 
+	// GatewayCloseEventCodes maps all known close codes to their [GatewayCloseEventCode].
 	GatewayCloseEventCodes = map[int]GatewayCloseEventCode{
 		GatewayCloseEventCodeHeartbeatTimeout.Code:                       GatewayCloseEventCodeHeartbeatTimeout,
 		GatewayCloseEventCodeUnknownError.Code:                           GatewayCloseEventCodeUnknownError,
@@ -236,6 +292,7 @@ var (
 	}
 )
 
+// GatewayCloseEventCodeByCode returns the [GatewayCloseEventCode] for the given close code or [GatewayCloseEventCodeUnknown] if it is not known.
 func GatewayCloseEventCodeByCode(code int) GatewayCloseEventCode {
 	closeCode, ok := GatewayCloseEventCodes[code]
 	if !ok {

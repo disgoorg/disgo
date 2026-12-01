@@ -6,7 +6,7 @@ import (
 
 var _ IdentifyRateLimiter = (*noopIdentifyRateLimiter)(nil)
 
-// NewNoopIdentifyRateLimiter creates a new noop RateLimiter.
+// NewNoopIdentifyRateLimiter creates a new [IdentifyRateLimiter] which does not limit identifies at all.
 func NewNoopIdentifyRateLimiter() IdentifyRateLimiter {
 	return &noopIdentifyRateLimiter{}
 }

@@ -9,18 +9,20 @@ import (
 	"net/http"
 )
 
-// Server is used for receiving Discord's interactions via Outgoing Webhooks
+// Server is used for receiving Discord interactions via an Interactions Endpoint URL.
+//
+// See: https://discord.com/developers/docs/interactions/overview#configuring-an-interactions-endpoint-url
 type Server interface {
-	// Start starts the Server
+	// Start registers the interaction handler and starts the HTTP server in a new goroutine.
 	Start()
 
-	// Close closes the Server
+	// Close gracefully shuts down the HTTP server.
 	Close(ctx context.Context)
 }
 
 var _ Server = (*serverImpl)(nil)
 
-// New creates a new Server with the given publicKey eventHandlerFunc and ConfigOpt(s)
+// New creates a new [Server] with the given hex encoded publicKey, [EventHandlerFunc] and [ConfigOpt] options.
 func New(publicKey string, eventHandlerFunc EventHandlerFunc, opts ...ConfigOpt) (Server, error) {
 	cfg := defaultConfig()
 	cfg.apply(opts)

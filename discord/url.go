@@ -8,10 +8,10 @@ import (
 	"github.com/disgoorg/snowflake/v2"
 )
 
-// QueryValues holds key value pairs of query values
+// QueryValues holds key value pairs of query values.
 type QueryValues map[string]any
 
-// Encode encodes the QueryValues into a string to append to the url
+// Encode encodes the QueryValues into a string to append to the url.
 func (q QueryValues) Encode() string {
 	values := url.Values{}
 	for k, v := range q {
@@ -32,17 +32,17 @@ func urlPrint(url string, params ...any) string {
 	return url
 }
 
-// InviteURL formats the invite code as an url
+// InviteURL formats the [Invite] code as an url.
 func InviteURL(code string) string {
 	return urlPrint("https://discord.gg/{code}", code)
 }
 
-// WebhookURL returns the url over which the webhook can be called
+// WebhookURL returns the url over which the [Webhook] can be called.
 func WebhookURL(webhookID snowflake.ID, webhookToken string) string {
 	return urlPrint("https://discord.com/api/webhooks/{webhook.id}/{webhook.token}", webhookID, webhookToken)
 }
 
-// AuthorizeURL returns the OAuth2 authorize url with the given query params
+// AuthorizeURL returns the OAuth2 authorize url with the given query params ([QueryValues]).
 func AuthorizeURL(values QueryValues) string {
 	query := values.Encode()
 	if query != "" {

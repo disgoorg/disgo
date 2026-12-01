@@ -21,7 +21,7 @@ type config struct {
 	StateControllerConfigOpts []StateControllerConfigOpt
 }
 
-// ConfigOpt can be used to supply optional parameters to New
+// ConfigOpt can be used to supply optional parameters to [New].
 type ConfigOpt func(config *config)
 
 func (c *config) apply(opts []ConfigOpt) {
@@ -40,42 +40,42 @@ func (c *config) apply(opts []ConfigOpt) {
 	}
 }
 
-// WithLogger applies a custom logger to the OAuth2 client
+// WithLogger applies a custom [slog.Logger] to the OAuth2 [Client].
 func WithLogger(logger *slog.Logger) ConfigOpt {
 	return func(config *config) {
 		config.Logger = logger
 	}
 }
 
-// WithRestClient applies a custom rest.Client to the OAuth2 client
+// WithRestClient applies a custom [rest.Client] to the OAuth2 [Client].
 func WithRestClient(restClient rest.Client) ConfigOpt {
 	return func(config *config) {
 		config.RestClient = restClient
 	}
 }
 
-// WithRestClientConfigOpts applies rest.ConfigOpt for the rest.Client to the OAuth2 client
+// WithRestClientConfigOpts applies [rest.ClientConfigOpt] options for the [rest.Client] to the OAuth2 [Client].
 func WithRestClientConfigOpts(opts ...rest.ClientConfigOpt) ConfigOpt {
 	return func(config *config) {
 		config.RestClientConfigOpts = append(config.RestClientConfigOpts, opts...)
 	}
 }
 
-// WithOAuth2 applies a custom rest.OAuth2 to the OAuth2 client
+// WithOAuth2 applies a custom [rest.OAuth2] to the OAuth2 [Client].
 func WithOAuth2(oauth2 rest.OAuth2) ConfigOpt {
 	return func(config *config) {
 		config.OAuth2 = oauth2
 	}
 }
 
-// WithStateController applies a custom StateController to the OAuth2 client
+// WithStateController applies a custom [StateController] to the OAuth2 [Client].
 func WithStateController(stateController StateController) ConfigOpt {
 	return func(config *config) {
 		config.StateController = stateController
 	}
 }
 
-// WithStateControllerOpts applies all StateControllerConfigOpt(s) to the StateController
+// WithStateControllerOpts applies all [StateControllerConfigOpt] options to the [StateController].
 func WithStateControllerOpts(opts ...StateControllerConfigOpt) ConfigOpt {
 	return func(config *config) {
 		config.StateControllerConfigOpts = append(config.StateControllerConfigOpts, opts...)
