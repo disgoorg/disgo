@@ -180,9 +180,7 @@ func (e *eventManagerImpl) RemoveEventListeners(listeners ...EventListener) {
 	for _, listener := range listeners {
 		for i, l := range e.eventListeners {
 			if l == listener {
-				copy(e.eventListeners[i:], e.eventListeners[i+1:])
-				e.eventListeners[len(e.eventListeners)-1] = nil
-				e.eventListeners = e.eventListeners[:len(e.eventListeners)-1]
+				e.eventListeners = slices.Delete(e.eventListeners, i, i+1)
 				break
 			}
 		}

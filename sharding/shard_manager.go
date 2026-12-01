@@ -233,8 +233,11 @@ func (m *shardManagerImpl) openShard(ctx context.Context, shardID int, shardCoun
 	m.shardsMu.Unlock()
 
 	if err := shard.Open(ctx); err != nil {
+		// remove the failed shard so it can be opened again, unless it has already been replaced
 		m.shardsMu.Lock()
-		delete(m.shards, shardID)
+		if m.shards[shardID] == shard {
+			delete(m.shards, shardID)
+		}
 		m.shardsMu.Unlock()
 		return err
 	}

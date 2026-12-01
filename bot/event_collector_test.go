@@ -1,7 +1,6 @@
 package bot
 
 import (
-	"context"
 	"testing"
 	"time"
 )
@@ -18,32 +17,72 @@ func (e *testEvent) SequenceNumber() int {
 	return 1
 }
 
-func TestWaitForEvent_ContextCancelNoDeadlock(t *testing.T) {
-	client := &Client{
-		EventManager: NewEventManager(nil),
-	}
+// Closing a collector while its handler is blocked sending an unread event must not deadlock.
+func TestEventCollector_CloseWhileHandlerBlocked(t *testing.T) {
+	client := &Client{EventManager: NewEventManager(nil)}
 
-	ctx, cancel := context.WithCancel(context.Background())
+	filtered := make(chan struct{})
+	_, closeCollector := NewEventCollector(client, func(e *testEvent) bool {
+		close(filtered)
+		return true
+	})
 
-	done := make(chan struct{})
+	dispatched := make(chan struct{})
 	go func() {
-		defer close(done)
-		WaitForEvent(client, ctx, func(e *testEvent) bool {
-			return true
-		}, func(e *testEvent) {}, nil)
+		defer close(dispatched)
+		client.EventManager.DispatchEvent(&testEvent{client: client})
 	}()
 
-	// Cancel context to trigger cleanup
-	cancel()
+	// The handler is now about to block sending to the collector channel, which nobody reads.
+	<-filtered
 
-	// Dispatch an event concurrently while cancellation is in-flight
-	client.EventManager.DispatchEvent(&testEvent{client: client})
+	closed := make(chan struct{})
+	go func() {
+		defer close(closed)
+		closeCollector()
+	}()
 
-	select {
-	case <-done:
-		// Success: no deadlock occurred
-	case <-time.After(2 * time.Second):
-		t.Fatal("WaitForEvent deadlocked on context cancellation")
+	for _, c := range []chan struct{}{closed, dispatched} {
+		select {
+		case <-c:
+		case <-time.After(2 * time.Second):
+			t.Fatal("closing the event collector deadlocked with a blocked handler")
+		}
+	}
+}
+
+// Closing a collector after DispatchEvent snapshotted the listeners but before the collector's handler ran
+// must not panic sending on the closed channel, which would skip the remaining listeners.
+func TestEventCollector_CloseDuringDispatch(t *testing.T) {
+	for range 50 {
+		client := &Client{EventManager: NewEventManager(nil)}
+
+		entered := make(chan struct{})
+		release := make(chan struct{})
+		client.EventManager.AddEventListeners(NewListenerFunc(func(e *testEvent) {
+			close(entered)
+			<-release
+		}))
+		_, closeCollector := NewEventCollector(client, func(e *testEvent) bool { return true })
+		ran := false
+		client.EventManager.AddEventListeners(NewListenerFunc(func(e *testEvent) {
+			ran = true
+		}))
+
+		dispatched := make(chan struct{})
+		go func() {
+			defer close(dispatched)
+			client.EventManager.DispatchEvent(&testEvent{client: client})
+		}()
+
+		<-entered
+		closeCollector()
+		close(release)
+		<-dispatched
+
+		if !ran {
+			t.Fatal("listener after the collector did not run, the collector handler panicked")
+		}
 	}
 }
 
@@ -74,5 +113,22 @@ func TestEventManager_ReentrantListenerMutationNoDeadlock(t *testing.T) {
 		}
 	case <-time.After(2 * time.Second):
 		t.Fatal("DispatchEvent deadlocked on re-entrant listener mutation")
+	}
+}
+
+// Closing the collector must close the channel, so ranging over it ends.
+func TestEventCollector_CloseClosesChannel(t *testing.T) {
+	client := &Client{EventManager: NewEventManager(nil)}
+
+	ch, closeCollector := NewEventCollector(client, func(e *testEvent) bool { return true })
+	closeCollector()
+
+	select {
+	case _, ok := <-ch:
+		if ok {
+			t.Fatal("expected channel to be closed, received an event")
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("expected channel to be closed after closing the collector")
 	}
 }
