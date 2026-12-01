@@ -75,9 +75,6 @@ func VerifyRequest(verifier Verifier, r *http.Request, key PublicKey) bool {
 
 	msg.WriteString(timestamp)
 
-	defer func() {
-		_ = r.Body.Close()
-	}()
 	var body bytes.Buffer
 
 	defer func() {
