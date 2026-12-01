@@ -28,20 +28,42 @@ func WaitForEvent[E Event](client *Client, ctx context.Context, filterFunc func(
 // The close function needs to be called to stop the event collector.
 func NewEventCollector[E Event](client *Client, filterFunc func(e E) bool) (<-chan E, func()) {
 	ch := make(chan E)
+	in := make(chan E)
+	done := make(chan struct{})
 	var once sync.Once
+
+	// The forwarder is the only sender on ch, so it can safely close it.
+	go func() {
+		defer close(ch)
+		for {
+			select {
+			case <-done:
+				return
+			case e := <-in:
+				select {
+				case ch <- e:
+				case <-done:
+					return
+				}
+			}
+		}
+	}()
 
 	handler := NewListenerFunc(func(e E) {
 		if !filterFunc(e) {
 			return
 		}
-		ch <- e
+		select {
+		case in <- e:
+		case <-done:
+		}
 	})
 	client.EventManager.AddEventListeners(handler)
 
 	return ch, func() {
 		once.Do(func() {
+			close(done)
 			client.EventManager.RemoveEventListeners(handler)
-			close(ch)
 		})
 	}
 }
