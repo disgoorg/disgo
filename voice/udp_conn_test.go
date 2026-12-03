@@ -3,6 +3,7 @@ package voice
 import (
 	"bytes"
 	"encoding/binary"
+	"errors"
 	"io"
 	"log/slog"
 	"net"
@@ -23,7 +24,10 @@ func (passthroughEncrypter) Decrypt(rtpHeaderSize int, packet []byte) ([]byte, e
 }
 
 // scriptedConn yields a fixed set of datagrams and then reports EOF.
-type scriptedConn struct{ packets [][]byte }
+type scriptedConn struct {
+	packets [][]byte
+	written [][]byte
+}
 
 func (c *scriptedConn) Read(b []byte) (int, error) {
 	if len(c.packets) == 0 {
@@ -33,7 +37,11 @@ func (c *scriptedConn) Read(b []byte) (int, error) {
 	c.packets = c.packets[1:]
 	return copy(b, p), nil
 }
-func (c *scriptedConn) Write(b []byte) (int, error)      { return len(b), nil }
+
+func (c *scriptedConn) Write(b []byte) (int, error) {
+	c.written = append(c.written, append([]byte(nil), b...))
+	return len(b), nil
+}
 func (c *scriptedConn) Close() error                     { return nil }
 func (c *scriptedConn) LocalAddr() net.Addr              { return nil }
 func (c *scriptedConn) RemoteAddr() net.Addr             { return nil }
@@ -152,6 +160,92 @@ func TestStripRTPPadding(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			if got := stripRTPPadding(tt.in); !bytes.Equal(got, tt.want) {
 				t.Errorf("stripRTPPadding(%v) = %v, want %v", tt.in, got, tt.want)
+			}
+		})
+	}
+}
+
+// strictLenDaveSession checks len(dst) against MaxEncryptedFrameSize /
+// MaxDecryptedFrameSize, as pure-Go godave.Session implementations (such as
+// dave-go) do.
+type strictLenDaveSession struct {
+	godave.Session
+	overhead int
+}
+
+func (s *strictLenDaveSession) MaxEncryptedFrameSize(frameSize int) int {
+	return frameSize + s.overhead
+}
+
+func (s *strictLenDaveSession) Encrypt(_ uint32, frame []byte, encryptedFrame []byte) (int, error) {
+	if len(encryptedFrame) < s.MaxEncryptedFrameSize(len(frame)) {
+		return 0, errors.New("encrypt buffer too small")
+	}
+	return copy(encryptedFrame, frame), nil
+}
+
+func (s *strictLenDaveSession) Decrypt(userID godave.UserID, frame []byte, decryptedFrame []byte) (int, error) {
+	if len(decryptedFrame) < s.MaxDecryptedFrameSize(userID, len(frame)) {
+		return 0, errors.New("decrypt buffer too small")
+	}
+	return copy(decryptedFrame, frame), nil
+}
+
+func TestWriteGrowsEncryptBufferLength(t *testing.T) {
+	logger := slog.New(slog.DiscardHandler)
+	noop := godave.NewNoopSession(logger, "1", nil)
+
+	for _, tt := range []struct {
+		name    string
+		session godave.Session
+		frame   []byte
+	}{
+		{"noop session over 512 bytes", noop, bytes.Repeat([]byte{0xfc}, 650)},
+		{"strict len session with DAVE overhead", &strictLenDaveSession{Session: noop, overhead: 64}, bytes.Repeat([]byte{0xfc}, 500)},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			raw := &scriptedConn{}
+			u := NewUDPConn(tt.session, func(uint32) snowflake.ID { return snowflake.ID(1) }, WithUDPConnLogger(logger)).(*udpConnImpl)
+			u.conn = raw
+			u.encrypter = passthroughEncrypter{}
+
+			if _, err := u.Write(tt.frame); err != nil {
+				t.Fatalf("Write(%d bytes): %v", len(tt.frame), err)
+			}
+			if len(raw.written) != 1 || !bytes.Equal(raw.written[0], tt.frame) {
+				var gotLen int
+				if len(raw.written) == 1 {
+					gotLen = len(raw.written[0])
+				}
+				t.Errorf("written %d bytes, want %d bytes", gotLen, len(tt.frame))
+			}
+		})
+	}
+}
+
+func TestReadPacketGrowsDecryptBufferLength(t *testing.T) {
+	logger := slog.New(slog.DiscardHandler)
+	noop := godave.NewNoopSession(logger, "1", nil)
+	frame := bytes.Repeat([]byte{0xab}, 650)
+
+	for _, tt := range []struct {
+		name    string
+		session godave.Session
+	}{
+		{"noop session over 512 bytes", noop},
+		{"strict len session over 512 bytes", &strictLenDaveSession{Session: noop}},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			u := NewUDPConn(tt.session, func(uint32) snowflake.ID { return snowflake.ID(1) }, WithUDPConnLogger(logger)).(*udpConnImpl)
+			u.conn = &scriptedConn{packets: [][]byte{rtpPacket(frame, 0)}}
+			u.encrypter = passthroughEncrypter{}
+
+			p, err := u.ReadPacket()
+			if err != nil {
+				t.Fatalf("ReadPacket(%d bytes): %v", len(frame), err)
+			}
+			if !bytes.Equal(p.Opus, frame) {
+				t.Errorf("decrypted %d bytes, want %d bytes", len(p.Opus), len(frame))
 			}
 		})
 	}

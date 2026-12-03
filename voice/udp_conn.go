@@ -293,10 +293,10 @@ func (u *udpConnImpl) Write(p []byte) (int, error) {
 
 	bufferCap := u.daveSession.MaxEncryptedFrameSize(len(p))
 	if cap(u.encryptBuffer) < bufferCap {
-		u.encryptBuffer = slices.Grow(u.encryptBuffer, bufferCap)
+		u.encryptBuffer = slices.Grow(u.encryptBuffer[:0], bufferCap)
 	}
 
-	n, err := u.daveSession.Encrypt(u.ssrc, p, u.encryptBuffer)
+	n, err := u.daveSession.Encrypt(u.ssrc, p, u.encryptBuffer[:bufferCap])
 	if err != nil {
 		return 0, fmt.Errorf("failed to encrypt packet: %w", err)
 	}
@@ -410,10 +410,10 @@ func (u *udpConnImpl) ReadPacket() (*Packet, error) {
 		userID := godave.UserID(u.ssrcLookup(p.SSRC).String())
 		bufferCap := u.daveSession.MaxDecryptedFrameSize(userID, len(decrypted))
 		if cap(u.decryptBuffer) < bufferCap {
-			u.decryptBuffer = slices.Grow(u.decryptBuffer, bufferCap)
+			u.decryptBuffer = slices.Grow(u.decryptBuffer[:0], bufferCap)
 		}
 
-		n, err = u.daveSession.Decrypt(userID, decrypted, u.decryptBuffer)
+		n, err = u.daveSession.Decrypt(userID, decrypted, u.decryptBuffer[:bufferCap])
 		if err != nil {
 			return nil, fmt.Errorf("failed to DAVE decrypt packet: %w", err)
 		}
