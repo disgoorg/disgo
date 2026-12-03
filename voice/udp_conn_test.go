@@ -37,6 +37,7 @@ func (c *scriptedConn) Read(b []byte) (int, error) {
 	c.packets = c.packets[1:]
 	return copy(b, p), nil
 }
+
 func (c *scriptedConn) Write(b []byte) (int, error) {
 	c.written = append(c.written, append([]byte(nil), b...))
 	return len(b), nil
