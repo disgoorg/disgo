@@ -17,6 +17,7 @@ import (
 	"github.com/gorilla/websocket"
 
 	"github.com/disgoorg/disgo/discord"
+	"github.com/disgoorg/disgo/internal/ctxhelper"
 )
 
 // Version defines which Discord API version disgo should use to connect to the gateway.
@@ -132,14 +133,17 @@ type Gateway interface {
 	Intents() Intents
 
 	// Open connects this Gateway to the Discord API.
+	// It retries with backoff until it succeeds, ctx is done or the Gateway is closed.
 	Open(ctx context.Context) error
 
 	// Close gracefully closes the Gateway with the [websocket.CloseNormalClosure] code.
 	// If the context is done, the Gateway connection will be killed.
+	// It also stops a running reconnect.
 	Close(ctx context.Context)
 
 	// CloseWithCode closes the Gateway with the given code & message.
 	// If the context is done, the Gateway connection will be killed.
+	// It also stops a running reconnect.
 	CloseWithCode(ctx context.Context, code int, message string)
 
 	// Status returns the [Status] of the Gateway.
@@ -164,7 +168,7 @@ func New(token string, eventHandlerFunc EventHandlerFunc, opts ...ConfigOpt) Gat
 	cfg := defaultConfig()
 	cfg.apply(opts)
 
-	return &gatewayImpl{
+	g := &gatewayImpl{
 		config:           cfg,
 		eventHandlerFunc: eventHandlerFunc,
 		token:            token,
@@ -175,6 +179,10 @@ func New(token string, eventHandlerFunc EventHandlerFunc, opts ...ConfigOpt) Gat
 			resumeURL: cfg.ResumeURL,
 		},
 	}
+	// the Gateway isn't open yet, so its lifetime starts out done
+	g.lifetimeCtx, g.lifetimeCancel = context.WithCancel(context.Background())
+	g.lifetimeCancel()
+	return g
 }
 
 // session holds the state required to resume a gateway session. Empty values mean there is nothing to resume.
@@ -205,6 +213,11 @@ type gatewayImpl struct {
 	heartbeatInterval     time.Duration
 	lastHeartbeatSent     time.Time
 	lastHeartbeatReceived time.Time
+
+	// lifetimeCtx lives from Open until Close. Connecting and reconnecting stop when it's done.
+	lifetimeMu     sync.Mutex
+	lifetimeCtx    context.Context
+	lifetimeCancel context.CancelFunc
 }
 
 // startHeartbeat creates the heartbeat context before spawning the goroutine,
@@ -299,7 +312,26 @@ func (g *gatewayImpl) Intents() Intents {
 }
 
 func (g *gatewayImpl) Open(ctx context.Context) error {
+	g.lifetimeMu.Lock()
+	if g.lifetimeCtx.Err() != nil {
+		g.lifetimeCtx, g.lifetimeCancel = context.WithCancel(context.Background())
+	}
+	lifetimeCtx := g.lifetimeCtx
+	g.lifetimeMu.Unlock()
+
+	// stop opening when the Gateway is closed meanwhile
+	ctx, cancel := ctxhelper.Merge(ctx, lifetimeCtx)
+	defer cancel()
+
 	return g.doReconnect(ctx)
+}
+
+// lifetime returns the context that lives from Open until Close. It's done while the Gateway isn't open.
+func (g *gatewayImpl) lifetime() context.Context {
+	g.lifetimeMu.Lock()
+	defer g.lifetimeMu.Unlock()
+
+	return g.lifetimeCtx
 }
 
 func (g *gatewayImpl) open(ctx context.Context) error {
@@ -344,6 +376,7 @@ func (g *gatewayImpl) open(ctx context.Context) error {
 	if err != nil {
 		var body []byte
 		if rs != nil {
+			defer func() { _ = rs.Body.Close() }()
 			data, readErr := io.ReadAll(rs.Body)
 			if readErr != nil {
 				g.config.Logger.ErrorContext(ctx, "error while reading response body", slog.Any("err", readErr))
@@ -388,13 +421,13 @@ func (g *gatewayImpl) open(ctx context.Context) error {
 	case <-ctx.Done():
 		closeCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 		defer cancel()
-		g.Close(closeCtx)
+		g.closeWithCode(closeCtx, websocket.CloseNormalClosure, "Shutting down")
 		return ctx.Err()
 	case err = <-readyChan:
 		if err != nil {
 			closeCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 			defer cancel()
-			g.Close(closeCtx)
+			g.closeWithCode(closeCtx, websocket.CloseNormalClosure, "Shutting down")
 			return fmt.Errorf("failed to open gateway connection: %w", err)
 		}
 	}
@@ -407,6 +440,15 @@ func (g *gatewayImpl) Close(ctx context.Context) {
 }
 
 func (g *gatewayImpl) CloseWithCode(ctx context.Context, code int, message string) {
+	g.lifetimeMu.Lock()
+	g.lifetimeCancel()
+	g.lifetimeMu.Unlock()
+
+	g.closeWithCode(ctx, code, message)
+}
+
+// closeWithCode closes the connection without stopping a reconnect, for closing the connection before reconnecting.
+func (g *gatewayImpl) closeWithCode(ctx context.Context, code int, message string) {
 	g.config.Logger.DebugContext(ctx, "closing heartbeat goroutine")
 	g.cancelHeartbeat()
 
@@ -478,24 +520,13 @@ func (g *gatewayImpl) Presence() *MessageDataPresenceUpdate {
 
 func (g *gatewayImpl) doReconnect(ctx context.Context) error {
 	var (
-		try              int
-		backoffIncrement int
+		try   int
+		delay = time.Second
 	)
 
 	for {
-		// Exponentially backoff up to a limit of 10s
-		delay := time.Duration(1<<backoffIncrement) * time.Second
-		if delay > maximumConnectDelay {
-			delay = maximumConnectDelay
-		} else {
-			backoffIncrement++
-		}
-
-		timer := time.NewTimer(delay)
-		select {
-		case <-ctx.Done():
-			return ctx.Err()
-		case <-timer.C:
+		if err := ctx.Err(); err != nil {
+			return err
 		}
 
 		err := g.open(ctx)
@@ -515,17 +546,34 @@ func (g *gatewayImpl) doReconnect(ctx context.Context) error {
 			return err
 		}
 
-		g.config.Logger.ErrorContext(ctx, "failed to reconnect gateway", slog.Any("err", err), slog.Int("try", try), slog.Duration("delay", delay))
 		g.statusMu.Lock()
 		g.status = StatusDisconnected
 		g.statusMu.Unlock()
 
+		if ctx.Err() != nil {
+			return ctx.Err()
+		}
+		g.config.Logger.ErrorContext(ctx, "failed to reconnect gateway", slog.Any("err", err), slog.Int("try", try), slog.Duration("delay", delay))
+
+		timer := time.NewTimer(delay)
+		select {
+		case <-ctx.Done():
+			timer.Stop()
+			return ctx.Err()
+		case <-timer.C:
+		}
 		try++
+		// Exponentially backoff up to a limit of maximumConnectDelay
+		delay = min(delay*2, maximumConnectDelay)
 	}
 }
 
 func (g *gatewayImpl) reconnect() {
-	if err := g.doReconnect(context.Background()); err != nil {
+	if err := g.doReconnect(g.lifetime()); err != nil {
+		// the Gateway was closed meanwhile, nothing to report
+		if errors.Is(err, context.Canceled) {
+			return
+		}
 		g.config.Logger.Error("failed to reopen gateway", slog.Any("err", err))
 
 		if g.config.CloseHandler != nil {
@@ -561,7 +609,7 @@ func (g *gatewayImpl) heartbeat(ctx context.Context, interval time.Duration) {
 func (g *gatewayImpl) closeAndReconnect(reason string) {
 	closeCtx, closeCancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer closeCancel()
-	g.CloseWithCode(closeCtx, websocket.CloseServiceRestart, reason)
+	g.closeWithCode(closeCtx, websocket.CloseServiceRestart, reason)
 	go g.reconnect()
 }
 
@@ -693,7 +741,7 @@ func (g *gatewayImpl) listen(conn transport, ready func(error)) {
 
 			// make sure the connection is properly closed
 			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-			g.CloseWithCode(ctx, websocket.CloseServiceRestart, "reconnecting")
+			g.closeWithCode(ctx, websocket.CloseServiceRestart, "reconnecting")
 			cancel()
 			if g.config.AutoReconnect && reconnect {
 				go g.reconnect()
@@ -794,7 +842,7 @@ func (g *gatewayImpl) listen(conn transport, ready func(error)) {
 			g.statusMu.Unlock()
 
 			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-			g.CloseWithCode(ctx, websocket.CloseServiceRestart, "received reconnect")
+			g.closeWithCode(ctx, websocket.CloseServiceRestart, "received reconnect")
 			cancel()
 			go g.reconnect()
 			return
@@ -820,7 +868,7 @@ func (g *gatewayImpl) listen(conn transport, ready func(error)) {
 			g.statusMu.Unlock()
 
 			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-			g.CloseWithCode(ctx, code, "invalid session")
+			g.closeWithCode(ctx, code, "invalid session")
 			cancel()
 			go g.reconnect()
 			return
