@@ -201,8 +201,8 @@ func (m MessageCreate) RemoveComponent(id int) MessageCreate {
 	return m
 }
 
-// AddActionRow returns a new MessageCreate with a new [ActionRowComponent] containing the provided [InteractiveComponent] values added.
-func (m MessageCreate) AddActionRow(components ...InteractiveComponent) MessageCreate {
+// AddActionRow returns a new MessageCreate with a new [ActionRowComponent] containing the provided [ActionRowSubComponent] values added.
+func (m MessageCreate) AddActionRow(components ...ActionRowSubComponent) MessageCreate {
 	m.Components = append(m.Components, NewActionRow(components...))
 	return m
 }
