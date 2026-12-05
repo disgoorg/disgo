@@ -8,10 +8,7 @@ import (
 
 func defaultStateControllerConfig() stateControllerConfig {
 	return stateControllerConfig{
-		Logger:       slog.Default(),
-		States:       map[string]string{},
-		NewStateFunc: rand.Text,
-		MaxTTL:       time.Hour,
+		MaxTTL: time.Hour,
 	}
 }
 
@@ -29,7 +26,16 @@ func (c *stateControllerConfig) apply(opts []StateControllerConfigOpt) {
 	for _, opt := range opts {
 		opt(c)
 	}
+	if c.Logger == nil {
+		c.Logger = slog.Default()
+	}
 	c.Logger = c.Logger.With(slog.String("name", "oauth2_state_controller"))
+	if c.States == nil {
+		c.States = map[string]string{}
+	}
+	if c.NewStateFunc == nil {
+		c.NewStateFunc = rand.Text
+	}
 }
 
 // WithStateControllerLogger sets the [slog.Logger] for the [StateController].

@@ -7,9 +7,7 @@ import (
 )
 
 func defaultEventManagerConfig() eventManagerConfig {
-	return eventManagerConfig{
-		Logger: slog.Default(),
-	}
+	return eventManagerConfig{}
 }
 
 type eventManagerConfig struct {
@@ -27,6 +25,9 @@ type EventManagerConfigOpt func(config *eventManagerConfig)
 func (c *eventManagerConfig) apply(opts []EventManagerConfigOpt) {
 	for _, opt := range opts {
 		opt(c)
+	}
+	if c.Logger == nil {
+		c.Logger = slog.Default()
 	}
 	c.Logger = c.Logger.With(slog.String("name", "bot_event_manager"))
 }
@@ -73,5 +74,17 @@ func WithGatewayHandlers(handlers map[gateway.EventType]GatewayEventHandler) Eve
 func WithHTTPServerHandler(handler HTTPServerEventHandler) EventManagerConfigOpt {
 	return func(config *eventManagerConfig) {
 		config.HTTPServerHandler = handler
+	}
+}
+
+// withDefaultHandlers sets the given handlers on the eventManagerConfig where none are set.
+func withDefaultHandlers(gatewayHandlers map[gateway.EventType]GatewayEventHandler, httpHandler HTTPServerEventHandler) EventManagerConfigOpt {
+	return func(config *eventManagerConfig) {
+		if config.GatewayHandlers == nil {
+			config.GatewayHandlers = gatewayHandlers
+		}
+		if config.HTTPServerHandler == nil {
+			config.HTTPServerHandler = httpHandler
+		}
 	}
 }

@@ -7,7 +7,6 @@ import (
 
 func defaultIdentifyRateLimiterConfig() identifyRateLimiterConfig {
 	return identifyRateLimiterConfig{
-		Logger:         slog.Default(),
 		MaxConcurrency: DefaultMaxConcurrency,
 		Wait:           5 * time.Second,
 	}
@@ -25,6 +24,9 @@ type IdentifyRateLimiterConfigOpt func(config *identifyRateLimiterConfig)
 func (c *identifyRateLimiterConfig) apply(opts []IdentifyRateLimiterConfigOpt) {
 	for _, opt := range opts {
 		opt(c)
+	}
+	if c.Logger == nil {
+		c.Logger = slog.Default()
 	}
 	c.Logger = c.Logger.With(slog.String("name", "sharding_rate_limiter"))
 }

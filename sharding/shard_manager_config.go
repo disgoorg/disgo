@@ -8,9 +8,7 @@ import (
 
 func defaultConfig() config {
 	return config{
-		Logger:            slog.Default(),
-		GatewayCreateFunc: gateway.New,
-		ShardSplitCount:   DefaultShardSplitCount,
+		ShardSplitCount: DefaultShardSplitCount,
 	}
 }
 
@@ -55,7 +53,13 @@ func (c *config) apply(opts []ConfigOpt) {
 	for _, opt := range opts {
 		opt(c)
 	}
+	if c.Logger == nil {
+		c.Logger = slog.Default()
+	}
 	c.Logger = c.Logger.With(slog.String("name", "sharding"))
+	if c.GatewayCreateFunc == nil {
+		c.GatewayCreateFunc = gateway.New
+	}
 	if c.IdentifyRateLimiter == nil {
 		c.IdentifyRateLimiter = gateway.NewIdentifyRateLimiter(c.IdentifyRateLimiterConfigOpts...)
 	}

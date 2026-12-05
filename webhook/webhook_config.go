@@ -11,7 +11,6 @@ import (
 
 func defaultConfig() config {
 	return config{
-		Logger: slog.Default(),
 		DefaultAllowedMentions: discord.AllowedMentions{
 			Parse:       []discord.AllowedMentionType{discord.AllowedMentionTypeUsers, discord.AllowedMentionTypeRoles, discord.AllowedMentionTypeEveryone},
 			Roles:       []snowflake.ID{},
@@ -35,6 +34,9 @@ type ConfigOpt func(config *config)
 func (c *config) apply(opts []ConfigOpt) {
 	for _, opt := range opts {
 		opt(c)
+	}
+	if c.Logger == nil {
+		c.Logger = slog.Default()
 	}
 	c.Logger = c.Logger.With(slog.String("name", "webhook"))
 	if c.RestClient == nil {

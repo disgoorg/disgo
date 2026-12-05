@@ -8,11 +8,7 @@ import (
 )
 
 func defaultClientConfig() clientConfig {
-	return clientConfig{
-		Logger:     slog.Default(),
-		HTTPClient: &http.Client{Timeout: 20 * time.Second},
-		URL:        fmt.Sprintf("%sv%d", API, Version),
-	}
+	return clientConfig{}
 }
 
 type clientConfig struct {
@@ -31,9 +27,18 @@ func (c *clientConfig) apply(opts []ClientConfigOpt) {
 	for _, opt := range opts {
 		opt(c)
 	}
+	if c.Logger == nil {
+		c.Logger = slog.Default()
+	}
 	c.Logger = c.Logger.With(slog.String("name", "rest_client"))
+	if c.HTTPClient == nil {
+		c.HTTPClient = &http.Client{Timeout: 20 * time.Second}
+	}
 	if c.RateLimiter == nil {
 		c.RateLimiter = NewRateLimiter(c.RateLimiterConfigOpts...)
+	}
+	if c.URL == "" {
+		c.URL = fmt.Sprintf("%sv%d", API, Version)
 	}
 }
 

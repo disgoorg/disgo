@@ -7,16 +7,7 @@ import (
 )
 
 func defaultConfig() config {
-	return config{
-		Logger: slog.Default(),
-		HTTPServer: &http.Server{
-			ReadHeaderTimeout: 5 * time.Second,
-		},
-		ServeMux: http.NewServeMux(),
-		URL:      "/interactions/callback",
-		Address:  ":80",
-		Verifier: DefaultVerifier{},
-	}
+	return config{}
 }
 
 type config struct {
@@ -37,7 +28,27 @@ func (c *config) apply(opts []ConfigOpt) {
 	for _, opt := range opts {
 		opt(c)
 	}
+	if c.Logger == nil {
+		c.Logger = slog.Default()
+	}
 	c.Logger = c.Logger.With(slog.String("name", "httpserver"))
+	if c.HTTPServer == nil {
+		c.HTTPServer = &http.Server{
+			ReadHeaderTimeout: 5 * time.Second,
+		}
+	}
+	if c.ServeMux == nil {
+		c.ServeMux = http.NewServeMux()
+	}
+	if c.Verifier == nil {
+		c.Verifier = DefaultVerifier{}
+	}
+	if c.URL == "" {
+		c.URL = "/interactions/callback"
+	}
+	if c.Address == "" {
+		c.Address = ":80"
+	}
 }
 
 // WithLogger sets the [slog.Logger] of the config.

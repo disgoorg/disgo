@@ -2,23 +2,22 @@ package gateway
 
 import (
 	"log/slog"
+	"runtime"
 
 	"github.com/gorilla/websocket"
+
+	"github.com/disgoorg/disgo/internal/libinfo"
 )
 
 func defaultConfig() config {
 	return config{
-		Logger:              slog.Default(),
-		Dialer:              websocket.DefaultDialer,
-		LargeThreshold:      50,
-		Intents:             IntentsDefault,
-		Compression:         CompressionZstdStream,
-		URL:                 URL,
-		ShardID:             0,
-		ShardCount:          1,
-		AutoReconnect:       true,
-		EnableResumeURL:     true,
-		IdentifyRateLimiter: NewNoopIdentifyRateLimiter(),
+		LargeThreshold:  50,
+		Intents:         IntentsDefault,
+		Compression:     CompressionZstdStream,
+		ShardID:         0,
+		ShardCount:      1,
+		AutoReconnect:   true,
+		EnableResumeURL: true,
 	}
 }
 
@@ -35,7 +34,7 @@ type config struct {
 	Intents Intents
 	// Compression is the compression type to use for the gateway. Defaults to [CompressionZstdStream].
 	Compression CompressionType
-	// URL is the URL of the [Gateway]. Defaults to fetch from Discord.
+	// URL is the URL of the [Gateway]. Defaults to [URL].
 	URL string
 	// ShardID is the shardID of the [Gateway]. Defaults to 0.
 	ShardID int
@@ -81,12 +80,33 @@ func (c *config) apply(opts []ConfigOpt) {
 	for _, opt := range opts {
 		opt(c)
 	}
+	if c.Logger == nil {
+		c.Logger = slog.Default()
+	}
 	c.Logger = c.Logger.With(slog.String("name", "gateway"), slog.Int("shard_id", c.ShardID), slog.Int("shard_count", c.ShardCount))
+	if c.URL == "" {
+		c.URL = URL
+	}
+	if c.OS == "" {
+		c.OS = runtime.GOOS
+	}
+	if c.Browser == "" {
+		c.Browser = libinfo.Name
+	}
+	if c.Device == "" {
+		c.Device = libinfo.Name
+	}
+	if c.Dialer == nil {
+		c.Dialer = websocket.DefaultDialer
+	}
 	if c.RateLimiterFunc == nil {
 		rateLimiterOpts := c.RateLimiterConfigOpts
 		c.RateLimiterFunc = func() RateLimiter {
 			return NewRateLimiter(rateLimiterOpts...)
 		}
+	}
+	if c.IdentifyRateLimiter == nil {
+		c.IdentifyRateLimiter = NewNoopIdentifyRateLimiter()
 	}
 }
 

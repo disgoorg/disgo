@@ -7,7 +7,6 @@ import (
 
 func defaultRateLimiterConfig() rateLimiterConfig {
 	return rateLimiterConfig{
-		Logger:          slog.Default(),
 		MaxRetries:      MaxRetries,
 		CleanupInterval: CleanupInterval,
 	}
@@ -25,6 +24,9 @@ type RateLimiterConfigOpt func(config *rateLimiterConfig)
 func (c *rateLimiterConfig) apply(opts []RateLimiterConfigOpt) {
 	for _, opt := range opts {
 		opt(c)
+	}
+	if c.Logger == nil {
+		c.Logger = slog.Default()
 	}
 	c.Logger = c.Logger.With(slog.String("name", "rest_rate_limiter"))
 }

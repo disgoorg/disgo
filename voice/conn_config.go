@@ -7,15 +7,7 @@ import (
 )
 
 func defaultConnConfig() connConfig {
-	return connConfig{
-		Logger:                  slog.Default(),
-		GatewayCreateFunc:       NewGateway,
-		UDPConnCreateFunc:       NewUDPConn,
-		DaveSessionCreate:       godave.NewNoopSession,
-		DaveSessionLogger:       slog.Default(),
-		AudioSenderCreateFunc:   NewAudioSender,
-		AudioReceiverCreateFunc: NewAudioReceiver,
-	}
+	return connConfig{}
 }
 
 type connConfig struct {
@@ -43,7 +35,28 @@ func (c *connConfig) apply(opts []ConnConfigOpt) {
 	for _, opt := range opts {
 		opt(c)
 	}
+	if c.Logger == nil {
+		c.Logger = slog.Default()
+	}
 	c.Logger = c.Logger.With(slog.String("name", "voice_conn"))
+	if c.GatewayCreateFunc == nil {
+		c.GatewayCreateFunc = NewGateway
+	}
+	if c.UDPConnCreateFunc == nil {
+		c.UDPConnCreateFunc = NewUDPConn
+	}
+	if c.DaveSessionCreate == nil {
+		c.DaveSessionCreate = godave.NewNoopSession
+	}
+	if c.DaveSessionLogger == nil {
+		c.DaveSessionLogger = slog.Default()
+	}
+	if c.AudioSenderCreateFunc == nil {
+		c.AudioSenderCreateFunc = NewAudioSender
+	}
+	if c.AudioReceiverCreateFunc == nil {
+		c.AudioReceiverCreateFunc = NewAudioReceiver
+	}
 }
 
 // WithConnLogger sets the [slog.Logger] used by the [Conn].

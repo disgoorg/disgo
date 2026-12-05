@@ -14,6 +14,12 @@ import (
 	botgateway "github.com/disgoorg/disgo/gateway"
 )
 
+func testConnConfig() connConfig {
+	cfg := defaultConnConfig()
+	cfg.apply(nil)
+	return cfg
+}
+
 func TestHandleGatewayCloseStartsFreshConnection(t *testing.T) {
 	tests := []struct {
 		name string
@@ -39,7 +45,7 @@ func TestHandleGatewayCloseStartsFreshConnection(t *testing.T) {
 			var conn *connImpl
 
 			conn = &connImpl{
-				config: defaultConnConfig(),
+				config: testConnConfig(),
 				state: State{
 					GuildID:   1,
 					UserID:    2,
@@ -87,7 +93,7 @@ func TestHandleGatewayCloseStartsFreshConnection(t *testing.T) {
 func TestVoiceGatewayWaitsForFreshStateAndServerUpdates(t *testing.T) {
 	opened := make(chan State, 1)
 	conn := &connImpl{
-		config: defaultConnConfig(),
+		config: testConnConfig(),
 		state: State{
 			GuildID:   1,
 			UserID:    2,
