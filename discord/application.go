@@ -14,6 +14,21 @@ import (
 	"github.com/disgoorg/disgo/internal/flags"
 )
 
+// ApplicationEventWebhookStatus is the status indicating whether event webhooks are enabled or disabled for an [Application].
+//
+// See: https://discord.com/developers/docs/resources/application#application-object-application-event-webhook-status
+type ApplicationEventWebhookStatus int
+
+// Constants for [ApplicationEventWebhookStatus].
+const (
+	// ApplicationEventWebhookStatusDisabled means webhook events are disabled by the developer.
+	ApplicationEventWebhookStatusDisabled ApplicationEventWebhookStatus = iota + 1
+	// ApplicationEventWebhookStatusEnabled means webhook events are enabled by the developer.
+	ApplicationEventWebhookStatusEnabled
+	// ApplicationEventWebhookStatusDisabledByDiscord means webhook events are disabled by Discord, usually due to inactivity.
+	ApplicationEventWebhookStatusDisabledByDiscord
+)
+
 // Application represents a Discord application (or "app"). Applications are containers for developer platform features,
 // and can be installed to Discord servers ([Guild]) and/or user accounts ([User]).
 //
@@ -41,10 +56,6 @@ type Application struct {
 	PrivacyPolicyURL *string `json:"privacy_policy_url,omitempty"`
 	// CustomInstallURL is the default custom authorization URL for the app, if enabled.
 	CustomInstallURL *string `json:"custom_install_url,omitempty"`
-	// InteractionsEndpointURL is the interactions endpoint URL for the app.
-	InteractionsEndpointURL *string `json:"interactions_endpoint_url,omitempty"`
-	// RoleConnectionsVerificationURL is the role connection verification URL for the app.
-	RoleConnectionsVerificationURL *string `json:"role_connections_verification_url"`
 	// InstallParams are the [InstallParams] for the app's default in-app authorization link, if enabled.
 	InstallParams *InstallParams `json:"install_params"`
 	// Tags is the list of tags describing the content and functionality of the app. Max of 5 tags.
@@ -74,6 +85,18 @@ type Application struct {
 	ApproximateUserInstallCount *int `json:"approximate_user_install_count,omitempty"`
 	// ApproximateUserAuthorizationCount is the approximate count of users ([User]) that have OAuth2 authorizations for the app.
 	ApproximateUserAuthorizationCount *int `json:"approximate_user_authorization_count,omitempty"`
+	// RedirectURIs are the redirect URIs for the app.
+	RedirectURIs []string `json:"redirect_uris,omitempty"`
+	// InteractionsEndpointURL is the interactions endpoint URL for the app.
+	InteractionsEndpointURL *string `json:"interactions_endpoint_url,omitempty"`
+	// RoleConnectionsVerificationURL is the role connection verification URL for the app.
+	RoleConnectionsVerificationURL *string `json:"role_connections_verification_url"`
+	// EventWebhooksURL is the event webhooks URL for the app to receive webhook events.
+	EventWebhooksURL *string `json:"event_webhooks_url,omitempty"`
+	// EventWebhooksStatus is whether webhook events are enabled for the app. See [ApplicationEventWebhookStatus].
+	EventWebhooksStatus ApplicationEventWebhookStatus `json:"event_webhooks_status,omitempty"`
+	// EventWebhooksTypes is the list of webhook event types the app subscribes to.
+	EventWebhooksTypes []string `json:"event_webhooks_types,omitempty"`
 	// IntegrationTypesConfig are the default scopes and permissions for each supported installation context.
 	// See [ApplicationIntegrationTypesConfig].
 	IntegrationTypesConfig ApplicationIntegrationTypesConfig `json:"integration_types_config"`
@@ -162,6 +185,13 @@ type ApplicationUpdate struct {
 	// IntegrationTypesConfig are the default scopes and permissions for each supported installation context.
 	// See [ApplicationIntegrationTypesConfig].
 	IntegrationTypesConfig *ApplicationIntegrationTypesConfig `json:"integration_types_config,omitempty"`
+	// EventWebhooksURL is the event webhooks URL for the app to receive webhook events.
+	EventWebhooksURL *string `json:"event_webhooks_url,omitempty"`
+	// EventWebhooksStatus is whether webhook events are enabled for the app.
+	// Use [ApplicationEventWebhookStatusDisabled] to disable and [ApplicationEventWebhookStatusEnabled] to enable them.
+	EventWebhooksStatus *ApplicationEventWebhookStatus `json:"event_webhooks_status,omitempty"`
+	// EventWebhooksTypes is the list of webhook event types to subscribe to.
+	EventWebhooksTypes []string `json:"event_webhooks_types,omitempty"`
 }
 
 // PartialApplication is a partial [Application] containing only its ID and flags.
