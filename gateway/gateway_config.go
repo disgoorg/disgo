@@ -53,8 +53,9 @@ type config struct {
 	EnableRawEvents bool
 	// EnableResumeURL is whether the [Gateway] should enable the resumeURL. Defaults to true.
 	EnableResumeURL bool
-	// RateLimiter is the [RateLimiter] of the [Gateway]. Defaults to [NewRateLimiter]().
-	RateLimiter RateLimiter
+	// RateLimiterFunc returns a new [RateLimiter] for the [Gateway] and is called for every new connection.
+	// Defaults to [NewRateLimiter] with the RateLimiterConfigOpts.
+	RateLimiterFunc func() RateLimiter
 	// RateLimiterConfigOpts are the [RateLimiterConfigOpt] options of the [Gateway]. Defaults to nil.
 	RateLimiterConfigOpts []RateLimiterConfigOpt
 	// IdentifyRateLimiter is the [IdentifyRateLimiter] that limits the identifies of the [Gateway]. Defaults to [NewNoopIdentifyRateLimiter]().
@@ -81,8 +82,11 @@ func (c *config) apply(opts []ConfigOpt) {
 		opt(c)
 	}
 	c.Logger = c.Logger.With(slog.String("name", "gateway"), slog.Int("shard_id", c.ShardID), slog.Int("shard_count", c.ShardCount))
-	if c.RateLimiter == nil {
-		c.RateLimiter = NewRateLimiter(c.RateLimiterConfigOpts...)
+	if c.RateLimiterFunc == nil {
+		rateLimiterOpts := c.RateLimiterConfigOpts
+		c.RateLimiterFunc = func() RateLimiter {
+			return NewRateLimiter(rateLimiterOpts...)
+		}
 	}
 }
 
@@ -202,10 +206,12 @@ func WithEnableResumeURL(enableResumeURL bool) ConfigOpt {
 	}
 }
 
-// WithRateLimiter sets the [RateLimiter] for the [Gateway].
-func WithRateLimiter(rateLimiter RateLimiter) ConfigOpt {
+// WithRateLimiterFunc sets a function that returns a new [RateLimiter] for the [Gateway].
+// It is called for every new connection, as each connection gets a fresh command budget.
+// The [RateLimiterConfigOpt] options are only applied to the default [RateLimiter].
+func WithRateLimiterFunc(rateLimiterFunc func() RateLimiter) ConfigOpt {
 	return func(config *config) {
-		config.RateLimiter = rateLimiter
+		config.RateLimiterFunc = rateLimiterFunc
 	}
 }
 

@@ -202,6 +202,7 @@ type gatewayImpl struct {
 	token            string
 
 	conn            transport
+	rateLimiter     RateLimiter
 	connMu          sync.Mutex
 	status          Status
 	statusMu        sync.Mutex
@@ -399,10 +400,9 @@ func (g *gatewayImpl) open(ctx context.Context) error {
 
 	t := newTransport(g.config.Compression, conn, g.config.Logger)
 	g.conn = t
-	g.connMu.Unlock()
-
 	// A new connection gets a fresh command budget.
-	g.config.RateLimiter = NewRateLimiter(g.config.RateLimiterConfigOpts...)
+	g.rateLimiter = g.config.RateLimiterFunc()
+	g.connMu.Unlock()
 
 	g.statusMu.Lock()
 	g.status = StatusWaitingForHello
@@ -455,7 +455,7 @@ func (g *gatewayImpl) closeWithCode(ctx context.Context, code int, message strin
 	g.connMu.Lock()
 	defer g.connMu.Unlock()
 	if g.conn != nil {
-		g.config.RateLimiter.Close(ctx)
+		g.rateLimiter.Close(ctx)
 		g.config.Logger.DebugContext(ctx, "closing gateway connection", slog.Int("code", code), slog.String("message", message))
 		if err := g.conn.WriteClose(code, message); err != nil && !errors.Is(err, websocket.ErrCloseSent) {
 			g.config.Logger.DebugContext(ctx, "error writing close code", slog.Any("err", err))
@@ -501,11 +501,11 @@ func (g *gatewayImpl) sendInternal(ctx context.Context, commandType RateLimiterC
 		return discord.ErrShardNotConnected
 	}
 
-	if err := g.config.RateLimiter.Wait(ctx, commandType); err != nil {
+	if err := g.rateLimiter.Wait(ctx, commandType); err != nil {
 		return err
 	}
 
-	defer g.config.RateLimiter.Unlock()
+	defer g.rateLimiter.Unlock()
 	return g.conn.WriteMessage(data)
 }
 
