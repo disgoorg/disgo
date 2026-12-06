@@ -14,7 +14,6 @@ import (
 func defaultRequestConfig(rq *http.Request) requestConfig {
 	return requestConfig{
 		Request: rq,
-		Ctx:     context.TODO(),
 	}
 }
 

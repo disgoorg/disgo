@@ -6,7 +6,6 @@ import (
 
 func defaultRateLimiterConfig() rateLimiterConfig {
 	return rateLimiterConfig{
-		Logger:               slog.Default(),
 		CommandsPerMinute:    CommandsPerMinute,
 		ReservedCommandSlots: ReservedCommandSlots,
 	}
@@ -24,6 +23,9 @@ type RateLimiterConfigOpt func(config *rateLimiterConfig)
 func (c *rateLimiterConfig) apply(opts []RateLimiterConfigOpt) {
 	for _, opt := range opts {
 		opt(c)
+	}
+	if c.Logger == nil {
+		c.Logger = slog.Default()
 	}
 	c.Logger = c.Logger.With(slog.String("name", "gateway_rate_limiter"))
 }

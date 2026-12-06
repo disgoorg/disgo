@@ -14,12 +14,8 @@ import (
 	"github.com/disgoorg/disgo/voice"
 )
 
-func defaultConfig(gatewayHandlers map[gateway.EventType]GatewayEventHandler, httpHandler HTTPServerEventHandler) config {
-	return config{
-		Logger:                 slog.Default(),
-		EventManagerConfigOpts: []EventManagerConfigOpt{WithGatewayHandlers(gatewayHandlers), WithHTTPServerHandler(httpHandler)},
-		MemberChunkingFilter:   MemberChunkingFilterNone,
-	}
+func defaultConfig() config {
+	return config{}
 }
 
 type config struct {
@@ -60,7 +56,13 @@ func (c *config) apply(opts []ConfigOpt) {
 	for _, opt := range opts {
 		opt(c)
 	}
+	if c.Logger == nil {
+		c.Logger = slog.Default()
+	}
 	c.Logger = c.Logger.With(slog.String("name", "bot"))
+	if c.MemberChunkingFilter == nil {
+		c.MemberChunkingFilter = MemberChunkingFilterNone
+	}
 }
 
 // WithLogger lets you inject your own [slog.Logger].
@@ -255,7 +257,7 @@ func BuildClient(
 		return nil, fmt.Errorf("error while getting application id from Token: %w", err)
 	}
 
-	cfg := defaultConfig(gatewayHandlers, httpHandler)
+	cfg := defaultConfig()
 	cfg.apply(otps)
 
 	client := &Client{
@@ -288,7 +290,10 @@ func BuildClient(
 	client.VoiceManager = cfg.VoiceManager
 
 	if cfg.EventManager == nil {
-		cfg.EventManager = NewEventManager(client, append([]EventManagerConfigOpt{WithEventManagerLogger(cfg.Logger)}, cfg.EventManagerConfigOpts...)...)
+		eventManagerOpts := append([]EventManagerConfigOpt{WithEventManagerLogger(cfg.Logger)}, cfg.EventManagerConfigOpts...)
+		// applied last so the handlers can still be overridden, but never left nil
+		eventManagerOpts = append(eventManagerOpts, withDefaultHandlers(gatewayHandlers, httpHandler))
+		cfg.EventManager = NewEventManager(client, eventManagerOpts...)
 	}
 	client.EventManager = cfg.EventManager
 

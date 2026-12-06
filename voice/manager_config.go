@@ -7,10 +7,7 @@ import (
 )
 
 func defaultManagerConfig() managerConfig {
-	return managerConfig{
-		Logger:         slog.Default(),
-		ConnCreateFunc: NewConn,
-	}
+	return managerConfig{}
 }
 
 type managerConfig struct {
@@ -27,7 +24,13 @@ func (c *managerConfig) apply(opts []ManagerConfigOpt) {
 	for _, opt := range opts {
 		opt(c)
 	}
+	if c.Logger == nil {
+		c.Logger = slog.Default()
+	}
 	c.Logger = c.Logger.With(slog.String("name", "voice"))
+	if c.ConnCreateFunc == nil {
+		c.ConnCreateFunc = NewConn
+	}
 }
 
 // WithLogger sets the [slog.Logger] for the [Manager].
