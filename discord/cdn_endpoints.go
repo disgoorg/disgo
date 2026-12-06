@@ -18,27 +18,27 @@ const (
 // See: https://discord.com/developers/docs/reference#image-formatting-cdn-endpoints
 var (
 	// CustomEmoji is the CDN endpoint for custom [Emoji] images.
-	CustomEmoji = NewCDN("/emojis/{emote.id}", FileFormatPNG, FileFormatWebP, FileFormatAVIF, FileFormatGIF)
+	CustomEmoji = NewCDN("/emojis/{emote.id}", FileFormatPNG, FileFormatJPEG, FileFormatWebP, FileFormatAVIF, FileFormatGIF)
 
 	// GuildIcon is the CDN endpoint for [Guild] icons.
-	GuildIcon = NewCDN("/icons/{guild.id}/{guild.icon.hash}", FileFormatPNG, FileFormatJPEG, FileFormatWebP, FileFormatGIF)
+	GuildIcon = NewCDN("/icons/{guild.id}/{guild.icon.hash}", FileFormatPNG, FileFormatJPEG, FileFormatWebP, FileFormatAVIF, FileFormatGIF)
 	// GuildSplash is the CDN endpoint for guild splash images.
-	GuildSplash = NewCDN("/splashes/{guild.id}/{guild.splash.hash}", FileFormatPNG, FileFormatJPEG, FileFormatWebP)
+	GuildSplash = NewCDN("/splashes/{guild.id}/{guild.splash.hash}", FileFormatPNG, FileFormatJPEG, FileFormatWebP, FileFormatAVIF)
 	// GuildDiscoverySplash is the CDN endpoint for guild discovery splash images.
-	GuildDiscoverySplash = NewCDN("/discovery-splashes/{guild.id}/{guild.discovery.splash.hash}", FileFormatPNG, FileFormatJPEG, FileFormatWebP)
+	GuildDiscoverySplash = NewCDN("/discovery-splashes/{guild.id}/{guild.discovery.splash.hash}", FileFormatPNG, FileFormatJPEG, FileFormatWebP, FileFormatAVIF)
 	// GuildBanner is the CDN endpoint for guild banners.
-	GuildBanner = NewCDN("/banners/{guild.id}/{guild.banner.hash}", FileFormatPNG, FileFormatJPEG, FileFormatWebP, FileFormatGIF)
+	GuildBanner = NewCDN("/banners/{guild.id}/{guild.banner.hash}", FileFormatPNG, FileFormatJPEG, FileFormatWebP, FileFormatAVIF, FileFormatGIF)
 
 	// GuildScheduledEventCover is the CDN endpoint for [GuildScheduledEvent] cover images.
-	GuildScheduledEventCover = NewCDN("/guild-events/{event.id}/{event.cover.hash}", FileFormatPNG, FileFormatJPEG, FileFormatWebP)
+	GuildScheduledEventCover = NewCDN("/guild-events/{event.id}/{event.cover.hash}", FileFormatPNG, FileFormatJPEG, FileFormatWebP, FileFormatAVIF)
 
 	// RoleIcon is the CDN endpoint for [Role] icons.
-	RoleIcon = NewCDN("/role-icons/{role.id}/{role.icon.hash}", FileFormatPNG, FileFormatJPEG, FileFormatWebP)
+	RoleIcon = NewCDN("/role-icons/{role.id}/{role.icon.hash}", FileFormatPNG, FileFormatJPEG, FileFormatWebP, FileFormatAVIF)
 
 	// UserBanner is the CDN endpoint for [User] banners.
-	UserBanner = NewCDN("/banners/{user.id}/{user.banner.hash}", FileFormatPNG, FileFormatJPEG, FileFormatWebP, FileFormatGIF)
+	UserBanner = NewCDN("/banners/{user.id}/{user.banner.hash}", FileFormatPNG, FileFormatJPEG, FileFormatWebP, FileFormatAVIF, FileFormatGIF)
 	// UserAvatar is the CDN endpoint for user avatars.
-	UserAvatar = NewCDN("/avatars/{user.id}/{user.avatar.hash}", FileFormatPNG, FileFormatJPEG, FileFormatWebP, FileFormatGIF)
+	UserAvatar = NewCDN("/avatars/{user.id}/{user.avatar.hash}", FileFormatPNG, FileFormatJPEG, FileFormatWebP, FileFormatAVIF, FileFormatGIF)
 	// DefaultUserAvatar is the CDN endpoint for default user avatars.
 	DefaultUserAvatar = NewCDN("/embed/avatars/{index}", FileFormatPNG)
 
@@ -46,34 +46,34 @@ var (
 	ChannelIcon = NewCDN("/channel-icons/{channel.id}/{channel.icon.hash}", FileFormatPNG, FileFormatJPEG, FileFormatWebP)
 
 	// MemberAvatar is the CDN endpoint for guild [Member] avatars.
-	MemberAvatar = NewCDN("/guilds/{guild.id}/users/{user.id}/avatars/{member.avatar.hash}", FileFormatPNG, FileFormatJPEG, FileFormatWebP, FileFormatGIF)
+	MemberAvatar = NewCDN("/guilds/{guild.id}/users/{user.id}/avatars/{member.avatar.hash}", FileFormatPNG, FileFormatJPEG, FileFormatWebP, FileFormatAVIF, FileFormatGIF)
 	// MemberBanner is the CDN endpoint for guild member banners.
-	MemberBanner = NewCDN("/guilds/{guild.id}/users/{user.id}/banners/{member.banner.hash}", FileFormatPNG, FileFormatJPEG, FileFormatWebP, FileFormatGIF)
+	MemberBanner = NewCDN("/guilds/{guild.id}/users/{user.id}/banners/{member.banner.hash}", FileFormatPNG, FileFormatJPEG, FileFormatWebP, FileFormatAVIF, FileFormatGIF)
 
 	// AvatarDecoration is the CDN endpoint for avatar decorations ([AvatarDecorationData]).
 	AvatarDecoration = NewCDN("/avatar-decoration-presets/{user.avatar.decoration.hash}", FileFormatPNG)
 
 	// GuildTagBadge is the CDN endpoint for guild tag badges.
-	GuildTagBadge = NewCDN("/guild-tag-badges/{guild.id}/{badge.hash}", FileFormatPNG, FileFormatJPEG, FileFormatWebP)
+	GuildTagBadge = NewCDN("/guild-tag-badges/{guild.id}/{badge.hash}", FileFormatPNG, FileFormatJPEG, FileFormatWebP, FileFormatAVIF)
 
 	// ApplicationIcon is the CDN endpoint for [Application] icons.
-	ApplicationIcon = NewCDN("/app-icons/{application.id}/{icon.hash}", FileFormatPNG, FileFormatJPEG, FileFormatWebP)
+	ApplicationIcon = NewCDN("/app-icons/{application.id}/{icon.hash}", FileFormatPNG, FileFormatJPEG, FileFormatWebP, FileFormatAVIF)
 	// ApplicationCover is the CDN endpoint for application cover images.
-	ApplicationCover = NewCDN("/app-assets/{application.id}/{cover.image.hash}", FileFormatPNG, FileFormatJPEG, FileFormatWebP)
+	ApplicationCover = NewCDN("/app-assets/{application.id}/{cover.image.hash}", FileFormatPNG, FileFormatJPEG, FileFormatWebP, FileFormatAVIF)
 	// ApplicationAsset is the CDN endpoint for application assets.
-	ApplicationAsset = NewCDN("/app-assets/{application.id}/{asset.id}", FileFormatPNG, FileFormatJPEG, FileFormatWebP)
+	ApplicationAsset = NewCDN("/app-assets/{application.id}/{asset.id}", FileFormatPNG, FileFormatJPEG, FileFormatWebP, FileFormatAVIF)
 
 	// AchievementIcon is the CDN endpoint for achievement icons.
-	AchievementIcon = NewCDN("/app-assets/{application.id}/achievements/{achievement.id}/icons/{icon.hash}", FileFormatPNG, FileFormatJPEG, FileFormatWebP)
+	AchievementIcon = NewCDN("/app-assets/{application.id}/achievements/{achievement.id}/icons/{icon.hash}", FileFormatPNG, FileFormatJPEG, FileFormatWebP, FileFormatAVIF)
 
 	// StorePageAsset is the CDN endpoint for store page assets.
-	StorePageAsset = NewCDN("/app-assets/{application.id}/store/{asset.id}", FileFormatPNG, FileFormatJPEG, FileFormatWebP)
+	StorePageAsset = NewCDN("/app-assets/{application.id}/store/{asset.id}", FileFormatPNG, FileFormatJPEG, FileFormatWebP, FileFormatAVIF)
 
 	// TeamIcon is the CDN endpoint for [Team] icons.
-	TeamIcon = NewCDN("/team-icons/{team.id}/{team.icon.hash}", FileFormatPNG, FileFormatJPEG, FileFormatWebP)
+	TeamIcon = NewCDN("/team-icons/{team.id}/{team.icon.hash}", FileFormatPNG, FileFormatJPEG, FileFormatWebP, FileFormatAVIF)
 
 	// StickerPackBanner is the CDN endpoint for [StickerPack] banners.
-	StickerPackBanner = NewCDN("/app-assets/710982414301790216/store/{banner.asset.id}", FileFormatPNG, FileFormatJPEG, FileFormatWebP)
+	StickerPackBanner = NewCDN("/app-assets/710982414301790216/store/{banner.asset.id}", FileFormatPNG, FileFormatJPEG, FileFormatWebP, FileFormatAVIF)
 	// CustomSticker is the CDN endpoint for [Sticker] images. GIF stickers are served from [CDNMedia] instead of [CDN].
 	CustomSticker = NewCDN("/stickers/{sticker.id}", FileFormatPNG, FileFormatLottie, FileFormatGIF)
 
