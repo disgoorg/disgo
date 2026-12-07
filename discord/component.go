@@ -1239,7 +1239,7 @@ func (c ThumbnailComponent) WithSpoiler(spoiler bool) ThumbnailComponent {
 	return c
 }
 
-// WithSize returns a new ThumbnailComponent with the provided [ThumbnailSize].
+// WithSize returns a new [ThumbnailComponent] with the provided [ThumbnailSize].
 func (c ThumbnailComponent) WithSize(size ThumbnailSize) ThumbnailComponent {
 	c.Size = size
 	return c
