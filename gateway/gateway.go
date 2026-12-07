@@ -500,6 +500,12 @@ func (g *gatewayImpl) sendInternal(ctx context.Context, commandType RateLimiterC
 	if g.conn == nil {
 		return discord.ErrShardNotConnected
 	}
+	// Check the status again now that connMu is held: the connection may have
+	// been replaced since Send checked it, and the new one isn't identified yet.
+	// Taking statusMu inside connMu keeps the lock order of open and closeWithCode.
+	if commandType == NormalCommandType && g.Status() != StatusReady {
+		return discord.ErrShardNotReady
+	}
 
 	if err := g.rateLimiter.Wait(ctx, commandType); err != nil {
 		return err
