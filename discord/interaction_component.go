@@ -49,6 +49,11 @@ func (i *ComponentInteraction) UnmarshalJSON(data []byte) error {
 		err = json.Unmarshal(interaction.Data, &v)
 		interactionData = v
 
+	case ComponentTypeMenuActionItem:
+		var v MenuActionItemInteractionData
+		err = json.Unmarshal(interaction.Data, &v)
+		interactionData = v
+
 	case ComponentTypeStringSelectMenu:
 		var v StringSelectMenuInteractionData
 		err = json.Unmarshal(interaction.Data, &v)
@@ -150,6 +155,12 @@ func (i ComponentInteraction) ButtonInteractionData() ButtonInteractionData {
 	return i.Data.(ButtonInteractionData)
 }
 
+// MenuActionItemInteractionData returns the [ComponentInteraction.Data] as [MenuActionItemInteractionData].
+// It panics if the Data is not of that type.
+func (i ComponentInteraction) MenuActionItemInteractionData() MenuActionItemInteractionData {
+	return i.Data.(MenuActionItemInteractionData)
+}
+
 // SelectMenuInteractionData returns the [ComponentInteraction.Data] as [SelectMenuInteractionData].
 // It panics if the Data is not of that type.
 func (i ComponentInteraction) SelectMenuInteractionData() SelectMenuInteractionData {
@@ -189,7 +200,7 @@ func (i ComponentInteraction) ChannelSelectMenuInteractionData() ChannelSelectMe
 func (ComponentInteraction) interaction() {}
 
 // ComponentInteractionData is the data of a [ComponentInteraction].
-// It is implemented by [ButtonInteractionData], [StringSelectMenuInteractionData], [UserSelectMenuInteractionData],
+// It is implemented by [ButtonInteractionData], [MenuActionItemInteractionData], [StringSelectMenuInteractionData], [UserSelectMenuInteractionData],
 // [RoleSelectMenuInteractionData], [MentionableSelectMenuInteractionData] and [ChannelSelectMenuInteractionData].
 //
 // See: https://discord.com/developers/docs/interactions/receiving-and-responding#interaction-object-message-component-data-structure
@@ -242,6 +253,46 @@ func (d ButtonInteractionData) CustomID() string {
 }
 
 func (ButtonInteractionData) componentInteractionData() {}
+
+type rawMenuActionItemInteractionData struct {
+	ComponentType ComponentType `json:"component_type"`
+	CustomID      string        `json:"custom_id"`
+}
+
+// MenuActionItemInteractionData is the [ComponentInteractionData] of a [MenuActionItemComponent].
+type MenuActionItemInteractionData struct {
+	customID string
+}
+
+// UnmarshalJSON unmarshals the MenuActionItemInteractionData.
+func (d *MenuActionItemInteractionData) UnmarshalJSON(data []byte) error {
+	var v rawMenuActionItemInteractionData
+	if err := json.Unmarshal(data, &v); err != nil {
+		return err
+	}
+	d.customID = v.CustomID
+	return nil
+}
+
+// MarshalJSON marshals the MenuActionItemInteractionData.
+func (d MenuActionItemInteractionData) MarshalJSON() ([]byte, error) {
+	return json.Marshal(rawMenuActionItemInteractionData{
+		ComponentType: d.Type(),
+		CustomID:      d.customID,
+	})
+}
+
+// Type returns the [ComponentType] of the MenuActionItemInteractionData.
+func (MenuActionItemInteractionData) Type() ComponentType {
+	return ComponentTypeMenuActionItem
+}
+
+// CustomID returns the developer-defined identifier of the menu action item.
+func (d MenuActionItemInteractionData) CustomID() string {
+	return d.customID
+}
+
+func (MenuActionItemInteractionData) componentInteractionData() {}
 
 type stringSelectMenuInteractionData struct {
 	ComponentType ComponentType `json:"component_type"`

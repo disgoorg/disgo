@@ -59,6 +59,11 @@ const (
 	ComponentTypeCheckboxGroup
 	// ComponentTypeCheckbox is a single checkbox for a yes/no choice.
 	ComponentTypeCheckbox
+	_
+	// ComponentTypeOverflowMenu is a menu of grouped [ComponentTypeMenuActionItem] components shown when clicked.
+	ComponentTypeOverflowMenu
+	// ComponentTypeMenuActionItem is an item inside an [ComponentTypeOverflowMenu] component.
+	ComponentTypeMenuActionItem
 )
 
 // Component is an interface for all components.
@@ -82,6 +87,8 @@ const (
 //   - [RadioGroupComponent] (only supported in modals)
 //   - [CheckboxGroupComponent] (only supported in modals)
 //   - [CheckboxComponent] (only supported in modals)
+//   - [OverflowMenuComponent]
+//   - [MenuActionItemComponent]
 //   - [UnknownComponent]
 //
 // See: https://discord.com/developers/docs/components/reference#component-object
@@ -117,6 +124,7 @@ type ComponentIter interface {
 //   - [RadioGroupComponent] (only supported in modals)
 //   - [CheckboxGroupComponent] (only supported in modals)
 //   - [CheckboxComponent] (only supported in modals)
+//   - [MenuActionItemComponent]
 //   - [UnknownComponent]
 type InteractiveComponent interface {
 	Component
@@ -125,6 +133,25 @@ type InteractiveComponent interface {
 	GetCustomID() string
 	// interactiveComponent is a marker to simulate unions.
 	interactiveComponent()
+}
+
+// ActionRowSubComponent is an interface for all components that can be present in an [ActionRowComponent].
+//
+//   - [ButtonComponent]
+//   - [StringSelectMenuComponent]
+//   - [TextInputComponent] (only supported in modals)
+//   - [UserSelectMenuComponent]
+//   - [RoleSelectMenuComponent]
+//   - [MentionableSelectMenuComponent]
+//   - [ChannelSelectMenuComponent]
+//   - [OverflowMenuComponent]
+//   - [UnknownComponent]
+//
+// See: https://discord.com/developers/docs/components/reference#action-row
+type ActionRowSubComponent interface {
+	Component
+	// actionRowSubComponent is a marker to simulate unions.
+	actionRowSubComponent()
 }
 
 // LayoutComponent is an interface for all components that can be present as a top level component in a [Message].
@@ -160,6 +187,7 @@ type SectionSubComponent interface {
 //
 //   - [ButtonComponent]
 //   - [ThumbnailComponent]
+//   - [OverflowMenuComponent]
 //   - [UnknownComponent]
 //
 // See: https://discord.com/developers/docs/components/reference#section-section-accessory-components
@@ -328,6 +356,16 @@ func (u *UnmarshalComponent) UnmarshalJSON(data []byte) error {
 		var v CheckboxComponent
 		err = json.Unmarshal(data, &v)
 		component = v
+
+	case ComponentTypeOverflowMenu:
+		var v OverflowMenuComponent
+		err = json.Unmarshal(data, &v)
+		component = v
+
+	case ComponentTypeMenuActionItem:
+		var v MenuActionItemComponent
+		err = json.Unmarshal(data, &v)
+		component = v
 	default:
 		var v UnknownComponent
 		err = json.Unmarshal(data, &v)
@@ -373,8 +411,8 @@ func (c ComponentEmoji) WithAnimated(animated bool) ComponentEmoji {
 	return c
 }
 
-// NewActionRow creates a new [ActionRowComponent] with the provided [InteractiveComponent] values.
-func NewActionRow(components ...InteractiveComponent) ActionRowComponent {
+// NewActionRow creates a new [ActionRowComponent] with the provided [ActionRowSubComponent] values.
+func NewActionRow(components ...ActionRowSubComponent) ActionRowComponent {
 	return ActionRowComponent{
 		Components: components,
 	}
@@ -387,14 +425,14 @@ var (
 	_ ComponentIter         = (*ActionRowComponent)(nil)
 )
 
-// ActionRowComponent is a top-level layout component used to display a row of [InteractiveComponent] values.
+// ActionRowComponent is a top-level layout component used to display a row of [ActionRowSubComponent] values.
 //
 // See: https://discord.com/developers/docs/components/reference#action-row
 type ActionRowComponent struct {
 	// ID is an optional identifier for the component.
 	ID int `json:"id,omitempty"`
-	// Components are up to 5 interactive [ButtonComponent] values or a single select component.
-	Components []InteractiveComponent `json:"components"`
+	// Components are up to 5 interactive [ButtonComponent] values, a single select component or a single [OverflowMenuComponent].
+	Components []ActionRowSubComponent `json:"components"`
 }
 
 // MarshalJSON implements [json.Marshaler].
@@ -420,10 +458,10 @@ func (c *ActionRowComponent) UnmarshalJSON(data []byte) error {
 	}
 
 	c.ID = actionRowComponent.ID
-	components := make([]InteractiveComponent, 0, len(actionRowComponent.Components))
+	components := make([]ActionRowSubComponent, 0, len(actionRowComponent.Components))
 	for _, component := range actionRowComponent.Components {
-		if interactive, ok := component.Component.(InteractiveComponent); ok {
-			components = append(components, interactive)
+		if sub, ok := component.Component.(ActionRowSubComponent); ok {
+			components = append(components, sub)
 		}
 	}
 	c.Components = components
@@ -444,12 +482,19 @@ func (ActionRowComponent) component()             {}
 func (ActionRowComponent) layoutComponent()       {}
 func (ActionRowComponent) containerSubComponent() {}
 
-// SubComponents returns an [iter.Seq] over the sub [Component] values of the ActionRowComponent.
+// SubComponents returns an [iter.Seq] over the sub [Component] values of the ActionRowComponent and their sub [Component] values.
 func (c ActionRowComponent) SubComponents() iter.Seq[Component] {
 	return func(yield func(Component) bool) {
 		for _, cc := range c.Components {
 			if !yield(cc) {
 				return
+			}
+			if ic, ok := cc.(ComponentIter); ok {
+				for ccc := range ic.SubComponents() {
+					if !yield(ccc) {
+						return
+					}
+				}
 			}
 		}
 	}
@@ -461,14 +506,14 @@ func (c ActionRowComponent) WithID(id int) ActionRowComponent {
 	return c
 }
 
-// WithComponents returns a new ActionRowComponent with the provided [InteractiveComponent] values.
-func (c ActionRowComponent) WithComponents(components ...InteractiveComponent) ActionRowComponent {
+// WithComponents returns a new ActionRowComponent with the provided [ActionRowSubComponent] values.
+func (c ActionRowComponent) WithComponents(components ...ActionRowSubComponent) ActionRowComponent {
 	c.Components = components
 	return c
 }
 
-// UpdateComponent returns a new ActionRowComponent with the [InteractiveComponent] which has the id replaced with the provided component.
-func (c ActionRowComponent) UpdateComponent(id int, component InteractiveComponent) ActionRowComponent {
+// UpdateComponent returns a new ActionRowComponent with the [ActionRowSubComponent] which has the id replaced with the provided component.
+func (c ActionRowComponent) UpdateComponent(id int, component ActionRowSubComponent) ActionRowComponent {
 	for i, cc := range c.Components {
 		if cc.GetID() == id {
 			c.Components[i] = component
@@ -478,13 +523,13 @@ func (c ActionRowComponent) UpdateComponent(id int, component InteractiveCompone
 	return c
 }
 
-// AddComponents returns a new ActionRowComponent with the provided [InteractiveComponent] values added.
-func (c ActionRowComponent) AddComponents(components ...InteractiveComponent) ActionRowComponent {
+// AddComponents returns a new ActionRowComponent with the provided [ActionRowSubComponent] values added.
+func (c ActionRowComponent) AddComponents(components ...ActionRowSubComponent) ActionRowComponent {
 	c.Components = append(c.Components, components...)
 	return c
 }
 
-// RemoveComponent returns a new ActionRowComponent with the [InteractiveComponent] which has the provided id removed.
+// RemoveComponent returns a new ActionRowComponent with the [ActionRowSubComponent] which has the provided id removed.
 func (c ActionRowComponent) RemoveComponent(id int) ActionRowComponent {
 	for i, cc := range c.Components {
 		if cc.GetID() == id {
@@ -583,6 +628,7 @@ func NewPremiumButton(skuID snowflake.ID) ButtonComponent {
 var (
 	_ Component                 = (*ButtonComponent)(nil)
 	_ InteractiveComponent      = (*ButtonComponent)(nil)
+	_ ActionRowSubComponent     = (*ButtonComponent)(nil)
 	_ SectionAccessoryComponent = (*ButtonComponent)(nil)
 )
 
@@ -638,6 +684,7 @@ func (c ButtonComponent) GetCustomID() string {
 
 func (ButtonComponent) component()                 {}
 func (ButtonComponent) interactiveComponent()      {}
+func (ButtonComponent) actionRowSubComponent()     {}
 func (ButtonComponent) sectionAccessoryComponent() {}
 
 // WithID returns a new ButtonComponent with the provided id.
@@ -697,6 +744,307 @@ func (c ButtonComponent) AsDisabled() ButtonComponent {
 // WithDisabled returns a new ButtonComponent but disabled/enabled.
 func (c ButtonComponent) WithDisabled(disabled bool) ButtonComponent {
 	c.Disabled = disabled
+	return c
+}
+
+// MenuActionItemStyle defines how the [MenuActionItemComponent] looks like.
+type MenuActionItemStyle int
+
+// Supported MenuActionItemStyle values.
+const (
+	// MenuActionItemStyleDefault is for regular actions. Requires a custom_id.
+	MenuActionItemStyleDefault MenuActionItemStyle = iota + 1
+	// MenuActionItemStyleDanger is for an action with irreversible consequences. Requires a custom_id.
+	MenuActionItemStyleDanger
+	// MenuActionItemStyleLink navigates to a URL. Requires a url.
+	MenuActionItemStyleLink
+)
+
+// NewMenuActionItem creates a new [MenuActionItemComponent] with the provided parameters. Link menu action items need a URL and other menu action items need a customID.
+func NewMenuActionItem(style MenuActionItemStyle, label string, customID string, url string) MenuActionItemComponent {
+	return MenuActionItemComponent{
+		Style:    style,
+		CustomID: customID,
+		URL:      url,
+		Label:    label,
+	}
+}
+
+// NewDefaultMenuActionItem creates a new [MenuActionItemComponent] with [MenuActionItemStyleDefault] & the provided parameters.
+func NewDefaultMenuActionItem(label string, customID string) MenuActionItemComponent {
+	return MenuActionItemComponent{
+		Style:    MenuActionItemStyleDefault,
+		Label:    label,
+		CustomID: customID,
+	}
+}
+
+// NewDangerMenuActionItem creates a new [MenuActionItemComponent] with [MenuActionItemStyleDanger] & the provided parameters.
+func NewDangerMenuActionItem(label string, customID string) MenuActionItemComponent {
+	return MenuActionItemComponent{
+		Style:    MenuActionItemStyleDanger,
+		Label:    label,
+		CustomID: customID,
+	}
+}
+
+// NewLinkMenuActionItem creates a new link [MenuActionItemComponent] with [MenuActionItemStyleLink] & the provided parameters.
+func NewLinkMenuActionItem(label string, url string) MenuActionItemComponent {
+	return MenuActionItemComponent{
+		Style: MenuActionItemStyleLink,
+		Label: label,
+		URL:   url,
+	}
+}
+
+var (
+	_ Component            = (*MenuActionItemComponent)(nil)
+	_ InteractiveComponent = (*MenuActionItemComponent)(nil)
+)
+
+// MenuActionItemComponent is an interactive item inside an [OverflowMenuGroup] which is shown when the [OverflowMenuComponent] is opened.
+// Clicking it sends an [Interaction] to your app, unless it is a link menu action item.
+type MenuActionItemComponent struct {
+	// ID is an optional identifier for the component.
+	ID int `json:"id,omitempty"`
+	// CustomID is a developer-defined identifier for the menu action item; 1-100 characters.
+	CustomID string `json:"custom_id,omitempty"`
+	// Label is the text that appears on the menu action item.
+	Label string `json:"label"`
+	// Style is the [MenuActionItemStyle] of the menu action item.
+	Style MenuActionItemStyle `json:"style"`
+	// Description is an additional description shown below the label.
+	Description string `json:"description,omitempty"`
+	// URL is the URL for link-style menu action items.
+	URL string `json:"url,omitempty"`
+	// Emoji is the [ComponentEmoji] of the menu action item (`name`, `id`, and `animated`).
+	Emoji *ComponentEmoji `json:"emoji,omitempty"`
+	// Disabled is whether the menu action item is disabled (defaults to false).
+	Disabled bool `json:"disabled,omitempty"`
+}
+
+// MarshalJSON implements [json.Marshaler].
+func (c MenuActionItemComponent) MarshalJSON() ([]byte, error) {
+	type menuActionItemComponent MenuActionItemComponent
+	return json.Marshal(struct {
+		Type ComponentType `json:"type"`
+		menuActionItemComponent
+	}{
+		Type:                    c.Type(),
+		menuActionItemComponent: menuActionItemComponent(c),
+	})
+}
+
+// Type returns the [ComponentType] of the MenuActionItemComponent.
+func (MenuActionItemComponent) Type() ComponentType {
+	return ComponentTypeMenuActionItem
+}
+
+// GetID returns the id of the MenuActionItemComponent.
+func (c MenuActionItemComponent) GetID() int {
+	return c.ID
+}
+
+// GetCustomID returns the custom id of the MenuActionItemComponent.
+func (c MenuActionItemComponent) GetCustomID() string {
+	return c.CustomID
+}
+
+func (MenuActionItemComponent) component()            {}
+func (MenuActionItemComponent) interactiveComponent() {}
+
+// WithID returns a new MenuActionItemComponent with the provided id.
+func (c MenuActionItemComponent) WithID(id int) MenuActionItemComponent {
+	c.ID = id
+	return c
+}
+
+// WithStyle returns a new MenuActionItemComponent with the provided [MenuActionItemStyle].
+func (c MenuActionItemComponent) WithStyle(style MenuActionItemStyle) MenuActionItemComponent {
+	c.Style = style
+	return c
+}
+
+// WithLabel returns a new MenuActionItemComponent with the provided label.
+func (c MenuActionItemComponent) WithLabel(label string) MenuActionItemComponent {
+	c.Label = label
+	return c
+}
+
+// WithDescription returns a new MenuActionItemComponent with the provided description.
+func (c MenuActionItemComponent) WithDescription(description string) MenuActionItemComponent {
+	c.Description = description
+	return c
+}
+
+// WithEmoji returns a new MenuActionItemComponent with the provided [ComponentEmoji].
+func (c MenuActionItemComponent) WithEmoji(emoji ComponentEmoji) MenuActionItemComponent {
+	c.Emoji = &emoji
+	return c
+}
+
+// WithCustomID returns a new MenuActionItemComponent with the provided custom id.
+func (c MenuActionItemComponent) WithCustomID(customID string) MenuActionItemComponent {
+	c.CustomID = customID
+	return c
+}
+
+// WithURL returns a new MenuActionItemComponent with the provided URL.
+func (c MenuActionItemComponent) WithURL(url string) MenuActionItemComponent {
+	c.URL = url
+	return c
+}
+
+// AsEnabled returns a new MenuActionItemComponent but enabled.
+func (c MenuActionItemComponent) AsEnabled() MenuActionItemComponent {
+	c.Disabled = false
+	return c
+}
+
+// AsDisabled returns a new MenuActionItemComponent but disabled.
+func (c MenuActionItemComponent) AsDisabled() MenuActionItemComponent {
+	c.Disabled = true
+	return c
+}
+
+// WithDisabled returns a new MenuActionItemComponent but disabled/enabled.
+func (c MenuActionItemComponent) WithDisabled(disabled bool) MenuActionItemComponent {
+	c.Disabled = disabled
+	return c
+}
+
+// NewOverflowMenuGroup creates a new [OverflowMenuGroup] with the provided [MenuActionItemComponent] values.
+func NewOverflowMenuGroup(components ...MenuActionItemComponent) OverflowMenuGroup {
+	return OverflowMenuGroup{
+		Components: components,
+	}
+}
+
+// OverflowMenuGroup is a group of [MenuActionItemComponent] values shown inside an [OverflowMenuComponent].
+type OverflowMenuGroup struct {
+	// Label is an optional label shown above the group.
+	Label string `json:"label,omitempty"`
+	// Components are the [MenuActionItemComponent] values of the group.
+	Components []MenuActionItemComponent `json:"components"`
+}
+
+// WithLabel returns a new OverflowMenuGroup with the provided label.
+func (c OverflowMenuGroup) WithLabel(label string) OverflowMenuGroup {
+	c.Label = label
+	return c
+}
+
+// WithComponents returns a new OverflowMenuGroup with the provided [MenuActionItemComponent] values.
+func (c OverflowMenuGroup) WithComponents(components ...MenuActionItemComponent) OverflowMenuGroup {
+	c.Components = components
+	return c
+}
+
+// UpdateComponent returns a new OverflowMenuGroup with the [MenuActionItemComponent] which has the id replaced with the provided component.
+func (c OverflowMenuGroup) UpdateComponent(id int, component MenuActionItemComponent) OverflowMenuGroup {
+	for i, cc := range c.Components {
+		if cc.GetID() == id {
+			c.Components[i] = component
+			return c
+		}
+	}
+	return c
+}
+
+// AddComponents returns a new OverflowMenuGroup with the provided [MenuActionItemComponent] values added.
+func (c OverflowMenuGroup) AddComponents(components ...MenuActionItemComponent) OverflowMenuGroup {
+	c.Components = append(c.Components, components...)
+	return c
+}
+
+// RemoveComponent returns a new OverflowMenuGroup with the [MenuActionItemComponent] which has the provided id removed.
+func (c OverflowMenuGroup) RemoveComponent(id int) OverflowMenuGroup {
+	for i, cc := range c.Components {
+		if cc.GetID() == id {
+			c.Components = append(c.Components[:i], c.Components[i+1:]...)
+			return c
+		}
+	}
+	return c
+}
+
+// NewOverflowMenu creates a new [OverflowMenuComponent] with the provided [OverflowMenuGroup] values.
+func NewOverflowMenu(groups ...OverflowMenuGroup) OverflowMenuComponent {
+	return OverflowMenuComponent{
+		Groups: groups,
+	}
+}
+
+var (
+	_ Component                 = (*OverflowMenuComponent)(nil)
+	_ ActionRowSubComponent     = (*OverflowMenuComponent)(nil)
+	_ SectionAccessoryComponent = (*OverflowMenuComponent)(nil)
+	_ ComponentIter             = (*OverflowMenuComponent)(nil)
+)
+
+// OverflowMenuComponent is a component which shows a menu of grouped [MenuActionItemComponent] values when clicked.
+// It can only be used in an [ActionRowComponent] or as a [SectionComponent.Accessory] and requires [MessageFlagIsComponentsV2].
+type OverflowMenuComponent struct {
+	// ID is an optional identifier for the component.
+	ID int `json:"id,omitempty"`
+	// Groups are the [OverflowMenuGroup] values shown in the overflow menu.
+	Groups []OverflowMenuGroup `json:"groups"`
+}
+
+// MarshalJSON implements [json.Marshaler].
+func (c OverflowMenuComponent) MarshalJSON() ([]byte, error) {
+	type overflowMenuComponent OverflowMenuComponent
+	return json.Marshal(struct {
+		Type ComponentType `json:"type"`
+		overflowMenuComponent
+	}{
+		Type:                  c.Type(),
+		overflowMenuComponent: overflowMenuComponent(c),
+	})
+}
+
+// Type returns the [ComponentType] of the OverflowMenuComponent.
+func (OverflowMenuComponent) Type() ComponentType {
+	return ComponentTypeOverflowMenu
+}
+
+// GetID returns the id of the OverflowMenuComponent.
+func (c OverflowMenuComponent) GetID() int {
+	return c.ID
+}
+
+func (OverflowMenuComponent) component()                 {}
+func (OverflowMenuComponent) actionRowSubComponent()     {}
+func (OverflowMenuComponent) sectionAccessoryComponent() {}
+
+// SubComponents returns an [iter.Seq] over the [MenuActionItemComponent] values of all groups of the OverflowMenuComponent.
+func (c OverflowMenuComponent) SubComponents() iter.Seq[Component] {
+	return func(yield func(Component) bool) {
+		for _, group := range c.Groups {
+			for _, cc := range group.Components {
+				if !yield(cc) {
+					return
+				}
+			}
+		}
+	}
+}
+
+// WithID returns a new OverflowMenuComponent with the provided id.
+func (c OverflowMenuComponent) WithID(id int) OverflowMenuComponent {
+	c.ID = id
+	return c
+}
+
+// WithGroups returns a new OverflowMenuComponent with the provided [OverflowMenuGroup] values.
+func (c OverflowMenuComponent) WithGroups(groups ...OverflowMenuGroup) OverflowMenuComponent {
+	c.Groups = groups
+	return c
+}
+
+// AddGroups returns a new OverflowMenuComponent with the provided [OverflowMenuGroup] values added.
+func (c OverflowMenuComponent) AddGroups(groups ...OverflowMenuGroup) OverflowMenuComponent {
+	c.Groups = append(c.Groups, groups...)
 	return c
 }
 
@@ -787,9 +1135,10 @@ func (c TextInputComponent) GetCustomID() string {
 	return c.CustomID
 }
 
-func (TextInputComponent) component()            {}
-func (TextInputComponent) interactiveComponent() {}
-func (TextInputComponent) labelSubComponent()    {}
+func (TextInputComponent) component()             {}
+func (TextInputComponent) interactiveComponent()  {}
+func (TextInputComponent) actionRowSubComponent() {}
+func (TextInputComponent) labelSubComponent()     {}
 
 // WithID returns a new TextInputComponent with the provided id.
 func (c TextInputComponent) WithID(id int) TextInputComponent {
@@ -1012,7 +1361,7 @@ func (SectionComponent) component()             {}
 func (SectionComponent) layoutComponent()       {}
 func (SectionComponent) containerSubComponent() {}
 
-// SubComponents returns an [iter.Seq] over the sub [Component] values and [SectionComponent.Accessory] of the SectionComponent.
+// SubComponents returns an [iter.Seq] over the sub [Component] values and [SectionComponent.Accessory] of the SectionComponent and their sub [Component] values.
 func (c SectionComponent) SubComponents() iter.Seq[Component] {
 	return func(yield func(Component) bool) {
 		for _, cc := range c.Components {
@@ -1024,6 +1373,13 @@ func (c SectionComponent) SubComponents() iter.Seq[Component] {
 		if c.Accessory != nil {
 			if !yield(c.Accessory) {
 				return
+			}
+			if ic, ok := c.Accessory.(ComponentIter); ok {
+				for cc := range ic.SubComponents() {
+					if !yield(cc) {
+						return
+					}
+				}
 			}
 		}
 	}
@@ -2254,6 +2610,7 @@ func (c UnknownComponent) GetCustomID() string {
 
 func (UnknownComponent) component()                 {}
 func (UnknownComponent) interactiveComponent()      {}
+func (UnknownComponent) actionRowSubComponent()     {}
 func (UnknownComponent) layoutComponent()           {}
 func (UnknownComponent) selectMenuComponent()       {}
 func (UnknownComponent) containerSubComponent()     {}
