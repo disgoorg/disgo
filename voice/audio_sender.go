@@ -40,7 +40,7 @@ type (
 		// ProvideOpusFrame provides an opus frame to the [AudioSender].
 		ProvideOpusFrame() ([]byte, error)
 
-		// Close closes the OpusFrameProvider.
+		// Close closes the [OpusFrameProvider].
 		Close()
 	}
 )

@@ -38,7 +38,7 @@ type WebhookMessageCreate struct {
 	// Embeds are up to 10 embeds ([Embed]) of rich content.
 	Embeds []Embed `json:"embeds,omitempty"`
 	// Components are the components ([LayoutComponent]) to include with the message.
-	// Application-owned webhooks can always send components. Non-application-owned webhooks cannot send interactive components,
+	// [Application]-owned webhooks can always send components. Non-application-owned webhooks cannot send interactive components,
 	// and the components field will be ignored unless they set the with_components query param.
 	Components []LayoutComponent `json:"components,omitempty"`
 	// Attachments is the metadata for the attachments ([AttachmentCreate]).
@@ -60,7 +60,7 @@ type WebhookMessageCreate struct {
 	Poll *PollCreate `json:"poll,omitempty"`
 }
 
-// UnmarshalJSON unmarshals the WebhookMessageCreate, decoding its components.
+// UnmarshalJSON unmarshals the [WebhookMessageCreate], decoding its components.
 func (m *WebhookMessageCreate) UnmarshalJSON(data []byte) error {
 	type webhookMessageCreate WebhookMessageCreate
 	var v struct {
@@ -81,7 +81,7 @@ func (m *WebhookMessageCreate) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
-// ToBody returns the WebhookMessageCreate ready for body.
+// ToBody returns the [WebhookMessageCreate] ready for body.
 func (m WebhookMessageCreate) ToBody() (any, error) {
 	if len(m.Files) > 0 {
 		m.Attachments = parseAttachments(m.Files)
@@ -90,43 +90,43 @@ func (m WebhookMessageCreate) ToBody() (any, error) {
 	return m, nil
 }
 
-// WithContent returns a new WebhookMessageCreate with the provided content.
+// WithContent returns a new [WebhookMessageCreate] with the provided content.
 func (m WebhookMessageCreate) WithContent(content string) WebhookMessageCreate {
 	m.Content = content
 	return m
 }
 
-// WithContentf returns a new WebhookMessageCreate with the formatted content.
+// WithContentf returns a new [WebhookMessageCreate] with the formatted content.
 func (m WebhookMessageCreate) WithContentf(content string, a ...any) WebhookMessageCreate {
 	m.Content = fmt.Sprintf(content, a...)
 	return m
 }
 
-// WithUsername returns a new WebhookMessageCreate with the provided username.
+// WithUsername returns a new [WebhookMessageCreate] with the provided username.
 func (m WebhookMessageCreate) WithUsername(username string) WebhookMessageCreate {
 	m.Username = username
 	return m
 }
 
-// WithAvatarURL returns a new WebhookMessageCreate with the provided avatar URL.
+// WithAvatarURL returns a new [WebhookMessageCreate] with the provided avatar URL.
 func (m WebhookMessageCreate) WithAvatarURL(url string) WebhookMessageCreate {
 	m.AvatarURL = url
 	return m
 }
 
-// WithTTS returns a new WebhookMessageCreate with the provided TTS setting.
+// WithTTS returns a new [WebhookMessageCreate] with the provided TTS setting.
 func (m WebhookMessageCreate) WithTTS(tts bool) WebhookMessageCreate {
 	m.TTS = tts
 	return m
 }
 
-// WithEmbeds returns a new WebhookMessageCreate with the provided [Embed] values.
+// WithEmbeds returns a new [WebhookMessageCreate] with the provided [Embed] values.
 func (m WebhookMessageCreate) WithEmbeds(embeds ...Embed) WebhookMessageCreate {
 	m.Embeds = embeds
 	return m
 }
 
-// WithEmbed returns a new WebhookMessageCreate with the provided [Embed] at the index.
+// WithEmbed returns a new [WebhookMessageCreate] with the provided [Embed] at the index.
 func (m WebhookMessageCreate) WithEmbed(i int, embed Embed) WebhookMessageCreate {
 	if len(m.Embeds) > i {
 		m.Embeds = slices.Clone(m.Embeds)
@@ -135,19 +135,19 @@ func (m WebhookMessageCreate) WithEmbed(i int, embed Embed) WebhookMessageCreate
 	return m
 }
 
-// AddEmbeds returns a new WebhookMessageCreate with the provided embeds added.
+// AddEmbeds returns a new [WebhookMessageCreate] with the provided embeds added.
 func (m WebhookMessageCreate) AddEmbeds(embeds ...Embed) WebhookMessageCreate {
 	m.Embeds = append(m.Embeds, embeds...)
 	return m
 }
 
-// ClearEmbeds returns a new WebhookMessageCreate with no embeds.
+// ClearEmbeds returns a new [WebhookMessageCreate] with no embeds.
 func (m WebhookMessageCreate) ClearEmbeds() WebhookMessageCreate {
 	m.Embeds = []Embed{}
 	return m
 }
 
-// RemoveEmbed returns a new WebhookMessageCreate with the embed at the index removed.
+// RemoveEmbed returns a new [WebhookMessageCreate] with the embed at the index removed.
 func (m WebhookMessageCreate) RemoveEmbed(i int) WebhookMessageCreate {
 	if len(m.Embeds) > i {
 		m.Embeds = slices.Delete(slices.Clone(m.Embeds), i, i+1)
@@ -155,13 +155,13 @@ func (m WebhookMessageCreate) RemoveEmbed(i int) WebhookMessageCreate {
 	return m
 }
 
-// WithComponents returns a new WebhookMessageCreate with the provided [LayoutComponent] values.
+// WithComponents returns a new [WebhookMessageCreate] with the provided [LayoutComponent] values.
 func (m WebhookMessageCreate) WithComponents(components ...LayoutComponent) WebhookMessageCreate {
 	m.Components = components
 	return m
 }
 
-// UpdateComponent returns a new WebhookMessageCreate with the provided [LayoutComponent] at the index.
+// UpdateComponent returns a new [WebhookMessageCreate] with the provided [LayoutComponent] at the index.
 func (m WebhookMessageCreate) UpdateComponent(id int, component LayoutComponent) WebhookMessageCreate {
 	for i, cc := range m.Components {
 		if cc.GetID() == id {
@@ -173,19 +173,19 @@ func (m WebhookMessageCreate) UpdateComponent(id int, component LayoutComponent)
 	return m
 }
 
-// AddComponents returns a new WebhookMessageCreate with the provided [LayoutComponent] values added.
+// AddComponents returns a new [WebhookMessageCreate] with the provided [LayoutComponent] values added.
 func (m WebhookMessageCreate) AddComponents(containers ...LayoutComponent) WebhookMessageCreate {
 	m.Components = append(m.Components, containers...)
 	return m
 }
 
-// AddActionRow returns a new WebhookMessageCreate with a new [ActionRowComponent] containing the provided [InteractiveComponent] values added.
+// AddActionRow returns a new [WebhookMessageCreate] with a new [ActionRowComponent] containing the provided [InteractiveComponent] values added.
 func (m WebhookMessageCreate) AddActionRow(components ...InteractiveComponent) WebhookMessageCreate {
 	m.Components = append(m.Components, NewActionRow(components...))
 	return m
 }
 
-// RemoveComponent returns a new WebhookMessageCreate with the [LayoutComponent] at the index removed.
+// RemoveComponent returns a new [WebhookMessageCreate] with the [LayoutComponent] at the index removed.
 func (m WebhookMessageCreate) RemoveComponent(id int) WebhookMessageCreate {
 	for i, cc := range m.Components {
 		if cc.GetID() == id {
@@ -196,19 +196,19 @@ func (m WebhookMessageCreate) RemoveComponent(id int) WebhookMessageCreate {
 	return m
 }
 
-// ClearComponents returns a new WebhookMessageCreate with no [LayoutComponent] values.
+// ClearComponents returns a new [WebhookMessageCreate] with no [LayoutComponent] values.
 func (m WebhookMessageCreate) ClearComponents() WebhookMessageCreate {
 	m.Components = []LayoutComponent{}
 	return m
 }
 
-// WithFiles returns a new WebhookMessageCreate with the provided [File] values.
+// WithFiles returns a new [WebhookMessageCreate] with the provided [File] values.
 func (m WebhookMessageCreate) WithFiles(files ...*File) WebhookMessageCreate {
 	m.Files = files
 	return m
 }
 
-// UpdateFile returns a new WebhookMessageCreate with the provided [File] at the index.
+// UpdateFile returns a new [WebhookMessageCreate] with the provided [File] at the index.
 func (m WebhookMessageCreate) UpdateFile(i int, file *File) WebhookMessageCreate {
 	if len(m.Files) > i {
 		m.Files = slices.Clone(m.Files)
@@ -217,19 +217,19 @@ func (m WebhookMessageCreate) UpdateFile(i int, file *File) WebhookMessageCreate
 	return m
 }
 
-// AddFiles returns a new WebhookMessageCreate with the [File] values added.
+// AddFiles returns a new [WebhookMessageCreate] with the [File] values added.
 func (m WebhookMessageCreate) AddFiles(files ...*File) WebhookMessageCreate {
 	m.Files = append(m.Files, files...)
 	return m
 }
 
-// AddFile returns a new WebhookMessageCreate with a [File] added.
+// AddFile returns a new [WebhookMessageCreate] with a [File] added.
 func (m WebhookMessageCreate) AddFile(name string, description string, reader io.Reader, flags ...FileFlags) WebhookMessageCreate {
 	m.Files = append(m.Files, NewFile(name, description, reader, flags...))
 	return m
 }
 
-// RemoveFile returns a new WebhookMessageCreate with the [File] at the index removed.
+// RemoveFile returns a new [WebhookMessageCreate] with the [File] at the index removed.
 func (m WebhookMessageCreate) RemoveFile(i int) WebhookMessageCreate {
 	if len(m.Files) > i {
 		m.Files = slices.Delete(slices.Clone(m.Files), i, i+1)
@@ -237,47 +237,47 @@ func (m WebhookMessageCreate) RemoveFile(i int) WebhookMessageCreate {
 	return m
 }
 
-// ClearFiles returns a new WebhookMessageCreate with no [File] values.
+// ClearFiles returns a new [WebhookMessageCreate] with no [File] values.
 func (m WebhookMessageCreate) ClearFiles() WebhookMessageCreate {
 	m.Files = []*File{}
 	return m
 }
 
-// WithAllowedMentions returns a new WebhookMessageCreate with the provided [AllowedMentions].
+// WithAllowedMentions returns a new [WebhookMessageCreate] with the provided [AllowedMentions].
 func (m WebhookMessageCreate) WithAllowedMentions(allowedMentions *AllowedMentions) WebhookMessageCreate {
 	m.AllowedMentions = allowedMentions
 	return m
 }
 
-// ClearAllowedMentions returns a new WebhookMessageCreate with no [AllowedMentions].
+// ClearAllowedMentions returns a new [WebhookMessageCreate] with no [AllowedMentions].
 func (m WebhookMessageCreate) ClearAllowedMentions() WebhookMessageCreate {
 	return m.WithAllowedMentions(nil)
 }
 
-// WithFlags returns a new WebhookMessageCreate with the provided message flags.
+// WithFlags returns a new [WebhookMessageCreate] with the provided message flags.
 func (m WebhookMessageCreate) WithFlags(flags ...MessageFlags) WebhookMessageCreate {
 	m.Flags = m.Flags.Add(flags...)
 	return m
 }
 
-// AddFlags returns a new WebhookMessageCreate with the provided [MessageFlags] added.
+// AddFlags returns a new [WebhookMessageCreate] with the provided [MessageFlags] added.
 func (m WebhookMessageCreate) AddFlags(flags ...MessageFlags) WebhookMessageCreate {
 	m.Flags = m.Flags.Add(flags...)
 	return m
 }
 
-// RemoveFlags returns a new WebhookMessageCreate with the provided [MessageFlags] removed.
+// RemoveFlags returns a new [WebhookMessageCreate] with the provided [MessageFlags] removed.
 func (m WebhookMessageCreate) RemoveFlags(flags ...MessageFlags) WebhookMessageCreate {
 	m.Flags = m.Flags.Remove(flags...)
 	return m
 }
 
-// ClearFlags returns a new WebhookMessageCreate with no [MessageFlags].
+// ClearFlags returns a new [WebhookMessageCreate] with no [MessageFlags].
 func (m WebhookMessageCreate) ClearFlags() WebhookMessageCreate {
 	return m.WithFlags(MessageFlagsNone)
 }
 
-// WithIsComponentsV2 returns a new WebhookMessageCreate with [MessageFlagIsComponentsV2] added/removed.
+// WithIsComponentsV2 returns a new [WebhookMessageCreate] with [MessageFlagIsComponentsV2] added/removed.
 // Once a message with the flag has been sent, it cannot be removed by editing the message.
 func (m WebhookMessageCreate) WithIsComponentsV2(isComponentV2 bool) WebhookMessageCreate {
 	if isComponentV2 {
@@ -288,7 +288,7 @@ func (m WebhookMessageCreate) WithIsComponentsV2(isComponentV2 bool) WebhookMess
 	return m
 }
 
-// WithSuppressEmbeds returns a new WebhookMessageCreate with [MessageFlagSuppressEmbeds] added/removed.
+// WithSuppressEmbeds returns a new [WebhookMessageCreate] with [MessageFlagSuppressEmbeds] added/removed.
 func (m WebhookMessageCreate) WithSuppressEmbeds(suppressEmbeds bool) WebhookMessageCreate {
 	if suppressEmbeds {
 		m.Flags = m.Flags.Add(MessageFlagSuppressEmbeds)
@@ -298,7 +298,7 @@ func (m WebhookMessageCreate) WithSuppressEmbeds(suppressEmbeds bool) WebhookMes
 	return m
 }
 
-// WithSuppressNotifications returns a new WebhookMessageCreate with [MessageFlagSuppressNotifications] added/removed.
+// WithSuppressNotifications returns a new [WebhookMessageCreate] with [MessageFlagSuppressNotifications] added/removed.
 func (m WebhookMessageCreate) WithSuppressNotifications(suppressNotifications bool) WebhookMessageCreate {
 	if suppressNotifications {
 		m.Flags = m.Flags.Add(MessageFlagSuppressNotifications)
@@ -308,25 +308,25 @@ func (m WebhookMessageCreate) WithSuppressNotifications(suppressNotifications bo
 	return m
 }
 
-// WithThreadName returns a new WebhookMessageCreate with the provided thread name.
+// WithThreadName returns a new [WebhookMessageCreate] with the provided thread name.
 func (m WebhookMessageCreate) WithThreadName(threadName string) WebhookMessageCreate {
 	m.ThreadName = threadName
 	return m
 }
 
-// WithAppliedTags returns a new WebhookMessageCreate with the provided applied tags ([ChannelTag] ids).
+// WithAppliedTags returns a new [WebhookMessageCreate] with the provided applied tags ([ChannelTag] ids).
 func (m WebhookMessageCreate) WithAppliedTags(appliedTags ...snowflake.ID) WebhookMessageCreate {
 	m.AppliedTags = appliedTags
 	return m
 }
 
-// AddAppliedTags returns a new WebhookMessageCreate with the provided applied tags added.
+// AddAppliedTags returns a new [WebhookMessageCreate] with the provided applied tags added.
 func (m WebhookMessageCreate) AddAppliedTags(appliedTags ...snowflake.ID) WebhookMessageCreate {
 	m.AppliedTags = append(m.AppliedTags, appliedTags...)
 	return m
 }
 
-// RemoveAppliedTag returns a new WebhookMessageCreate with the provided applied tag removed.
+// RemoveAppliedTag returns a new [WebhookMessageCreate] with the provided applied tag removed.
 func (m WebhookMessageCreate) RemoveAppliedTag(tagId snowflake.ID) WebhookMessageCreate {
 	m.AppliedTags = slices.DeleteFunc(slices.Clone(m.AppliedTags), func(id snowflake.ID) bool {
 		return id == tagId
@@ -334,19 +334,19 @@ func (m WebhookMessageCreate) RemoveAppliedTag(tagId snowflake.ID) WebhookMessag
 	return m
 }
 
-// ClearAppliedTags returns a new WebhookMessageCreate with no applied tags.
+// ClearAppliedTags returns a new [WebhookMessageCreate] with no applied tags.
 func (m WebhookMessageCreate) ClearAppliedTags() WebhookMessageCreate {
 	m.AppliedTags = []snowflake.ID{}
 	return m
 }
 
-// WithPoll returns a new WebhookMessageCreate with the provided [Poll].
+// WithPoll returns a new [WebhookMessageCreate] with the provided [Poll].
 func (m WebhookMessageCreate) WithPoll(poll PollCreate) WebhookMessageCreate {
 	m.Poll = &poll
 	return m
 }
 
-// ClearPoll returns a new WebhookMessageCreate with no [Poll].
+// ClearPoll returns a new [WebhookMessageCreate] with no [Poll].
 func (m WebhookMessageCreate) ClearPoll() WebhookMessageCreate {
 	m.Poll = nil
 	return m

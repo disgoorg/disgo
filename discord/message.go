@@ -107,7 +107,7 @@ const (
 	MessageTypePollResult
 )
 
-// System returns whether the MessageType is a system message type.
+// System returns whether the [MessageType] is a system message type.
 // All types except [MessageTypeDefault], [MessageTypeReply], [MessageTypeSlashCommand], [MessageTypeThreadStarterMessage] and [MessageTypeContextMenuCommand] are considered system messages.
 func (t MessageType) System() bool {
 	switch t {
@@ -119,7 +119,7 @@ func (t MessageType) System() bool {
 	}
 }
 
-// Deleteable returns whether a [Message] of this MessageType can be deleted.
+// Deleteable returns whether a [Message] of this [MessageType] can be deleted.
 //
 // See: https://discord.com/developers/docs/resources/message#message-object-message-types
 func (t MessageType) Deleteable() bool {
@@ -241,7 +241,7 @@ type Message struct {
 	Nonce Nonce `json:"nonce,omitempty"`
 }
 
-// UnmarshalJSON unmarshals the Message, decoding its components and setting the [Member.GuildID] if present.
+// UnmarshalJSON unmarshals the [Message], decoding its components and setting the [Member.GuildID] if present.
 func (m *Message) UnmarshalJSON(data []byte) error {
 	type message Message
 	var v struct {
@@ -469,7 +469,7 @@ type PartialMessage struct {
 	Components []LayoutComponent `json:"components,omitempty"`
 }
 
-// UnmarshalJSON unmarshals the PartialMessage, decoding its components.
+// UnmarshalJSON unmarshals the [PartialMessage], decoding its components.
 func (m *PartialMessage) UnmarshalJSON(data []byte) error {
 	type partialMessage PartialMessage
 	var v struct {
@@ -651,7 +651,7 @@ func unmarshalComponents(components []UnmarshalComponent) []LayoutComponent {
 // Nonce is a string or int used for validating a [Message] was sent.
 type Nonce string
 
-// UnmarshalJSON unmarshals the Nonce from a string or int.
+// UnmarshalJSON unmarshals the [Nonce] from a string or int.
 func (n *Nonce) UnmarshalJSON(b []byte) error {
 	if bytes.Equal(b, []byte("null")) {
 		return nil

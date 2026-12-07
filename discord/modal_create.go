@@ -52,25 +52,25 @@ func (m *ModalCreate) UnmarshalJSON(data []byte) error {
 
 func (ModalCreate) interactionCallbackData() {}
 
-// WithCustomID returns a new ModalCreate with the provided custom ID.
+// WithCustomID returns a new [ModalCreate] with the provided custom ID.
 func (m ModalCreate) WithCustomID(customID string) ModalCreate {
 	m.CustomID = customID
 	return m
 }
 
-// WithTitle returns a new ModalCreate with the provided title.
+// WithTitle returns a new [ModalCreate] with the provided title.
 func (m ModalCreate) WithTitle(title string) ModalCreate {
 	m.Title = title
 	return m
 }
 
-// WithComponents returns a new ModalCreate with the provided [LayoutComponent] values.
+// WithComponents returns a new [ModalCreate] with the provided [LayoutComponent] values.
 func (m ModalCreate) WithComponents(components ...LayoutComponent) ModalCreate {
 	m.Components = components
 	return m
 }
 
-// UpdateComponent returns a new ModalCreate with the provided [LayoutComponent] at the index.
+// UpdateComponent returns a new [ModalCreate] with the provided [LayoutComponent] at the index.
 func (m ModalCreate) UpdateComponent(i int, container LayoutComponent) ModalCreate {
 	if len(m.Components) > i {
 		m.Components = slices.Clone(m.Components)
@@ -79,19 +79,19 @@ func (m ModalCreate) UpdateComponent(i int, container LayoutComponent) ModalCrea
 	return m
 }
 
-// AddLabel returns a new ModalCreate with a new [LabelComponent] containing the provided label and component added.
+// AddLabel returns a new [ModalCreate] with a new [LabelComponent] containing the provided label and component added.
 func (m ModalCreate) AddLabel(label string, component LabelSubComponent) ModalCreate {
 	m.Components = append(m.Components, NewLabel(label, component))
 	return m
 }
 
-// AddComponents returns a new ModalCreate with the provided [LayoutComponent] values added.
+// AddComponents returns a new [ModalCreate] with the provided [LayoutComponent] values added.
 func (m ModalCreate) AddComponents(containers ...LayoutComponent) ModalCreate {
 	m.Components = append(m.Components, containers...)
 	return m
 }
 
-// RemoveComponent returns a new ModalCreate with the [LayoutComponent] at the index removed.
+// RemoveComponent returns a new [ModalCreate] with the [LayoutComponent] at the index removed.
 func (m ModalCreate) RemoveComponent(i int) ModalCreate {
 	if len(m.Components) > i {
 		m.Components = slices.Delete(slices.Clone(m.Components), i, i+1)
@@ -99,7 +99,7 @@ func (m ModalCreate) RemoveComponent(i int) ModalCreate {
 	return m
 }
 
-// ClearComponents returns a new ModalCreate with no [LayoutComponent] values.
+// ClearComponents returns a new [ModalCreate] with no [LayoutComponent] values.
 func (m ModalCreate) ClearComponents() ModalCreate {
 	m.Components = []LayoutComponent{}
 	return m

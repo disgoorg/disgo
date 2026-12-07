@@ -64,7 +64,7 @@ func WithRateLimiter(rateLimiter RateLimiter) ClientConfigOpt {
 }
 
 // WithRateLimiterConfigOpts applies [RateLimiterConfigOpt] values to the default [RateLimiter].
-// They are ignored when a custom RateLimiter is set via [WithRateLimiter].
+// They are ignored when a custom [RateLimiter] is set via [WithRateLimiter].
 func WithRateLimiterConfigOpts(opts ...RateLimiterConfigOpt) ClientConfigOpt {
 	return func(config *clientConfig) {
 		config.RateLimiterConfigOpts = append(config.RateLimiterConfigOpts, opts...)
@@ -72,7 +72,7 @@ func WithRateLimiterConfigOpts(opts ...RateLimiterConfigOpt) ClientConfigOpt {
 }
 
 // WithDefaultRateLimiterConfigOpts applies [RateLimiterConfigOpt] values to the default [RateLimiter] and prepends them to the existing ones.
-// They are ignored when a custom RateLimiter is set via [WithRateLimiter].
+// They are ignored when a custom [RateLimiter] is set via [WithRateLimiter].
 func WithDefaultRateLimiterConfigOpts(opts ...RateLimiterConfigOpt) ClientConfigOpt {
 	return func(config *clientConfig) {
 		config.RateLimiterConfigOpts = append(opts, config.RateLimiterConfigOpts...)

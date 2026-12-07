@@ -39,12 +39,12 @@ const (
 	IconTypeUnknown = IconTypeJPEG
 )
 
-// MIME returns the mimetype string of the IconType.
+// MIME returns the mimetype string of the [IconType].
 func (t IconType) MIME() string {
 	return string(t)
 }
 
-// Header returns the data URI header for the IconType (e.g. "data:image/png;base64").
+// Header returns the data URI header for the [IconType] (e.g. "data:image/png;base64").
 func (t IconType) Header() string {
 	return "data:" + string(t) + ";base64"
 }
@@ -98,7 +98,7 @@ var (
 )
 
 // Icon represents a base64 encoded image with its mimetype, used for icons in discord.
-// Use [NewIcon], [NewIconRaw], [ParseIcon], or [ParseIconRaw] to create a new Icon.
+// Use [NewIcon], [NewIconRaw], [ParseIcon], or [ParseIconRaw] to create a new [Icon].
 //
 // See: https://discord.com/developers/docs/reference#image-data
 type Icon struct {
@@ -108,13 +108,13 @@ type Icon struct {
 	Data []byte
 }
 
-// MarshalJSON marshals the Icon into its data URI string representation.
+// MarshalJSON marshals the [Icon] into its data URI string representation.
 func (i Icon) MarshalJSON() ([]byte, error) {
 	return json.Marshal(i.String())
 }
 
 // String formats the icon into the correct data URI format for discord.
-// It returns an empty string if the Icon has no data.
+// It returns an empty string if the [Icon] has no data.
 //
 // See: https://discord.com/developers/docs/reference#image-data
 func (i Icon) String() string {

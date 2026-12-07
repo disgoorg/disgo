@@ -64,7 +64,7 @@ func (e AccessTokenResponse) MarshalJSON() ([]byte, error) {
 // See: https://discord.com/developers/docs/topics/oauth2#authorization-code-grant
 type GrantType string
 
-// Discord's supported GrantType values.
+// Discord's supported [GrantType] values.
 const (
 	// GrantTypeAuthorizationCode is used to exchange an authorization code for an access token.
 	GrantTypeAuthorizationCode GrantType = "authorization_code"
@@ -72,7 +72,7 @@ const (
 	GrantTypeRefreshToken GrantType = "refresh_token"
 )
 
-// String returns the GrantType as a string.
+// String returns the [GrantType] as a string.
 func (t GrantType) String() string {
 	return string(t)
 }

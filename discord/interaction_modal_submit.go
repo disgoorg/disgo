@@ -20,7 +20,7 @@ type ModalSubmitInteraction struct {
 	Message *Message `json:"message,omitempty"`
 }
 
-// UnmarshalJSON unmarshals the ModalSubmitInteraction.
+// UnmarshalJSON unmarshals the [ModalSubmitInteraction].
 func (i *ModalSubmitInteraction) UnmarshalJSON(data []byte) error {
 	var interaction struct {
 		rawInteraction
@@ -60,7 +60,7 @@ func (i *ModalSubmitInteraction) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
-// MarshalJSON marshals the ModalSubmitInteraction.
+// MarshalJSON marshals the [ModalSubmitInteraction].
 func (i ModalSubmitInteraction) MarshalJSON() ([]byte, error) {
 	return json.Marshal(struct {
 		rawInteraction
@@ -111,7 +111,7 @@ type ModalSubmitInteractionData struct {
 	Resolved ResolvedData `json:"resolved"`
 }
 
-// UnmarshalJSON unmarshals the ModalSubmitInteractionData and its components.
+// UnmarshalJSON unmarshals the [ModalSubmitInteractionData] and its components.
 func (d *ModalSubmitInteractionData) UnmarshalJSON(data []byte) error {
 	var iData struct {
 		CustomID   string               `json:"custom_id"`

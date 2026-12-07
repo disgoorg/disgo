@@ -32,7 +32,7 @@ type EventInteractionCreate struct {
 	discord.Interaction
 }
 
-// UnmarshalJSON unmarshals the EventInteractionCreate from JSON using [discord.UnmarshalInteraction].
+// UnmarshalJSON unmarshals the [EventInteractionCreate] from JSON using [discord.UnmarshalInteraction].
 func (e *EventInteractionCreate) UnmarshalJSON(data []byte) error {
 	interaction, err := discord.UnmarshalInteraction(data)
 	if err != nil {

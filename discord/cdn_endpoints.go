@@ -92,7 +92,7 @@ var (
 // See: https://discord.com/developers/docs/reference#image-formatting-image-formats
 type FileFormat string
 
-// The available FileFormat values.
+// The available [FileFormat] values.
 const (
 	// FileFormatNone is used for [CDNEndpoint] values which do not take a file extension.
 	FileFormatNone FileFormat = ""
@@ -112,12 +112,12 @@ const (
 	FileFormatWebM FileFormat = "webm"
 )
 
-// String returns the string representation of the FileFormat.
+// String returns the string representation of the [FileFormat].
 func (f FileFormat) String() string {
 	return string(f)
 }
 
-// Animated returns true if the FileFormat supports animation.
+// Animated returns true if the [FileFormat] supports animation.
 func (f FileFormat) Animated() bool {
 	switch f {
 	case FileFormatWebP, FileFormatAVIF, FileFormatGIF, FileFormatWebM:
@@ -146,7 +146,7 @@ type CDNEndpoint struct {
 	Formats []FileFormat
 }
 
-// URL returns the full URL of the CDNEndpoint in the given [FileFormat] with the given query values and URL parameters.
+// URL returns the full URL of the [CDNEndpoint] in the given [FileFormat] with the given query values and URL parameters.
 func (e CDNEndpoint) URL(format FileFormat, values QueryValues, params ...any) string {
 	query := values.Encode()
 	if query != "" {
@@ -182,7 +182,7 @@ type CDNConfig struct {
 	Values QueryValues
 }
 
-// Apply applies the given [CDNOpt] values to the CDNConfig.
+// Apply applies the given [CDNOpt] values to the [CDNConfig].
 func (c *CDNConfig) Apply(opts []CDNOpt) {
 	for _, opt := range opts {
 		opt(c)

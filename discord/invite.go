@@ -57,7 +57,7 @@ type Invite struct {
 	Roles []InviteRole `json:"roles"`
 }
 
-// URL returns the invite URL of the Invite.
+// URL returns the invite URL of the [Invite].
 func (i Invite) URL() string {
 	return InviteURL(i.Code)
 }
@@ -161,12 +161,12 @@ type InviteRole struct {
 	Emoji *string `json:"unicode_emoji"`
 }
 
-// String returns the role mention of the InviteRole.
+// String returns the role mention of the [InviteRole].
 func (r InviteRole) String() string {
 	return RoleMention(r.ID)
 }
 
-// Mention returns the role mention of the InviteRole.
+// Mention returns the role mention of the [InviteRole].
 func (r InviteRole) Mention() string {
 	return r.String()
 }
@@ -180,7 +180,7 @@ func (r InviteRole) IconURL(opts ...CDNOpt) *string {
 	return &url
 }
 
-// CreatedAt returns the creation time of the InviteRole, derived from its ID.
+// CreatedAt returns the creation time of the [InviteRole], derived from its ID.
 func (r InviteRole) CreatedAt() time.Time {
 	return r.ID.Time()
 }
@@ -262,7 +262,7 @@ type InviteCreate struct {
 	RoleIDs []snowflake.ID `json:"role_ids,omitempty"`
 }
 
-// ToBody returns the InviteCreate ready for body.
+// ToBody returns the [InviteCreate] ready for body.
 func (i InviteCreate) ToBody() (any, error) {
 	if len(i.TargetUsersFile) > 0 && len(i.TargetUserIDs) > 0 {
 		return nil, errors.New("TargetUsersFile and TargetUserIDs are mutually exclusive, only one can be sent")
@@ -278,7 +278,7 @@ func (i InviteCreate) ToBody() (any, error) {
 // See: https://discord.com/developers/docs/resources/invite#update-target-users
 type InviteTargetUsersUpdate []snowflake.ID
 
-// ToBody returns the InviteTargetUsersUpdate ready for body.
+// ToBody returns the [InviteTargetUsersUpdate] ready for body.
 func (i InviteTargetUsersUpdate) ToBody() (any, error) {
 	return payloadWithTargetUserIDs(nil, i)
 }

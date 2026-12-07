@@ -16,7 +16,7 @@ type AutocompleteInteraction struct {
 	Data AutocompleteInteractionData `json:"data"`
 }
 
-// UnmarshalJSON unmarshals the AutocompleteInteraction.
+// UnmarshalJSON unmarshals the [AutocompleteInteraction].
 func (i *AutocompleteInteraction) UnmarshalJSON(data []byte) error {
 	var interaction struct {
 		rawInteraction
@@ -51,7 +51,7 @@ func (i *AutocompleteInteraction) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
-// MarshalJSON marshals the AutocompleteInteraction.
+// MarshalJSON marshals the [AutocompleteInteraction].
 func (i AutocompleteInteraction) MarshalJSON() ([]byte, error) {
 	return json.Marshal(struct {
 		rawInteraction
@@ -135,7 +135,7 @@ type AutocompleteInteractionData struct {
 	Options map[string]AutocompleteOption
 }
 
-// UnmarshalJSON unmarshals the AutocompleteInteractionData and flattens its sub command group, sub command and options.
+// UnmarshalJSON unmarshals the [AutocompleteInteractionData] and flattens its sub command group, sub command and options.
 func (d *AutocompleteInteractionData) UnmarshalJSON(data []byte) error {
 	var iData rawAutocompleteInteractionData
 
@@ -175,7 +175,7 @@ func (d *AutocompleteInteractionData) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
-// MarshalJSON marshals the AutocompleteInteractionData, nesting the options into its sub command and sub command group again.
+// MarshalJSON marshals the [AutocompleteInteractionData], nesting the options into its sub command and sub command group again.
 func (d AutocompleteInteractionData) MarshalJSON() ([]byte, error) {
 	options := make([]internalAutocompleteOption, 0, len(d.Options))
 	for _, option := range d.Options {

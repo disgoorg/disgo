@@ -215,7 +215,7 @@ const (
 // See: https://discord.com/developers/docs/resources/audit-log#audit-log-change-object-audit-log-change-structure
 type AuditLogChangeKey string
 
-// Common AuditLogChangeKey values.
+// Common [AuditLogChangeKey] values.
 const (
 	// AuditLogChangeKeyAFKChannelID is the "afk_channel_id" change key.
 	AuditLogChangeKeyAFKChannelID AuditLogChangeKey = "afk_channel_id"

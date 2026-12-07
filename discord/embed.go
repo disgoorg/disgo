@@ -14,7 +14,7 @@ import (
 // See: https://discord.com/developers/docs/resources/message#embed-object-embed-types
 type EmbedType string
 
-// Constants for EmbedType.
+// Constants for [EmbedType].
 const (
 	// EmbedTypeRich is a generic embed rendered from embed attributes.
 	EmbedTypeRich EmbedType = "rich"
@@ -86,7 +86,7 @@ type Embed struct {
 	Components []LayoutComponent `json:"components,omitempty"`
 }
 
-// UnmarshalJSON unmarshals the Embed from JSON. [Embed.Components] are only present on [EmbedTypeComponents] embeds.
+// UnmarshalJSON unmarshals the [Embed] from JSON. [Embed.Components] are only present on [EmbedTypeComponents] embeds.
 //
 // See: https://discord.com/developers/docs/link-previews/component-embeds
 func (e *Embed) UnmarshalJSON(data []byte) error {
@@ -117,7 +117,7 @@ func (e *Embed) UnmarshalJSON(data []byte) error {
 // See: https://discord.com/developers/docs/resources/message#embed-object-embed-flags
 type EmbedFlags int
 
-// Constants for EmbedFlags.
+// Constants for [EmbedFlags].
 const (
 	// EmbedFlagsNone means no flags are set.
 	EmbedFlagsNone EmbedFlags = 0
@@ -131,35 +131,35 @@ const (
 	EmbedFlagContainsSelfHarmContent EmbedFlags = 1 << 7
 )
 
-// WithTitle sets the title of the Embed.
+// WithTitle sets the title of the [Embed].
 func (e Embed) WithTitle(title string) Embed {
 	e.Title = title
 	return e
 }
 
-// WithTitlef sets the title of the Embed with format.
+// WithTitlef sets the title of the [Embed] with format.
 func (e Embed) WithTitlef(title string, a ...any) Embed {
 	return e.WithTitle(fmt.Sprintf(title, a...))
 }
 
-// WithDescription sets the description of the Embed.
+// WithDescription sets the description of the [Embed].
 func (e Embed) WithDescription(description string) Embed {
 	e.Description = description
 	return e
 }
 
-// WithDescriptionf sets the description of the Embed with format.
+// WithDescriptionf sets the description of the [Embed] with format.
 func (e Embed) WithDescriptionf(description string, a ...any) Embed {
 	return e.WithDescription(fmt.Sprintf(description, a...))
 }
 
-// WithEmbedAuthor sets the author of the Embed using an [EmbedAuthor].
+// WithEmbedAuthor sets the author of the [Embed] using an [EmbedAuthor].
 func (e Embed) WithEmbedAuthor(author *EmbedAuthor) Embed {
 	e.Author = author
 	return e
 }
 
-// WithAuthor sets the author of the Embed with all properties.
+// WithAuthor sets the author of the [Embed] with all properties.
 func (e Embed) WithAuthor(name string, url string, iconURL string) Embed {
 	if e.Author == nil {
 		e.Author = &EmbedAuthor{}
@@ -170,7 +170,7 @@ func (e Embed) WithAuthor(name string, url string, iconURL string) Embed {
 	return e
 }
 
-// WithAuthorName sets the author name of the Embed.
+// WithAuthorName sets the author name of the [Embed].
 func (e Embed) WithAuthorName(name string) Embed {
 	if e.Author == nil {
 		e.Author = &EmbedAuthor{}
@@ -179,12 +179,12 @@ func (e Embed) WithAuthorName(name string) Embed {
 	return e
 }
 
-// WithAuthorNamef sets the author name of the Embed with format.
+// WithAuthorNamef sets the author name of the [Embed] with format.
 func (e Embed) WithAuthorNamef(name string, a ...any) Embed {
 	return e.WithAuthorName(fmt.Sprintf(name, a...))
 }
 
-// WithAuthorURL sets the author URL of the Embed.
+// WithAuthorURL sets the author URL of the [Embed].
 func (e Embed) WithAuthorURL(url string) Embed {
 	if e.Author == nil {
 		e.Author = &EmbedAuthor{}
@@ -193,12 +193,12 @@ func (e Embed) WithAuthorURL(url string) Embed {
 	return e
 }
 
-// WithAuthorURLf sets the author URL of the Embed with format.
+// WithAuthorURLf sets the author URL of the [Embed] with format.
 func (e Embed) WithAuthorURLf(url string, a ...any) Embed {
 	return e.WithAuthorURL(fmt.Sprintf(url, a...))
 }
 
-// WithAuthorIcon sets the author icon of the Embed.
+// WithAuthorIcon sets the author icon of the [Embed].
 func (e Embed) WithAuthorIcon(iconURL string) Embed {
 	if e.Author == nil {
 		e.Author = &EmbedAuthor{}
@@ -207,25 +207,25 @@ func (e Embed) WithAuthorIcon(iconURL string) Embed {
 	return e
 }
 
-// WithAuthorIconf sets the author icon of the Embed with format.
+// WithAuthorIconf sets the author icon of the [Embed] with format.
 func (e Embed) WithAuthorIconf(iconURL string, a ...any) Embed {
 	return e.WithAuthorIcon(fmt.Sprintf(iconURL, a...))
 }
 
-// WithColor sets the color of the Embed.
+// WithColor sets the color of the [Embed].
 // The color should be an integer representation of a hexadecimal color code (e.g. 0xFF0000 for red).
 func (e Embed) WithColor(color int) Embed {
 	e.Color = color
 	return e
 }
 
-// WithEmbedFooter sets the footer of the Embed using an [EmbedFooter].
+// WithEmbedFooter sets the footer of the [Embed] using an [EmbedFooter].
 func (e Embed) WithEmbedFooter(footer *EmbedFooter) Embed {
 	e.Footer = footer
 	return e
 }
 
-// WithFooter sets the footer text and icon of the Embed.
+// WithFooter sets the footer text and icon of the [Embed].
 func (e Embed) WithFooter(text string, iconURL string) Embed {
 	if e.Footer == nil {
 		e.Footer = &EmbedFooter{}
@@ -235,7 +235,7 @@ func (e Embed) WithFooter(text string, iconURL string) Embed {
 	return e
 }
 
-// WithFooterText sets the footer text of the Embed.
+// WithFooterText sets the footer text of the [Embed].
 func (e Embed) WithFooterText(text string) Embed {
 	if e.Footer == nil {
 		e.Footer = &EmbedFooter{}
@@ -244,12 +244,12 @@ func (e Embed) WithFooterText(text string) Embed {
 	return e
 }
 
-// WithFooterTextf sets the footer text of the Embed with format.
+// WithFooterTextf sets the footer text of the [Embed] with format.
 func (e Embed) WithFooterTextf(text string, a ...any) Embed {
 	return e.WithFooterText(fmt.Sprintf(text, a...))
 }
 
-// WithFooterIcon sets the footer icon of the Embed.
+// WithFooterIcon sets the footer icon of the [Embed].
 func (e Embed) WithFooterIcon(iconURL string) Embed {
 	if e.Footer == nil {
 		e.Footer = &EmbedFooter{}
@@ -258,12 +258,12 @@ func (e Embed) WithFooterIcon(iconURL string) Embed {
 	return e
 }
 
-// WithFooterIconf sets the footer icon of the Embed with format.
+// WithFooterIconf sets the footer icon of the [Embed] with format.
 func (e Embed) WithFooterIconf(iconURL string, a ...any) Embed {
 	return e.WithFooterIcon(fmt.Sprintf(iconURL, a...))
 }
 
-// WithImage sets the image of the Embed.
+// WithImage sets the image of the [Embed].
 func (e Embed) WithImage(url string) Embed {
 	if e.Image == nil {
 		e.Image = &EmbedResource{}
@@ -272,12 +272,12 @@ func (e Embed) WithImage(url string) Embed {
 	return e
 }
 
-// WithImagef sets the image of the Embed with format.
+// WithImagef sets the image of the [Embed] with format.
 func (e Embed) WithImagef(url string, a ...any) Embed {
 	return e.WithImage(fmt.Sprintf(url, a...))
 }
 
-// WithThumbnail sets the thumbnail of the Embed.
+// WithThumbnail sets the thumbnail of the [Embed].
 func (e Embed) WithThumbnail(url string) Embed {
 	if e.Thumbnail == nil {
 		e.Thumbnail = &EmbedResource{}
@@ -286,35 +286,35 @@ func (e Embed) WithThumbnail(url string) Embed {
 	return e
 }
 
-// WithThumbnailf sets the thumbnail of the Embed with format.
+// WithThumbnailf sets the thumbnail of the [Embed] with format.
 func (e Embed) WithThumbnailf(url string, a ...any) Embed {
 	return e.WithThumbnail(fmt.Sprintf(url, a...))
 }
 
-// WithURL sets the URL of the Embed.
+// WithURL sets the URL of the [Embed].
 func (e Embed) WithURL(url string) Embed {
 	e.URL = url
 	return e
 }
 
-// WithURLf sets the URL of the Embed with format.
+// WithURLf sets the URL of the [Embed] with format.
 func (e Embed) WithURLf(url string, a ...any) Embed {
 	return e.WithURL(fmt.Sprintf(url, a...))
 }
 
-// WithTimestamp sets the timestamp of the Embed.
+// WithTimestamp sets the timestamp of the [Embed].
 func (e Embed) WithTimestamp(time time.Time) Embed {
 	e.Timestamp = &time
 	return e
 }
 
-// AddField adds an [EmbedField] to the Embed by name and value.
+// AddField adds an [EmbedField] to the [Embed] by name and value.
 func (e Embed) AddField(name string, value string, inline bool) Embed {
 	e.Fields = append(e.Fields, EmbedField{Name: name, Value: value, Inline: &inline})
 	return e
 }
 
-// WithField replaces the [EmbedField] at index i of the Embed with the given name, value and inline.
+// WithField replaces the [EmbedField] at index i of the [Embed] with the given name, value and inline.
 // It does nothing if there is no field at index i.
 func (e Embed) WithField(i int, name string, value string, inline bool) Embed {
 	if len(e.Fields) > i {
@@ -323,25 +323,25 @@ func (e Embed) WithField(i int, name string, value string, inline bool) Embed {
 	return e
 }
 
-// AddFields adds multiple [EmbedField] values to the Embed.
+// AddFields adds multiple [EmbedField] values to the [Embed].
 func (e Embed) AddFields(fields ...EmbedField) Embed {
 	e.Fields = append(e.Fields, fields...)
 	return e
 }
 
-// WithFields sets the [EmbedField] values of the Embed.
+// WithFields sets the [EmbedField] values of the [Embed].
 func (e Embed) WithFields(fields ...EmbedField) Embed {
 	e.Fields = fields
 	return e
 }
 
-// ClearFields removes all the fields from the Embed.
+// ClearFields removes all the fields from the [Embed].
 func (e Embed) ClearFields() Embed {
 	e.Fields = []EmbedField{}
 	return e
 }
 
-// RemoveField removes a field from the Embed.
+// RemoveField removes a field from the [Embed].
 func (e Embed) RemoveField(i int) Embed {
 	if len(e.Fields) > i {
 		e.Fields = append(e.Fields[:i], e.Fields[i+1:]...)
@@ -375,7 +375,7 @@ func (e Embed) FindAllFields(fieldFindFunc func(field EmbedField) bool) []EmbedF
 // See: https://discord.com/developers/docs/resources/message#embed-object-embed-media-flags
 type EmbedResourceFlags int
 
-// Constants for EmbedResourceFlags.
+// Constants for [EmbedResourceFlags].
 const (
 	// EmbedResourceFlagsNone means no flags are set.
 	EmbedResourceFlagsNone EmbedResourceFlags = 0
@@ -496,7 +496,7 @@ type EmbedField struct {
 // See: https://discord.com/developers/docs/resources/message#embed-fields-by-embed-type-poll-result-embed-fields
 type EmbedFieldPollResult string
 
-// Constants for EmbedFieldPollResult.
+// Constants for [EmbedFieldPollResult].
 const (
 	// EmbedFieldPollResultQuestionText is the question text from the original [Poll].
 	EmbedFieldPollResultQuestionText EmbedFieldPollResult = "poll_question_text"

@@ -54,7 +54,7 @@ type PollCreate struct {
 	LayoutType PollLayoutType `json:"layout_type,omitempty"`
 }
 
-// MarshalJSON marshals the PollCreate, wrapping each answer in a [PollAnswer].
+// MarshalJSON marshals the [PollCreate], wrapping each answer in a [PollAnswer].
 func (p PollCreate) MarshalJSON() ([]byte, error) {
 	type pollCreate PollCreate
 

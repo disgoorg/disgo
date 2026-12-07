@@ -11,7 +11,7 @@ import (
 // See: https://discord.com/developers/docs/resources/auto-moderation#auto-moderation-rule-object-event-types
 type AutoModerationEventType int
 
-// All AutoModerationEventType values.
+// All [AutoModerationEventType] values.
 const (
 	// AutoModerationEventTypeMessageSend is when a [Member] sends or edits a [Message] in the [Guild].
 	AutoModerationEventTypeMessageSend AutoModerationEventType = iota + 1
@@ -24,7 +24,7 @@ const (
 // See: https://discord.com/developers/docs/resources/auto-moderation#auto-moderation-rule-object-trigger-types
 type AutoModerationTriggerType int
 
-// All AutoModerationTriggerType values.
+// All [AutoModerationTriggerType] values.
 const (
 	// AutoModerationTriggerTypeKeyword checks if content contains words from a user defined list of keywords (max 6 per guild).
 	AutoModerationTriggerTypeKeyword AutoModerationTriggerType = iota + 1
@@ -71,7 +71,7 @@ type AutoModerationTriggerMetadata struct {
 // See: https://discord.com/developers/docs/resources/auto-moderation#auto-moderation-rule-object-keyword-preset-types
 type AutoModerationKeywordPreset int
 
-// All AutoModerationKeywordPreset values.
+// All [AutoModerationKeywordPreset] values.
 const (
 	// AutoModerationKeywordPresetProfanity are words that may be considered forms of swearing or cursing.
 	AutoModerationKeywordPresetProfanity AutoModerationKeywordPreset = iota + 1
@@ -86,7 +86,7 @@ const (
 // See: https://discord.com/developers/docs/resources/auto-moderation#auto-moderation-action-object-action-types
 type AutoModerationActionType int
 
-// All AutoModerationActionType values.
+// All [AutoModerationActionType] values.
 const (
 	// AutoModerationActionTypeBlockMessage blocks a [Member]'s [Message] and prevents it from being posted.
 	// A custom explanation can be specified and shown to members whenever their message is blocked.
@@ -156,7 +156,7 @@ type AutoModerationRule struct {
 	ExemptChannels []snowflake.ID `json:"exempt_channels"`
 }
 
-// CreatedAt returns the creation time of the AutoModerationRule, derived from its ID.
+// CreatedAt returns the creation time of the [AutoModerationRule], derived from its ID.
 func (r AutoModerationRule) CreatedAt() time.Time {
 	return r.ID.Time()
 }

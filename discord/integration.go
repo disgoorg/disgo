@@ -59,11 +59,11 @@ type IntegrationApplication struct {
 // See: https://discord.com/developers/docs/resources/guild#integration-object
 type Integration interface {
 	json.Marshaler
-	// Type returns the [IntegrationType] of the Integration.
+	// Type returns the [IntegrationType] of the [Integration].
 	Type() IntegrationType
-	// ID returns the id of the Integration.
+	// ID returns the id of the [Integration].
 	ID() snowflake.ID
-	// CreatedAt returns the creation time of the Integration, derived from its ID.
+	// CreatedAt returns the creation time of the [Integration], derived from its ID.
 	CreatedAt() time.Time
 }
 
@@ -155,7 +155,7 @@ type TwitchIntegration struct {
 	Revoked bool `json:"revoked"`
 }
 
-// MarshalJSON marshals the TwitchIntegration including its type field.
+// MarshalJSON marshals the [TwitchIntegration] including its type field.
 func (i TwitchIntegration) MarshalJSON() ([]byte, error) {
 	type twitchIntegration TwitchIntegration
 	return json.Marshal(struct {
@@ -172,12 +172,12 @@ func (TwitchIntegration) Type() IntegrationType {
 	return IntegrationTypeTwitch
 }
 
-// ID returns the id of the TwitchIntegration.
+// ID returns the id of the [TwitchIntegration].
 func (i TwitchIntegration) ID() snowflake.ID {
 	return i.IntegrationID
 }
 
-// CreatedAt returns the creation time of the TwitchIntegration, derived from its ID.
+// CreatedAt returns the creation time of the [TwitchIntegration], derived from its ID.
 func (i TwitchIntegration) CreatedAt() time.Time {
 	return i.IntegrationID.Time()
 }
@@ -212,7 +212,7 @@ type YouTubeIntegration struct {
 	Revoked bool `json:"revoked"`
 }
 
-// MarshalJSON marshals the YouTubeIntegration including its type field.
+// MarshalJSON marshals the [YouTubeIntegration] including its type field.
 func (i YouTubeIntegration) MarshalJSON() ([]byte, error) {
 	type youTubeIntegration YouTubeIntegration
 	return json.Marshal(struct {
@@ -229,12 +229,12 @@ func (YouTubeIntegration) Type() IntegrationType {
 	return IntegrationTypeYouTube
 }
 
-// ID returns the id of the YouTubeIntegration.
+// ID returns the id of the [YouTubeIntegration].
 func (i YouTubeIntegration) ID() snowflake.ID {
 	return i.IntegrationID
 }
 
-// CreatedAt returns the creation time of the YouTubeIntegration, derived from its ID.
+// CreatedAt returns the creation time of the [YouTubeIntegration], derived from its ID.
 func (i YouTubeIntegration) CreatedAt() time.Time {
 	return i.IntegrationID.Time()
 }
@@ -269,7 +269,7 @@ type BotIntegration struct {
 	Scopes []OAuth2Scope `json:"scopes"`
 }
 
-// MarshalJSON marshals the BotIntegration including its type field.
+// MarshalJSON marshals the [BotIntegration] including its type field.
 func (i BotIntegration) MarshalJSON() ([]byte, error) {
 	type botIntegration BotIntegration
 	return json.Marshal(struct {
@@ -286,12 +286,12 @@ func (BotIntegration) Type() IntegrationType {
 	return IntegrationTypeBot
 }
 
-// ID returns the id of the BotIntegration.
+// ID returns the id of the [BotIntegration].
 func (i BotIntegration) ID() snowflake.ID {
 	return i.IntegrationID
 }
 
-// CreatedAt returns the creation time of the BotIntegration, derived from its ID.
+// CreatedAt returns the creation time of the [BotIntegration], derived from its ID.
 func (i BotIntegration) CreatedAt() time.Time {
 	return i.IntegrationID.Time()
 }
@@ -310,7 +310,7 @@ type GuildSubscriptionIntegration struct {
 	Account IntegrationAccount `json:"account"`
 }
 
-// MarshalJSON marshals the GuildSubscriptionIntegration including its type field.
+// MarshalJSON marshals the [GuildSubscriptionIntegration] including its type field.
 func (i GuildSubscriptionIntegration) MarshalJSON() ([]byte, error) {
 	type subscriptionIntegration GuildSubscriptionIntegration
 	return json.Marshal(struct {
@@ -327,12 +327,12 @@ func (GuildSubscriptionIntegration) Type() IntegrationType {
 	return IntegrationTypeGuildSubscription
 }
 
-// ID returns the id of the GuildSubscriptionIntegration.
+// ID returns the id of the [GuildSubscriptionIntegration].
 func (i GuildSubscriptionIntegration) ID() snowflake.ID {
 	return i.IntegrationID
 }
 
-// CreatedAt returns the creation time of the GuildSubscriptionIntegration, derived from its ID.
+// CreatedAt returns the creation time of the [GuildSubscriptionIntegration], derived from its ID.
 func (i GuildSubscriptionIntegration) CreatedAt() time.Time {
 	return i.IntegrationID.Time()
 }
@@ -354,7 +354,7 @@ type UnknownIntegration struct {
 	Data json.RawMessage `json:"-"`
 }
 
-// UnmarshalJSON unmarshals the UnknownIntegration and keeps a copy of the raw payload in [UnknownIntegration.Data].
+// UnmarshalJSON unmarshals the [UnknownIntegration] and keeps a copy of the raw payload in [UnknownIntegration.Data].
 func (i *UnknownIntegration) UnmarshalJSON(data []byte) error {
 	type unknownIntegration UnknownIntegration
 	var v unknownIntegration
@@ -375,17 +375,17 @@ func (i UnknownIntegration) MarshalJSON() ([]byte, error) {
 	return json.Marshal(unknownIntegration(i))
 }
 
-// Type returns the raw [IntegrationType] of the UnknownIntegration.
+// Type returns the raw [IntegrationType] of the [UnknownIntegration].
 func (i UnknownIntegration) Type() IntegrationType {
 	return i.IntegrationType
 }
 
-// ID returns the id of the UnknownIntegration.
+// ID returns the id of the [UnknownIntegration].
 func (i UnknownIntegration) ID() snowflake.ID {
 	return i.IntegrationID
 }
 
-// CreatedAt returns the creation time of the UnknownIntegration, derived from its ID.
+// CreatedAt returns the creation time of the [UnknownIntegration], derived from its ID.
 func (i UnknownIntegration) CreatedAt() time.Time {
 	return i.IntegrationID.Time()
 }

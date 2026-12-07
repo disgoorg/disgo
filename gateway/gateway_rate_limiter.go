@@ -38,17 +38,17 @@ const (
 //
 // See: https://discord.com/developers/docs/events/gateway#rate-limiting
 type RateLimiter interface {
-	// Close marks the RateLimiter closed and waits for a send already admitted by [RateLimiter.Wait] to finish.
+	// Close marks the [RateLimiter] closed and waits for a send already admitted by [RateLimiter.Wait] to finish.
 	// Wait calls that have not been admitted fail with [ErrRateLimiterClosed].
 	// If the context deadline is exceeded, Close returns immediately; new Wait calls are still rejected.
 	Close(ctx context.Context)
 
-	// Wait waits for the RateLimiter to be ready to send a new message.
+	// Wait waits for the [RateLimiter] to be ready to send a new message.
 	// If the context deadline is exceeded, Wait will return immediately and no message will be sent.
 	// After [RateLimiter.Close], Wait returns [ErrRateLimiterClosed].
 	Wait(ctx context.Context, commandType RateLimiterCommandType) error
 
-	// Unlock unlocks the RateLimiter and allows the next message to be sent.
+	// Unlock unlocks the [RateLimiter] and allows the next message to be sent.
 	Unlock()
 }
 

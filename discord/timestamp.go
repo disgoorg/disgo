@@ -112,17 +112,17 @@ type Timestamp struct {
 	TimestampStyle TimestampStyle
 }
 
-// String returns the Timestamp as markdown.
+// String returns the [Timestamp] as markdown.
 func (t Timestamp) String() string {
 	return t.Format()
 }
 
-// Format returns the Timestamp as markdown.
+// Format returns the [Timestamp] as markdown.
 func (t Timestamp) Format() string {
 	return t.TimestampStyle.Format(t.Unix())
 }
 
-// FormatWith returns the Timestamp as markdown with the given [TimestampStyle].
+// FormatWith returns the [Timestamp] as markdown with the given [TimestampStyle].
 func (t Timestamp) FormatWith(style TimestampStyle) string {
 	return style.Format(t.Unix())
 }

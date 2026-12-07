@@ -10,7 +10,7 @@ import (
 // See: https://discord.com/developers/docs/interactions/application-commands#application-command-permissions-object-application-command-permission-type
 type ApplicationCommandPermissionType int
 
-// All ApplicationCommandPermissionType values.
+// All [ApplicationCommandPermissionType] values.
 const (
 	ApplicationCommandPermissionTypeRole ApplicationCommandPermissionType = iota + 1
 	ApplicationCommandPermissionTypeUser

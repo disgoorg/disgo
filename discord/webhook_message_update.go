@@ -32,7 +32,7 @@ type WebhookMessageUpdate struct {
 	// Embeds are up to 10 embeds ([Embed]) of rich content.
 	Embeds *[]Embed `json:"embeds,omitempty"`
 	// Components are the components ([LayoutComponent]) to include with the message.
-	// Application-owned webhooks can always send components. Non-application-owned webhooks cannot send interactive components,
+	// [Application]-owned webhooks can always send components. Non-application-owned webhooks cannot send interactive components,
 	// and the components field will be ignored unless they set the with_components query param.
 	Components *[]LayoutComponent `json:"components,omitempty"`
 	// Attachments are the attached files to keep and their metadata ([AttachmentUpdate]).
@@ -50,7 +50,7 @@ type WebhookMessageUpdate struct {
 	Flags *MessageFlags `json:"flags,omitempty"`
 }
 
-// UnmarshalJSON unmarshals the WebhookMessageUpdate, decoding its components.
+// UnmarshalJSON unmarshals the [WebhookMessageUpdate], decoding its components.
 func (m *WebhookMessageUpdate) UnmarshalJSON(data []byte) error {
 	type webhookMessageUpdate WebhookMessageUpdate
 	var v struct {
@@ -72,7 +72,7 @@ func (m *WebhookMessageUpdate) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
-// ToBody returns the WebhookMessageUpdate ready for body.
+// ToBody returns the [WebhookMessageUpdate] ready for body.
 func (m WebhookMessageUpdate) ToBody() (any, error) {
 	if len(m.Files) > 0 {
 		for _, attachmentCreate := range parseAttachments(m.Files) {
@@ -86,29 +86,29 @@ func (m WebhookMessageUpdate) ToBody() (any, error) {
 	return m, nil
 }
 
-// WithContent returns a new WebhookMessageUpdate with the provided content.
+// WithContent returns a new [WebhookMessageUpdate] with the provided content.
 func (m WebhookMessageUpdate) WithContent(content string) WebhookMessageUpdate {
 	m.Content = &content
 	return m
 }
 
-// WithContentf returns a new WebhookMessageUpdate with the formatted content.
+// WithContentf returns a new [WebhookMessageUpdate] with the formatted content.
 func (m WebhookMessageUpdate) WithContentf(content string, a ...any) WebhookMessageUpdate {
 	return m.WithContent(fmt.Sprintf(content, a...))
 }
 
-// ClearContent returns a new WebhookMessageUpdate with no content.
+// ClearContent returns a new [WebhookMessageUpdate] with no content.
 func (m WebhookMessageUpdate) ClearContent() WebhookMessageUpdate {
 	return m.WithContent("")
 }
 
-// WithEmbeds returns a new WebhookMessageUpdate with the provided [Embed] values.
+// WithEmbeds returns a new [WebhookMessageUpdate] with the provided [Embed] values.
 func (m WebhookMessageUpdate) WithEmbeds(embeds ...Embed) WebhookMessageUpdate {
 	m.Embeds = &embeds
 	return m
 }
 
-// WithEmbed returns a new WebhookMessageUpdate with the provided [Embed] at the index.
+// WithEmbed returns a new [WebhookMessageUpdate] with the provided [Embed] at the index.
 func (m WebhookMessageUpdate) WithEmbed(i int, embed Embed) WebhookMessageUpdate {
 	if m.Embeds == nil {
 		m.Embeds = &[]Embed{}
@@ -121,7 +121,7 @@ func (m WebhookMessageUpdate) WithEmbed(i int, embed Embed) WebhookMessageUpdate
 	return m
 }
 
-// AddEmbeds returns a new WebhookMessageUpdate with the provided embeds added.
+// AddEmbeds returns a new [WebhookMessageUpdate] with the provided embeds added.
 func (m WebhookMessageUpdate) AddEmbeds(embeds ...Embed) WebhookMessageUpdate {
 	if m.Embeds == nil {
 		m.Embeds = &[]Embed{}
@@ -131,7 +131,7 @@ func (m WebhookMessageUpdate) AddEmbeds(embeds ...Embed) WebhookMessageUpdate {
 	return m
 }
 
-// RemoveEmbed returns a new WebhookMessageUpdate with the embed at the index removed.
+// RemoveEmbed returns a new [WebhookMessageUpdate] with the embed at the index removed.
 func (m WebhookMessageUpdate) RemoveEmbed(i int) WebhookMessageUpdate {
 	if m.Embeds == nil {
 		m.Embeds = &[]Embed{}
@@ -143,19 +143,19 @@ func (m WebhookMessageUpdate) RemoveEmbed(i int) WebhookMessageUpdate {
 	return m
 }
 
-// ClearEmbeds returns a new WebhookMessageUpdate with no embeds.
+// ClearEmbeds returns a new [WebhookMessageUpdate] with no embeds.
 func (m WebhookMessageUpdate) ClearEmbeds() WebhookMessageUpdate {
 	m.Embeds = &[]Embed{}
 	return m
 }
 
-// WithComponents returns a new WebhookMessageUpdate with the provided [LayoutComponent] values.
+// WithComponents returns a new [WebhookMessageUpdate] with the provided [LayoutComponent] values.
 func (m WebhookMessageUpdate) WithComponents(components ...LayoutComponent) WebhookMessageUpdate {
 	m.Components = &components
 	return m
 }
 
-// UpdateComponent returns a new WebhookMessageUpdate with the provided [LayoutComponent] at the index.
+// UpdateComponent returns a new [WebhookMessageUpdate] with the provided [LayoutComponent] at the index.
 func (m WebhookMessageUpdate) UpdateComponent(id int, component LayoutComponent) WebhookMessageUpdate {
 	if m.Components == nil {
 		return m
@@ -171,7 +171,7 @@ func (m WebhookMessageUpdate) UpdateComponent(id int, component LayoutComponent)
 	return m
 }
 
-// AddActionRow returns a new WebhookMessageUpdate with a new [ActionRowComponent] containing the provided [InteractiveComponent] values added.
+// AddActionRow returns a new [WebhookMessageUpdate] with a new [ActionRowComponent] containing the provided [InteractiveComponent] values added.
 func (m WebhookMessageUpdate) AddActionRow(components ...InteractiveComponent) WebhookMessageUpdate {
 	if m.Components == nil {
 		m.Components = &[]LayoutComponent{}
@@ -181,7 +181,7 @@ func (m WebhookMessageUpdate) AddActionRow(components ...InteractiveComponent) W
 	return m
 }
 
-// AddComponents returns a new WebhookMessageUpdate with the provided [LayoutComponent] values added.
+// AddComponents returns a new [WebhookMessageUpdate] with the provided [LayoutComponent] values added.
 func (m WebhookMessageUpdate) AddComponents(containers ...LayoutComponent) WebhookMessageUpdate {
 	if m.Components == nil {
 		m.Components = &[]LayoutComponent{}
@@ -191,7 +191,7 @@ func (m WebhookMessageUpdate) AddComponents(containers ...LayoutComponent) Webho
 	return m
 }
 
-// RemoveComponent returns a new WebhookMessageUpdate with the [LayoutComponent] with the provided ID removed.
+// RemoveComponent returns a new [WebhookMessageUpdate] with the [LayoutComponent] with the provided ID removed.
 func (m WebhookMessageUpdate) RemoveComponent(id int) WebhookMessageUpdate {
 	if m.Components == nil {
 		return m
@@ -206,19 +206,19 @@ func (m WebhookMessageUpdate) RemoveComponent(id int) WebhookMessageUpdate {
 	return m
 }
 
-// ClearComponents returns a new WebhookMessageUpdate with no [LayoutComponent] values.
+// ClearComponents returns a new [WebhookMessageUpdate] with no [LayoutComponent] values.
 func (m WebhookMessageUpdate) ClearComponents() WebhookMessageUpdate {
 	m.Components = &[]LayoutComponent{}
 	return m
 }
 
-// WithFiles returns a new WebhookMessageUpdate with the provided [File] values.
+// WithFiles returns a new [WebhookMessageUpdate] with the provided [File] values.
 func (m WebhookMessageUpdate) WithFiles(files ...*File) WebhookMessageUpdate {
 	m.Files = files
 	return m
 }
 
-// UpdateFile returns a new WebhookMessageUpdate with the [File] at the index.
+// UpdateFile returns a new [WebhookMessageUpdate] with the [File] at the index.
 func (m WebhookMessageUpdate) UpdateFile(i int, file *File) WebhookMessageUpdate {
 	if len(m.Files) > i {
 		m.Files = slices.Clone(m.Files)
@@ -227,25 +227,25 @@ func (m WebhookMessageUpdate) UpdateFile(i int, file *File) WebhookMessageUpdate
 	return m
 }
 
-// AddFiles returns a new WebhookMessageUpdate with the [File] values added.
+// AddFiles returns a new [WebhookMessageUpdate] with the [File] values added.
 func (m WebhookMessageUpdate) AddFiles(files ...*File) WebhookMessageUpdate {
 	m.Files = append(m.Files, files...)
 	return m
 }
 
-// AddFile returns a new WebhookMessageUpdate with a [File] added.
+// AddFile returns a new [WebhookMessageUpdate] with a [File] added.
 func (m WebhookMessageUpdate) AddFile(name string, description string, reader io.Reader, flags ...FileFlags) WebhookMessageUpdate {
 	m.Files = append(m.Files, NewFile(name, description, reader, flags...))
 	return m
 }
 
-// ClearFiles returns a new WebhookMessageUpdate with no [File] values.
+// ClearFiles returns a new [WebhookMessageUpdate] with no [File] values.
 func (m WebhookMessageUpdate) ClearFiles() WebhookMessageUpdate {
 	m.Files = []*File{}
 	return m
 }
 
-// RemoveFile returns a new WebhookMessageUpdate with the [File] at the index removed.
+// RemoveFile returns a new [WebhookMessageUpdate] with the [File] at the index removed.
 func (m WebhookMessageUpdate) RemoveFile(i int) WebhookMessageUpdate {
 	if len(m.Files) > i {
 		m.Files = slices.Delete(slices.Clone(m.Files), i, i+1)
@@ -253,7 +253,7 @@ func (m WebhookMessageUpdate) RemoveFile(i int) WebhookMessageUpdate {
 	return m
 }
 
-// RetainAttachments returns a new WebhookMessageUpdate that retains the provided [Attachment] values.
+// RetainAttachments returns a new [WebhookMessageUpdate] that retains the provided [Attachment] values.
 func (m WebhookMessageUpdate) RetainAttachments(attachments ...Attachment) WebhookMessageUpdate {
 	if m.Attachments == nil {
 		m.Attachments = &[]AttachmentUpdate{}
@@ -268,7 +268,7 @@ func (m WebhookMessageUpdate) RetainAttachments(attachments ...Attachment) Webho
 	return m
 }
 
-// RetainAttachmentsByID returns a new WebhookMessageUpdate that retains the [Attachment] values with the provided IDs.
+// RetainAttachmentsByID returns a new [WebhookMessageUpdate] that retains the [Attachment] values with the provided IDs.
 func (m WebhookMessageUpdate) RetainAttachmentsByID(attachmentIDs ...snowflake.ID) WebhookMessageUpdate {
 	if m.Attachments == nil {
 		m.Attachments = &[]AttachmentUpdate{}
@@ -283,7 +283,7 @@ func (m WebhookMessageUpdate) RetainAttachmentsByID(attachmentIDs ...snowflake.I
 	return m
 }
 
-// UpdateAttachment returns a new WebhookMessageUpdate that retains the existing [Attachment] with the provided ID, using the given [AttachmentKeep]
+// UpdateAttachment returns a new [WebhookMessageUpdate] that retains the existing [Attachment] with the provided ID, using the given [AttachmentKeep]
 // to optionally update its description and/or spoiler status. Use [NewAttachmentKeep] together with [AttachmentKeep.WithDescription] and/or
 // [AttachmentKeep.WithSpoiler] to build the update.
 func (m WebhookMessageUpdate) UpdateAttachment(attachment AttachmentKeep) WebhookMessageUpdate {
@@ -295,30 +295,30 @@ func (m WebhookMessageUpdate) UpdateAttachment(attachment AttachmentKeep) Webhoo
 	return m
 }
 
-// WithAllowedMentions returns a new WebhookMessageUpdate with the provided [AllowedMentions].
+// WithAllowedMentions returns a new [WebhookMessageUpdate] with the provided [AllowedMentions].
 func (m WebhookMessageUpdate) WithAllowedMentions(allowedMentions *AllowedMentions) WebhookMessageUpdate {
 	m.AllowedMentions = allowedMentions
 	return m
 }
 
-// ClearAllowedMentions returns a new WebhookMessageUpdate with no [AllowedMentions].
+// ClearAllowedMentions returns a new [WebhookMessageUpdate] with no [AllowedMentions].
 func (m WebhookMessageUpdate) ClearAllowedMentions() WebhookMessageUpdate {
 	return m.WithAllowedMentions(nil)
 }
 
-// WithPoll returns a new WebhookMessageUpdate with the provided [Poll].
+// WithPoll returns a new [WebhookMessageUpdate] with the provided [Poll].
 func (m WebhookMessageUpdate) WithPoll(poll PollCreate) WebhookMessageUpdate {
 	m.Poll = &poll
 	return m
 }
 
-// ClearPoll returns a new WebhookMessageUpdate with no [Poll].
+// ClearPoll returns a new [WebhookMessageUpdate] with no [Poll].
 func (m WebhookMessageUpdate) ClearPoll() WebhookMessageUpdate {
 	m.Poll = nil
 	return m
 }
 
-// WithFlags returns a new WebhookMessageUpdate with the provided [MessageFlags].
+// WithFlags returns a new [WebhookMessageUpdate] with the provided [MessageFlags].
 // Be careful not to override the current flags when editing messages from other users - this will result in a permission error.
 // Use [WebhookMessageUpdate.WithSuppressEmbeds] or [WebhookMessageUpdate.AddFlags] for flags like [MessageFlagSuppressEmbeds].
 func (m WebhookMessageUpdate) WithFlags(flags MessageFlags) WebhookMessageUpdate {
@@ -326,7 +326,7 @@ func (m WebhookMessageUpdate) WithFlags(flags MessageFlags) WebhookMessageUpdate
 	return m
 }
 
-// AddFlags returns a new WebhookMessageUpdate with the provided [MessageFlags] added.
+// AddFlags returns a new [WebhookMessageUpdate] with the provided [MessageFlags] added.
 func (m WebhookMessageUpdate) AddFlags(flags ...MessageFlags) WebhookMessageUpdate {
 	if m.Flags == nil {
 		m.Flags = new(MessageFlags)
@@ -336,7 +336,7 @@ func (m WebhookMessageUpdate) AddFlags(flags ...MessageFlags) WebhookMessageUpda
 	return m
 }
 
-// RemoveFlags returns a new WebhookMessageUpdate with the provided [MessageFlags] removed.
+// RemoveFlags returns a new [WebhookMessageUpdate] with the provided [MessageFlags] removed.
 func (m WebhookMessageUpdate) RemoveFlags(flags ...MessageFlags) WebhookMessageUpdate {
 	if m.Flags == nil {
 		m.Flags = new(MessageFlags)
@@ -346,12 +346,12 @@ func (m WebhookMessageUpdate) RemoveFlags(flags ...MessageFlags) WebhookMessageU
 	return m
 }
 
-// ClearFlags returns a new WebhookMessageUpdate with no [MessageFlags].
+// ClearFlags returns a new [WebhookMessageUpdate] with no [MessageFlags].
 func (m WebhookMessageUpdate) ClearFlags() WebhookMessageUpdate {
 	return m.WithFlags(MessageFlagsNone)
 }
 
-// WithSuppressEmbeds returns a new WebhookMessageUpdate with [MessageFlagSuppressEmbeds] added/removed.
+// WithSuppressEmbeds returns a new [WebhookMessageUpdate] with [MessageFlagSuppressEmbeds] added/removed.
 func (m WebhookMessageUpdate) WithSuppressEmbeds(suppressEmbeds bool) WebhookMessageUpdate {
 	if m.Flags == nil {
 		m.Flags = new(MessageFlags)
@@ -366,7 +366,7 @@ func (m WebhookMessageUpdate) WithSuppressEmbeds(suppressEmbeds bool) WebhookMes
 	return m
 }
 
-// WithIsComponentsV2 returns a new WebhookMessageUpdate with [MessageFlagIsComponentsV2] added/removed.
+// WithIsComponentsV2 returns a new [WebhookMessageUpdate] with [MessageFlagIsComponentsV2] added/removed.
 // Once a message with the flag has been sent, it cannot be removed by editing the message.
 func (m WebhookMessageUpdate) WithIsComponentsV2(isComponentV2 bool) WebhookMessageUpdate {
 	if m.Flags == nil {

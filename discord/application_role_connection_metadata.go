@@ -24,7 +24,7 @@ type ApplicationRoleConnectionMetadata struct {
 // See: https://discord.com/developers/docs/resources/application-role-connection-metadata#application-role-connection-metadata-object-application-role-connection-metadata-type
 type ApplicationRoleConnectionMetadataType int
 
-// All ApplicationRoleConnectionMetadataType values.
+// All [ApplicationRoleConnectionMetadataType] values.
 const (
 	// ApplicationRoleConnectionMetadataTypeIntegerLessThanOrEqual means the metadata value (integer) is less than or equal to the guild's configured value (integer).
 	ApplicationRoleConnectionMetadataTypeIntegerLessThanOrEqual ApplicationRoleConnectionMetadataType = iota + 1

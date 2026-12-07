@@ -22,12 +22,12 @@ const (
 	SoundTypeUnknown = SoundTypeMP3
 )
 
-// MIME returns the MIME type of the SoundType.
+// MIME returns the MIME type of the [SoundType].
 func (t SoundType) MIME() string {
 	return string(t)
 }
 
-// Header returns the data URI header of the SoundType (e.g. "data:audio/mpeg;base64").
+// Header returns the data URI header of the [SoundType] (e.g. "data:audio/mpeg;base64").
 func (t SoundType) Header() string {
 	return "data:" + string(t) + ";base64"
 }
@@ -63,12 +63,12 @@ type Sound struct {
 	Data []byte
 }
 
-// MarshalJSON marshals the Sound as a data URI string.
+// MarshalJSON marshals the [Sound] as a data URI string.
 func (s Sound) MarshalJSON() ([]byte, error) {
 	return json.Marshal(s.String())
 }
 
-// String returns the Sound as a data URI string, or an empty string if no data is set.
+// String returns the [Sound] as a data URI string, or an empty string if no data is set.
 func (s Sound) String() string {
 	if len(s.Data) == 0 {
 		return ""

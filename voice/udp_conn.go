@@ -81,30 +81,30 @@ type (
 		// SetSecretKey sets the transport [EncryptionMode] and secret key used to encrypt and decrypt packets.
 		SetSecretKey(encryptionMode EncryptionMode, secretKey []byte) error
 
-		// SetDeadline sets the read and write deadlines for the UDPConn connection.
+		// SetDeadline sets the read and write deadlines for the [UDPConn] connection.
 		SetDeadline(t time.Time) error
 
-		// SetReadDeadline sets the read deadline for the UDPConn connection.
+		// SetReadDeadline sets the read deadline for the [UDPConn] connection.
 		SetReadDeadline(t time.Time) error
 
-		// SetWriteDeadline sets the write deadline for the UDPConn connection.
+		// SetWriteDeadline sets the write deadline for the [UDPConn] connection.
 		SetWriteDeadline(t time.Time) error
 
-		// Open opens the UDPConn connection and performs IP discovery. It returns our external IP address and port.
+		// Open opens the [UDPConn] connection and performs IP discovery. It returns our external IP address and port.
 		//
 		// See: https://discord.com/developers/docs/topics/voice-connections#ip-discovery
 		Open(ctx context.Context, ip string, port int, ssrc uint32) (string, int, error)
 
-		// Close closes the UDPConn connection.
+		// Close closes the [UDPConn] connection.
 		Close() error
 
-		// Read reads the opus data of a packet from the UDPConn connection into p. This implements the [io.Reader] interface.
+		// Read reads the opus data of a packet from the [UDPConn] connection into p. This implements the [io.Reader] interface.
 		Read(p []byte) (int, error)
 
-		// ReadPacket reads and decrypts the next voice [Packet] from the UDPConn connection.
+		// ReadPacket reads and decrypts the next voice [Packet] from the [UDPConn] connection.
 		ReadPacket() (*Packet, error)
 
-		// Write encrypts the given opus data and writes it as a voice packet to the UDPConn connection. This implements the [io.Writer] interface.
+		// Write encrypts the given opus data and writes it as a voice packet to the [UDPConn] connection. This implements the [io.Writer] interface.
 		Write(p []byte) (int, error)
 	}
 

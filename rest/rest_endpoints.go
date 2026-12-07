@@ -1027,7 +1027,7 @@ type Endpoint struct {
 
 // CompiledEndpoint represents a Discord Rest API endpoint with applied url params & query values.
 type CompiledEndpoint struct {
-	// Endpoint is the [Endpoint] this CompiledEndpoint was compiled from.
+	// Endpoint is the [Endpoint] this [CompiledEndpoint] was compiled from.
 	Endpoint *Endpoint
 
 	// URL is the path of the endpoint with applied url params & query values, relative to the configured [API] url.
@@ -1036,7 +1036,7 @@ type CompiledEndpoint struct {
 	MajorParams string
 }
 
-// Compile compiles an Endpoint to a [CompiledEndpoint] with the given url params & query values.
+// Compile compiles an [Endpoint] to a [CompiledEndpoint] with the given url params & query values.
 func (e *Endpoint) Compile(values discord.QueryValues, params ...any) *CompiledEndpoint {
 	var majorParams []string
 	path := e.Route

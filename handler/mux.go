@@ -154,12 +154,12 @@ func (r *Mux) Use(middlewares ...Middleware) {
 }
 
 // With returns a new [Router] with the given middlewares.
-// The returned Router is not added to the current Router.
+// The returned [Router] is not added to the current [Router].
 func (r *Mux) With(middlewares ...Middleware) Router {
 	return newRouter("", middlewares, nil)
 }
 
-// Group creates a new [Router] and adds it to the current Router.
+// Group creates a new [Router] and adds it to the current [Router].
 func (r *Mux) Group(fn func(router Router)) {
 	router := New()
 	fn(router)

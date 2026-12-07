@@ -128,12 +128,12 @@ const (
 	IntentsNone Intents = 0
 )
 
-// Add returns a new Intents with the given bits added.
+// Add returns a new [Intents] with the given bits added.
 func (i Intents) Add(bits ...Intents) Intents {
 	return flags.Add(i, bits...)
 }
 
-// Remove returns a new Intents with the given bits removed.
+// Remove returns a new [Intents] with the given bits removed.
 func (i Intents) Remove(bits ...Intents) Intents {
 	return flags.Remove(i, bits...)
 }

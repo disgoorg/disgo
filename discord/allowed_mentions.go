@@ -22,7 +22,7 @@ type AllowedMentions struct {
 // See: https://discord.com/developers/docs/resources/message#allowed-mentions-object-allowed-mention-types
 type AllowedMentionType string
 
-// All AllowedMentionType values.
+// All [AllowedMentionType] values.
 const (
 	// AllowedMentionTypeRoles controls [Role] mentions.
 	AllowedMentionTypeRoles AllowedMentionType = "roles"

@@ -52,7 +52,7 @@ type Attachment struct {
 	Application *Application `json:"application,omitempty"`
 }
 
-// CreatedAt returns the creation time of the Attachment, derived from its ID.
+// CreatedAt returns the creation time of the [Attachment], derived from its ID.
 func (a Attachment) CreatedAt() time.Time {
 	return a.ID.Time()
 }
@@ -64,7 +64,7 @@ func (a Attachment) CreatedAt() time.Time {
 // See: https://discord.com/developers/docs/resources/message#attachment-object-attachment-flags
 type AttachmentFlags int
 
-// All AttachmentFlags.
+// All [AttachmentFlags].
 const (
 	// AttachmentFlagIsClip means this attachment is a Clip from a stream.
 	AttachmentFlagIsClip AttachmentFlags = 1 << iota
@@ -84,7 +84,7 @@ const (
 	AttachmentFlagContainsGoreContent
 	// AttachmentFlagContainsSelfHarmContent means this attachment was flagged as self-harm by Discord's content scanning.
 	AttachmentFlagContainsSelfHarmContent
-	// AttachmentFlagsNone is the zero value of AttachmentFlags.
+	// AttachmentFlagsNone is the zero value of [AttachmentFlags].
 	AttachmentFlagsNone AttachmentFlags = 0
 )
 
@@ -120,13 +120,13 @@ type AttachmentKeep struct {
 
 func (AttachmentKeep) attachmentUpdate() {}
 
-// WithDescription returns a new AttachmentKeep with the provided description.
+// WithDescription returns a new [AttachmentKeep] with the provided description.
 func (a AttachmentKeep) WithDescription(description string) AttachmentKeep {
 	a.Description = &description
 	return a
 }
 
-// WithSpoiler returns a new AttachmentKeep with the provided spoiler setting.
+// WithSpoiler returns a new [AttachmentKeep] with the provided spoiler setting.
 func (a AttachmentKeep) WithSpoiler(spoiler bool) AttachmentKeep {
 	a.IsSpoiler = &spoiler
 	return a
@@ -134,7 +134,7 @@ func (a AttachmentKeep) WithSpoiler(spoiler bool) AttachmentKeep {
 
 // NewAttachmentCreate returns a new [AttachmentCreate] with the provided ID and no other fields set.
 //
-// ID must match the n in files[n] of the file this AttachmentCreate describes.
+// ID must match the n in files[n] of the file this [AttachmentCreate] describes.
 func NewAttachmentCreate(id int) AttachmentCreate {
 	return AttachmentCreate{ID: id}
 }
@@ -143,7 +143,7 @@ func NewAttachmentCreate(id int) AttachmentCreate {
 //
 // See: https://discord.com/developers/docs/resources/message#attachment-object-attachment-request-structure
 type AttachmentCreate struct {
-	// ID must match the n in files[n] of the file this AttachmentCreate describes.
+	// ID must match the n in files[n] of the file this [AttachmentCreate] describes.
 	ID int `json:"id"`
 	// Description is the description (alt text) for the file (max 1024 characters).
 	Description string `json:"description,omitempty"`
@@ -154,13 +154,13 @@ type AttachmentCreate struct {
 
 func (AttachmentCreate) attachmentUpdate() {}
 
-// WithDescription returns a new AttachmentCreate with the provided description.
+// WithDescription returns a new [AttachmentCreate] with the provided description.
 func (a AttachmentCreate) WithDescription(description string) AttachmentCreate {
 	a.Description = description
 	return a
 }
 
-// WithSpoiler returns a new AttachmentCreate with the provided spoiler setting.
+// WithSpoiler returns a new [AttachmentCreate] with the provided spoiler setting.
 func (a AttachmentCreate) WithSpoiler(spoiler bool) AttachmentCreate {
 	a.IsSpoiler = &spoiler
 	return a

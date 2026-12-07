@@ -70,7 +70,7 @@ type Router interface {
 	// With returns a new [Router] with the given middlewares.
 	With(middlewares ...Middleware) Router
 
-	// Group creates a new [Router] and adds it to the current Router.
+	// Group creates a new [Router] and adds it to the current [Router].
 	Group(fn func(r Router))
 
 	// Route creates a new sub-router with the given pattern and adds it to the current [Router].

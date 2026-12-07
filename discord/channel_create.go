@@ -60,7 +60,7 @@ func (c GuildTextChannelCreate) Type() ChannelType {
 	return ChannelTypeGuildText
 }
 
-// MarshalJSON marshals the GuildTextChannelCreate to JSON including its channel type.
+// MarshalJSON marshals the [GuildTextChannelCreate] to JSON including its channel type.
 func (c GuildTextChannelCreate) MarshalJSON() ([]byte, error) {
 	type guildTextChannelCreate GuildTextChannelCreate
 	return json.Marshal(struct {
@@ -114,7 +114,7 @@ func (c GuildVoiceChannelCreate) Type() ChannelType {
 	return ChannelTypeGuildVoice
 }
 
-// MarshalJSON marshals the GuildVoiceChannelCreate to JSON including its channel type.
+// MarshalJSON marshals the [GuildVoiceChannelCreate] to JSON including its channel type.
 func (c GuildVoiceChannelCreate) MarshalJSON() ([]byte, error) {
 	type guildVoiceChannelCreate GuildVoiceChannelCreate
 	return json.Marshal(struct {
@@ -153,7 +153,7 @@ func (c GuildCategoryChannelCreate) Type() ChannelType {
 	return ChannelTypeGuildCategory
 }
 
-// MarshalJSON marshals the GuildCategoryChannelCreate to JSON including its channel type.
+// MarshalJSON marshals the [GuildCategoryChannelCreate] to JSON including its channel type.
 func (c GuildCategoryChannelCreate) MarshalJSON() ([]byte, error) {
 	type guildCategoryChannelCreate GuildCategoryChannelCreate
 	return json.Marshal(struct {
@@ -207,7 +207,7 @@ func (c GuildNewsChannelCreate) Type() ChannelType {
 	return ChannelTypeGuildNews
 }
 
-// MarshalJSON marshals the GuildNewsChannelCreate to JSON including its channel type.
+// MarshalJSON marshals the [GuildNewsChannelCreate] to JSON including its channel type.
 func (c GuildNewsChannelCreate) MarshalJSON() ([]byte, error) {
 	type guildNewsChannelCreate GuildNewsChannelCreate
 	return json.Marshal(struct {
@@ -259,7 +259,7 @@ func (c GuildStageVoiceChannelCreate) Type() ChannelType {
 	return ChannelTypeGuildStageVoice
 }
 
-// MarshalJSON marshals the GuildStageVoiceChannelCreate to JSON including its channel type.
+// MarshalJSON marshals the [GuildStageVoiceChannelCreate] to JSON including its channel type.
 func (c GuildStageVoiceChannelCreate) MarshalJSON() ([]byte, error) {
 	type guildStageVoiceChannelCreate GuildStageVoiceChannelCreate
 	return json.Marshal(struct {
@@ -311,7 +311,7 @@ func (c GuildForumChannelCreate) Type() ChannelType {
 	return ChannelTypeGuildForum
 }
 
-// MarshalJSON marshals the GuildForumChannelCreate to JSON including its channel type.
+// MarshalJSON marshals the [GuildForumChannelCreate] to JSON including its channel type.
 func (c GuildForumChannelCreate) MarshalJSON() ([]byte, error) {
 	type guildForumChannelCreate GuildForumChannelCreate
 	return json.Marshal(struct {
@@ -361,7 +361,7 @@ func (c GuildMediaChannelCreate) Type() ChannelType {
 	return ChannelTypeGuildMedia
 }
 
-// MarshalJSON marshals the GuildMediaChannelCreate to JSON including its channel type.
+// MarshalJSON marshals the [GuildMediaChannelCreate] to JSON including its channel type.
 func (c GuildMediaChannelCreate) MarshalJSON() ([]byte, error) {
 	type guildMediaChannelCreate GuildMediaChannelCreate
 	return json.Marshal(struct {

@@ -39,7 +39,7 @@ func MustNewFileType(extension string) FileType {
 // See: https://discord.com/developers/docs/reference#file-type-filtering
 type FileType string
 
-// Preset FileType groups.
+// Preset [FileType] groups.
 //
 // See: https://discord.com/developers/docs/reference#file-type-filtering
 const (
@@ -51,7 +51,7 @@ const (
 	FileTypeGroupAudio FileType = "audio"
 )
 
-// String returns the string representation of the FileType.
+// String returns the string representation of the [FileType].
 func (t FileType) String() string {
 	return string(t)
 }

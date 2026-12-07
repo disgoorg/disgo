@@ -133,7 +133,7 @@ func unmarshalFlagsNew(data any, flags ApplicationFlags) (ApplicationFlags, erro
 	return ApplicationFlags(parsed), nil
 }
 
-// IconURL returns the URL of the Application icon, or nil if the Application has no icon.
+// IconURL returns the URL of the [Application] icon, or nil if the [Application] has no icon.
 func (a Application) IconURL(opts ...CDNOpt) *string {
 	if a.Icon == nil {
 		return nil
@@ -142,7 +142,7 @@ func (a Application) IconURL(opts ...CDNOpt) *string {
 	return &url
 }
 
-// CoverImageURL returns the URL of the Application cover image, or nil if the Application has no cover image.
+// CoverImageURL returns the URL of the [Application] cover image, or nil if the [Application] has no cover image.
 func (a Application) CoverImageURL(opts ...CDNOpt) *string {
 	if a.CoverImage == nil {
 		return nil
@@ -151,7 +151,7 @@ func (a Application) CoverImageURL(opts ...CDNOpt) *string {
 	return &url
 }
 
-// CreatedAt returns the creation time of the Application, derived from its ID.
+// CreatedAt returns the creation time of the [Application], derived from its ID.
 func (a Application) CreatedAt() time.Time {
 	return a.ID.Time()
 }
@@ -250,7 +250,7 @@ type InstallParams struct {
 // See: https://discord.com/developers/docs/topics/oauth2#shared-resources-oauth2-scopes
 type OAuth2Scope string
 
-// All OAuth2Scope values.
+// All [OAuth2Scope] values.
 const (
 	// OAuth2ScopeActivitiesRead allows your app to fetch data from a user's "Now Playing/Recently Played" list - not currently available for apps.
 	OAuth2ScopeActivitiesRead OAuth2Scope = "activities.read"
@@ -317,7 +317,7 @@ const (
 	OAuth2ScopeWebhookIncoming OAuth2Scope = "webhook.incoming"
 )
 
-// String returns the OAuth2Scope as a string.
+// String returns the [OAuth2Scope] as a string.
 func (s OAuth2Scope) String() string {
 	return string(s)
 }
@@ -334,7 +334,7 @@ func JoinScopes(scopes []OAuth2Scope) string {
 	return strings.Join(strScopes, ScopeSeparator)
 }
 
-// SplitScopes splits a string of [OAuth2Scope] values separated by [ScopeSeparator] into a slice of OAuth2Scope values.
+// SplitScopes splits a string of [OAuth2Scope] values separated by [ScopeSeparator] into a slice of [OAuth2Scope] values.
 func SplitScopes(joinedScopes string) []OAuth2Scope {
 	var scopes []OAuth2Scope
 	for _, scope := range strings.Split(joinedScopes, ScopeSeparator) {
@@ -353,7 +353,7 @@ func HasScope(scope OAuth2Scope, scopes ...OAuth2Scope) bool {
 // See: https://discord.com/developers/docs/reference#authentication
 type TokenType string
 
-// All TokenType values.
+// All [TokenType] values.
 const (
 	// TokenTypeBearer is used for OAuth2 bearer tokens.
 	TokenTypeBearer TokenType = "Bearer"
@@ -361,12 +361,12 @@ const (
 	TokenTypeBot TokenType = "Bot"
 )
 
-// String returns the TokenType as a string.
+// String returns the [TokenType] as a string.
 func (t TokenType) String() string {
 	return string(t)
 }
 
-// Apply returns the given token prefixed with the TokenType, ready to be used in the Authorization HTTP header.
+// Apply returns the given token prefixed with the [TokenType], ready to be used in the Authorization HTTP header.
 func (t TokenType) Apply(token string) string {
 	return fmt.Sprintf("%s %s", t.String(), token)
 }
@@ -376,7 +376,7 @@ func (t TokenType) Apply(token string) string {
 // See: https://discord.com/developers/docs/resources/application#application-object-application-flags
 type ApplicationFlags int
 
-// All ApplicationFlags.
+// All [ApplicationFlags].
 const (
 	// ApplicationFlagAutoModerationRuleCreateBadge indicates if an app uses the Auto Moderation API ([AutoModerationRule]).
 	ApplicationFlagAutoModerationRuleCreateBadge = 1 << (iota + 6)
@@ -449,7 +449,7 @@ type Team struct {
 	OwnerID snowflake.ID `json:"owner_user_id"`
 }
 
-// IconURL returns the URL of the Team icon, or nil if the Team has no icon.
+// IconURL returns the URL of the [Team] icon, or nil if the [Team] has no icon.
 func (t Team) IconURL(opts ...CDNOpt) *string {
 	if t.Icon == nil {
 		return nil
@@ -458,7 +458,7 @@ func (t Team) IconURL(opts ...CDNOpt) *string {
 	return &url
 }
 
-// CreatedAt returns the creation time of the Team, derived from its ID.
+// CreatedAt returns the creation time of the [Team], derived from its ID.
 func (t Team) CreatedAt() time.Time {
 	return t.ID.Time()
 }
@@ -482,19 +482,19 @@ type TeamMember struct {
 // See: https://discord.com/developers/docs/topics/teams#data-models-membership-state-enum
 type MembershipState int
 
-// All MembershipState values.
+// All [MembershipState] values.
 const (
 	MembershipStateInvited MembershipState = iota + 1
 	MembershipStateAccepted
 )
 
 // TeamRole is the role of a [TeamMember]. Each role inherits the access of those below it.
-// The owner role is not represented as a TeamRole; use [Team.OwnerID] to identify the owner of the team.
+// The owner role is not represented as a [TeamRole]; use [Team.OwnerID] to identify the owner of the team.
 //
 // See: https://discord.com/developers/docs/topics/teams#team-member-roles-team-member-role-types
 type TeamRole string
 
-// All TeamRole values.
+// All [TeamRole] values.
 const (
 	// TeamRoleAdmin has similar access as owners, except they cannot take destructive actions on the team or team-owned apps.
 	TeamRoleAdmin TeamRole = "admin"
@@ -510,7 +510,7 @@ const (
 // See: https://discord.com/developers/docs/resources/application#application-object-application-integration-types
 type ApplicationIntegrationType int
 
-// All ApplicationIntegrationType values.
+// All [ApplicationIntegrationType] values.
 const (
 	// ApplicationIntegrationTypeGuildInstall means the app is installable to servers ([Guild]).
 	ApplicationIntegrationTypeGuildInstall ApplicationIntegrationType = iota
@@ -567,7 +567,7 @@ type ActivityLocation struct {
 // See: https://discord.com/developers/docs/resources/application#get-application-activity-instance-activity-location-kind-enum
 type ActivityLocationKind string
 
-// All ActivityLocationKind values.
+// All [ActivityLocationKind] values.
 const (
 	// ActivityLocationKindGC means the location is a [GuildChannel].
 	ActivityLocationKindGC ActivityLocationKind = "gc"

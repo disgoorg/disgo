@@ -11,7 +11,7 @@ import (
 // QueryValues holds key value pairs of query values.
 type QueryValues map[string]any
 
-// Encode encodes the QueryValues into a string to append to the url.
+// Encode encodes the [QueryValues] into a string to append to the url.
 func (q QueryValues) Encode() string {
 	values := url.Values{}
 	for k, v := range q {

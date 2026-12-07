@@ -42,7 +42,7 @@ func (e Emoji) Reaction() string {
 	return reaction(e.Name, e.ID)
 }
 
-// Mention returns the string used to send the Emoji in a message.
+// Mention returns the string used to send the [Emoji] in a message.
 func (e Emoji) Mention() string {
 	if e.Animated {
 		return AnimatedEmojiMention(e.ID, e.Name)
@@ -50,17 +50,17 @@ func (e Emoji) Mention() string {
 	return EmojiMention(e.ID, e.Name)
 }
 
-// String returns the Emoji formatted as a mention. See [Emoji.Mention].
+// String returns the [Emoji] formatted as a mention. See [Emoji.Mention].
 func (e Emoji) String() string {
 	return e.Mention()
 }
 
-// URL returns the CDN URL of the custom Emoji, formatted with the given [CDNOpt] values.
+// URL returns the CDN URL of the custom [Emoji], formatted with the given [CDNOpt] values.
 func (e Emoji) URL(opts ...CDNOpt) string {
 	return formatAssetURL(CustomEmoji, opts, e.ID)
 }
 
-// CreatedAt returns the creation time of the Emoji derived from its ID. It returns the zero time if the ID is 0.
+// CreatedAt returns the creation time of the [Emoji] derived from its ID. It returns the zero time if the ID is 0.
 func (e Emoji) CreatedAt() time.Time {
 	if e.ID == 0 {
 		return time.Time{}

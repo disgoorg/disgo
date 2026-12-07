@@ -30,7 +30,7 @@ type RateLimiter interface {
 	// MaxRetries returns the maximum number of retries the client should do when receiving a 429 response.
 	MaxRetries() int
 
-	// Close marks the RateLimiter closed and waits for requests already admitted by [RateLimiter.Wait] to finish.
+	// Close marks the [RateLimiter] closed and waits for requests already admitted by [RateLimiter.Wait] to finish.
 	// Wait calls that have not been admitted fail with [ErrRateLimiterClosed].
 	// If the context deadline is exceeded, Close returns immediately; new Wait calls are still rejected.
 	Close(ctx context.Context)

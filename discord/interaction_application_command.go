@@ -18,7 +18,7 @@ type ApplicationCommandInteraction struct {
 	Data ApplicationCommandInteractionData `json:"data"`
 }
 
-// UnmarshalJSON unmarshals the ApplicationCommandInteraction and its data into the concrete [ApplicationCommandInteractionData] type.
+// UnmarshalJSON unmarshals the [ApplicationCommandInteraction] and its data into the concrete [ApplicationCommandInteractionData] type.
 // For message commands in a guild, the [Message.GuildID] of the resolved messages is populated by disgo.
 func (i *ApplicationCommandInteraction) UnmarshalJSON(data []byte) error {
 	var interaction struct {
@@ -99,7 +99,7 @@ func (i *ApplicationCommandInteraction) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
-// MarshalJSON marshals the ApplicationCommandInteraction.
+// MarshalJSON marshals the [ApplicationCommandInteraction].
 func (i ApplicationCommandInteraction) MarshalJSON() ([]byte, error) {
 	return json.Marshal(struct {
 		rawInteraction
@@ -224,7 +224,7 @@ type SlashCommandInteractionData struct {
 	Options map[string]SlashCommandOption
 }
 
-// UnmarshalJSON unmarshals the SlashCommandInteractionData and flattens its sub command group, sub command and options.
+// UnmarshalJSON unmarshals the [SlashCommandInteractionData] and flattens its sub command group, sub command and options.
 func (d *SlashCommandInteractionData) UnmarshalJSON(data []byte) error {
 	var iData rawSlashCommandInteractionData
 
@@ -265,7 +265,7 @@ func (d *SlashCommandInteractionData) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
-// MarshalJSON marshals the SlashCommandInteractionData, nesting the options into its sub command and sub command group again.
+// MarshalJSON marshals the [SlashCommandInteractionData], nesting the options into its sub command and sub command group again.
 func (d SlashCommandInteractionData) MarshalJSON() ([]byte, error) {
 	options := make([]internalSlashCommandOption, 0, len(d.Options))
 	for _, option := range d.Options {
@@ -402,7 +402,7 @@ func (d SlashCommandInteractionData) OptUser(name string) (User, bool) {
 	return User{}, false
 }
 
-// User returns the resolved [User] of the option with the given name, or an empty User if not found.
+// User returns the resolved [User] of the option with the given name, or an empty [User] if not found.
 func (d SlashCommandInteractionData) User(name string) User {
 	if user, ok := d.OptUser(name); ok {
 		return user
@@ -420,7 +420,7 @@ func (d SlashCommandInteractionData) OptMember(name string) (ResolvedMember, boo
 	return ResolvedMember{}, false
 }
 
-// Member returns the resolved [ResolvedMember] of the option with the given name, or an empty ResolvedMember if not found.
+// Member returns the resolved [ResolvedMember] of the option with the given name, or an empty [ResolvedMember] if not found.
 func (d SlashCommandInteractionData) Member(name string) ResolvedMember {
 	if member, ok := d.OptMember(name); ok {
 		return member
@@ -438,7 +438,7 @@ func (d SlashCommandInteractionData) OptChannel(name string) (ResolvedChannel, b
 	return ResolvedChannel{}, false
 }
 
-// Channel returns the resolved [ResolvedChannel] of the option with the given name, or an empty ResolvedChannel if not found.
+// Channel returns the resolved [ResolvedChannel] of the option with the given name, or an empty [ResolvedChannel] if not found.
 func (d SlashCommandInteractionData) Channel(name string) ResolvedChannel {
 	if channel, ok := d.OptChannel(name); ok {
 		return channel
@@ -456,7 +456,7 @@ func (d SlashCommandInteractionData) OptRole(name string) (Role, bool) {
 	return Role{}, false
 }
 
-// Role returns the resolved [Role] of the option with the given name, or an empty Role if not found.
+// Role returns the resolved [Role] of the option with the given name, or an empty [Role] if not found.
 func (d SlashCommandInteractionData) Role(name string) Role {
 	if role, ok := d.OptRole(name); ok {
 		return role
@@ -534,7 +534,7 @@ func (d SlashCommandInteractionData) OptAttachment(name string) (Attachment, boo
 	return Attachment{}, false
 }
 
-// Attachment returns the resolved [Attachment] of the option with the given name, or an empty Attachment if not found.
+// Attachment returns the resolved [Attachment] of the option with the given name, or an empty [Attachment] if not found.
 func (d SlashCommandInteractionData) Attachment(name string) Attachment {
 	if attachment, ok := d.OptAttachment(name); ok {
 		return attachment
@@ -621,7 +621,7 @@ type UserCommandInteractionData struct {
 	targetID snowflake.ID
 }
 
-// UnmarshalJSON unmarshals the UserCommandInteractionData.
+// UnmarshalJSON unmarshals the [UserCommandInteractionData].
 func (d *UserCommandInteractionData) UnmarshalJSON(data []byte) error {
 	var iData rawUserCommandInteractionData
 	if err := json.Unmarshal(data, &iData); err != nil {
@@ -635,7 +635,7 @@ func (d *UserCommandInteractionData) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
-// MarshalJSON marshals the UserCommandInteractionData.
+// MarshalJSON marshals the [UserCommandInteractionData].
 func (d *UserCommandInteractionData) MarshalJSON() ([]byte, error) {
 	return json.Marshal(rawUserCommandInteractionData{
 		ID:       d.id,
@@ -696,7 +696,7 @@ type UserCommandResolved struct {
 	Members map[snowflake.ID]ResolvedMember `json:"members,omitempty"`
 }
 
-// UnmarshalJSON unmarshals the UserCommandResolved and populates the [User] of each [ResolvedMember] from [UserCommandResolved.Users].
+// UnmarshalJSON unmarshals the [UserCommandResolved] and populates the [User] of each [ResolvedMember] from [UserCommandResolved.Users].
 func (r *UserCommandResolved) UnmarshalJSON(data []byte) error {
 	type userCommandResolved UserCommandResolved
 	var v userCommandResolved
@@ -739,7 +739,7 @@ type MessageCommandInteractionData struct {
 	targetID snowflake.ID
 }
 
-// UnmarshalJSON unmarshals the MessageCommandInteractionData.
+// UnmarshalJSON unmarshals the [MessageCommandInteractionData].
 func (d *MessageCommandInteractionData) UnmarshalJSON(data []byte) error {
 	var iData rawMessageCommandInteractionData
 	if err := json.Unmarshal(data, &iData); err != nil {
@@ -753,7 +753,7 @@ func (d *MessageCommandInteractionData) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
-// MarshalJSON marshals the MessageCommandInteractionData.
+// MarshalJSON marshals the [MessageCommandInteractionData].
 func (d *MessageCommandInteractionData) MarshalJSON() ([]byte, error) {
 	return json.Marshal(rawMessageCommandInteractionData{
 		ID:       d.id,
@@ -822,7 +822,7 @@ type EntryPointCommandInteractionData struct {
 	name string
 }
 
-// UnmarshalJSON unmarshals the EntryPointCommandInteractionData.
+// UnmarshalJSON unmarshals the [EntryPointCommandInteractionData].
 func (d *EntryPointCommandInteractionData) UnmarshalJSON(data []byte) error {
 	var iData rawEntryPointCommandInteractionData
 	if err := json.Unmarshal(data, &iData); err != nil {
@@ -833,7 +833,7 @@ func (d *EntryPointCommandInteractionData) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
-// MarshalJSON marshals the EntryPointCommandInteractionData.
+// MarshalJSON marshals the [EntryPointCommandInteractionData].
 func (d *EntryPointCommandInteractionData) MarshalJSON() ([]byte, error) {
 	return json.Marshal(rawEntryPointCommandInteractionData{
 		ID:   d.id,
@@ -857,7 +857,7 @@ func (d EntryPointCommandInteractionData) CommandName() string {
 	return d.name
 }
 
-// GuildID always returns nil for an EntryPointCommandInteractionData.
+// GuildID always returns nil for an [EntryPointCommandInteractionData].
 func (d EntryPointCommandInteractionData) GuildID() *snowflake.ID {
 	return nil
 }

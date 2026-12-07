@@ -96,7 +96,7 @@ type StickerCreate struct {
 	File *File `json:"-"`
 }
 
-// ToBody returns the StickerCreate ready for body.
+// ToBody returns the [StickerCreate] ready for body.
 func (c StickerCreate) ToBody() (any, error) {
 	if c.File != nil {
 		return PayloadWithFiles(c, c.File)

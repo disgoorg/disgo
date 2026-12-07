@@ -51,5 +51,5 @@
 //   - [Router.Mount]: to mount the given router with the given pattern to the current router.
 //
 // If no route matches an interaction, the [NotFoundHandler] set via [Mux.NotFound] is called.
-// If no NotFoundHandler is set, nothing happens.
+// If no [NotFoundHandler] is set, nothing happens.
 package handler

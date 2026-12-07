@@ -48,7 +48,7 @@ type GuildScheduledEvent struct {
 	RecurrenceRule *ScheduledEventRecurrenceRule `json:"recurrence_rule"`
 }
 
-// CreatedAt returns the creation time of the GuildScheduledEvent, derived from its ID.
+// CreatedAt returns the creation time of the [GuildScheduledEvent], derived from its ID.
 func (e GuildScheduledEvent) CreatedAt() time.Time {
 	return e.ID.Time()
 }

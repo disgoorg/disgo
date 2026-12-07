@@ -21,7 +21,7 @@ type ComponentInteraction struct {
 	Message Message `json:"message"`
 }
 
-// UnmarshalJSON unmarshals the ComponentInteraction and its data into the concrete [ComponentInteractionData] type.
+// UnmarshalJSON unmarshals the [ComponentInteraction] and its data into the concrete [ComponentInteractionData] type.
 func (i *ComponentInteraction) UnmarshalJSON(data []byte) error {
 	var interaction struct {
 		rawInteraction
@@ -108,7 +108,7 @@ func (i *ComponentInteraction) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
-// MarshalJSON marshals the ComponentInteraction.
+// MarshalJSON marshals the [ComponentInteraction].
 func (i ComponentInteraction) MarshalJSON() ([]byte, error) {
 	return json.Marshal(struct {
 		rawInteraction
@@ -214,7 +214,7 @@ type ButtonInteractionData struct {
 	customID string
 }
 
-// UnmarshalJSON unmarshals the ButtonInteractionData.
+// UnmarshalJSON unmarshals the [ButtonInteractionData].
 func (d *ButtonInteractionData) UnmarshalJSON(data []byte) error {
 	var v rawButtonInteractionData
 	if err := json.Unmarshal(data, &v); err != nil {
@@ -224,7 +224,7 @@ func (d *ButtonInteractionData) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
-// MarshalJSON marshals the ButtonInteractionData.
+// MarshalJSON marshals the [ButtonInteractionData].
 func (d *ButtonInteractionData) MarshalJSON() ([]byte, error) {
 	return json.Marshal(rawButtonInteractionData{
 		Custom: d.customID,
@@ -280,7 +280,7 @@ type StringSelectMenuInteractionData struct {
 	Values []string
 }
 
-// UnmarshalJSON unmarshals the StringSelectMenuInteractionData.
+// UnmarshalJSON unmarshals the [StringSelectMenuInteractionData].
 func (d *StringSelectMenuInteractionData) UnmarshalJSON(data []byte) error {
 	var v stringSelectMenuInteractionData
 	if err := json.Unmarshal(data, &v); err != nil {
@@ -291,7 +291,7 @@ func (d *StringSelectMenuInteractionData) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
-// MarshalJSON marshals the StringSelectMenuInteractionData.
+// MarshalJSON marshals the [StringSelectMenuInteractionData].
 func (d StringSelectMenuInteractionData) MarshalJSON() ([]byte, error) {
 	return json.Marshal(stringSelectMenuInteractionData{
 		ComponentType: d.Type(),
@@ -334,7 +334,7 @@ type UserSelectMenuResolved struct {
 	Members map[snowflake.ID]ResolvedMember `json:"members"`
 }
 
-// UnmarshalJSON unmarshals the UserSelectMenuInteractionData.
+// UnmarshalJSON unmarshals the [UserSelectMenuInteractionData].
 func (d *UserSelectMenuInteractionData) UnmarshalJSON(data []byte) error {
 	var v snowflakeSelectMenuInteractionData
 	if err := json.Unmarshal(data, &v); err != nil {
@@ -349,7 +349,7 @@ func (d *UserSelectMenuInteractionData) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
-// MarshalJSON marshals the UserSelectMenuInteractionData.
+// MarshalJSON marshals the [UserSelectMenuInteractionData].
 func (d UserSelectMenuInteractionData) MarshalJSON() ([]byte, error) {
 	return json.Marshal(snowflakeSelectMenuInteractionData{
 		ComponentType: d.Type(),
@@ -417,7 +417,7 @@ type RoleSelectMenuResolved struct {
 	Roles map[snowflake.ID]Role `json:"roles"`
 }
 
-// UnmarshalJSON unmarshals the RoleSelectMenuInteractionData.
+// UnmarshalJSON unmarshals the [RoleSelectMenuInteractionData].
 func (d *RoleSelectMenuInteractionData) UnmarshalJSON(data []byte) error {
 	var v snowflakeSelectMenuInteractionData
 	if err := json.Unmarshal(data, &v); err != nil {
@@ -431,7 +431,7 @@ func (d *RoleSelectMenuInteractionData) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
-// MarshalJSON marshals the RoleSelectMenuInteractionData.
+// MarshalJSON marshals the [RoleSelectMenuInteractionData].
 func (d RoleSelectMenuInteractionData) MarshalJSON() ([]byte, error) {
 	return json.Marshal(snowflakeSelectMenuInteractionData{
 		ComponentType: d.Type(),
@@ -490,7 +490,7 @@ type MentionableSelectMenuResolved struct {
 	Roles map[snowflake.ID]Role `json:"roles"`
 }
 
-// UnmarshalJSON unmarshals the MentionableSelectMenuInteractionData.
+// UnmarshalJSON unmarshals the [MentionableSelectMenuInteractionData].
 func (d *MentionableSelectMenuInteractionData) UnmarshalJSON(data []byte) error {
 	var v snowflakeSelectMenuInteractionData
 	if err := json.Unmarshal(data, &v); err != nil {
@@ -506,7 +506,7 @@ func (d *MentionableSelectMenuInteractionData) UnmarshalJSON(data []byte) error 
 	return nil
 }
 
-// MarshalJSON marshals the MentionableSelectMenuInteractionData.
+// MarshalJSON marshals the [MentionableSelectMenuInteractionData].
 func (d MentionableSelectMenuInteractionData) MarshalJSON() ([]byte, error) {
 	return json.Marshal(snowflakeSelectMenuInteractionData{
 		ComponentType: d.Type(),
@@ -585,7 +585,7 @@ type ChannelSelectMenuResolved struct {
 	Channels map[snowflake.ID]ResolvedChannel `json:"channels"`
 }
 
-// UnmarshalJSON unmarshals the ChannelSelectMenuInteractionData.
+// UnmarshalJSON unmarshals the [ChannelSelectMenuInteractionData].
 func (d *ChannelSelectMenuInteractionData) UnmarshalJSON(data []byte) error {
 	var v snowflakeSelectMenuInteractionData
 	if err := json.Unmarshal(data, &v); err != nil {
@@ -597,7 +597,7 @@ func (d *ChannelSelectMenuInteractionData) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
-// MarshalJSON marshals the ChannelSelectMenuInteractionData.
+// MarshalJSON marshals the [ChannelSelectMenuInteractionData].
 func (d ChannelSelectMenuInteractionData) MarshalJSON() ([]byte, error) {
 	return json.Marshal(snowflakeSelectMenuInteractionData{
 		ComponentType: d.Type(),

@@ -36,7 +36,7 @@ type StageInstance struct {
 	DiscoverableDisabled bool `json:"discoverable_disabled"`
 }
 
-// CreatedAt returns the creation time of the StageInstance, derived from its ID.
+// CreatedAt returns the creation time of the [StageInstance], derived from its ID.
 func (e StageInstance) CreatedAt() time.Time {
 	return e.ID.Time()
 }

@@ -12,7 +12,7 @@ import (
 type SKU struct {
 	// ID is the id of the [SKU].
 	ID snowflake.ID `json:"id"`
-	// Type is the [SKUType] of the SKU.
+	// Type is the [SKUType] of the [SKU].
 	Type SKUType `json:"type"`
 	// ApplicationID is the id of the parent [Application].
 	ApplicationID snowflake.ID `json:"application_id"`
@@ -49,7 +49,7 @@ const (
 	_
 	// SKUTypeSubscription represents a recurring subscription.
 	SKUTypeSubscription
-	// SKUTypeSubscriptionGroup is a system-generated group for each [SKUTypeSubscription] SKU created.
+	// SKUTypeSubscriptionGroup is a system-generated group for each [SKUTypeSubscription] [SKU] created.
 	SKUTypeSubscriptionGroup
 )
 

@@ -13,7 +13,7 @@ import (
 // See: https://discord.com/developers/docs/events/gateway-events#activity-object-activity-types
 type ActivityType int
 
-// All ActivityType values.
+// All [ActivityType] values.
 const (
 	// ActivityTypeGame is displayed as "Playing {name}".
 	ActivityTypeGame ActivityType = iota
@@ -111,7 +111,7 @@ func (a Activity) MarshalJSON() ([]byte, error) {
 // See: https://discord.com/developers/docs/events/gateway-events#activity-object-activity-flags
 type ActivityFlags int
 
-// All ActivityFlags.
+// All [ActivityFlags].
 const (
 	ActivityFlagInstance ActivityFlags = 1 << iota
 	ActivityFlagJoin
@@ -240,7 +240,7 @@ type ActivitySecrets struct {
 // See: https://discord.com/developers/docs/events/gateway-events#activity-object-status-display-types
 type ActivityStatusDisplayType int
 
-// All ActivityStatusDisplayType values.
+// All [ActivityStatusDisplayType] values.
 const (
 	// ActivityStatusDisplayTypeName displays the [Activity.Name], e.g. "Listening to Spotify".
 	ActivityStatusDisplayTypeName ActivityStatusDisplayType = iota

@@ -13,7 +13,7 @@ func defaultConfig() config {
 }
 
 // ShardState is used to tell a [gateway.Gateway] managed by the [ShardManager] which session & sequence it should use when starting the shard.
-// This is useful for resuming shards when using the ShardManager.
+// This is useful for resuming shards when using the [ShardManager].
 type ShardState struct {
 	// SessionID is the session ID of the shard. This is used to resume the shard.
 	SessionID string
@@ -24,21 +24,21 @@ type ShardState struct {
 }
 
 type config struct {
-	// Logger is the logger of the ShardManager. Defaults to slog.Default().
+	// Logger is the logger of the [ShardManager]. Defaults to slog.Default().
 	Logger *slog.Logger
-	// ShardIDs is a map of shardIDs the ShardManager should manage. Leave this nil to manage all shards.
+	// ShardIDs is a map of shardIDs the [ShardManager] should manage. Leave this nil to manage all shards.
 	ShardIDs map[int]ShardState
-	// ShardCount is the total shard count of the ShardManager. Leave this at 0 to let Discord calculate the shard count for you.
+	// ShardCount is the total shard count of the [ShardManager]. Leave this at 0 to let Discord calculate the shard count for you.
 	ShardCount int
 	// ShardSplitCount is the count a shard should be split into if it is too large. This is only used if AutoScaling is enabled.
 	ShardSplitCount int
 	// AutoScaling will automatically re-shard shards if they are too large. This is disabled by default.
 	AutoScaling bool
-	// GatewayCreateFunc is the function which is used by the ShardManager to create a new gateway.Gateway. Defaults to gateway.New.
+	// GatewayCreateFunc is the function which is used by the [ShardManager] to create a new gateway.Gateway. Defaults to gateway.New.
 	GatewayCreateFunc gateway.CreateFunc
-	// GatewayConfigOpts are the ConfigOpt values which are applied to the gateway.Gateway.
+	// GatewayConfigOpts are the [ConfigOpt] values which are applied to the gateway.Gateway.
 	GatewayConfigOpts []gateway.ConfigOpt
-	// IdentifyRateLimiter is the gateway.IdentifyRateLimiter which is used by the ShardManager. Defaults to gateway.NewIdentifyRateLimiter().
+	// IdentifyRateLimiter is the gateway.IdentifyRateLimiter which is used by the [ShardManager]. Defaults to gateway.NewIdentifyRateLimiter().
 	IdentifyRateLimiter gateway.IdentifyRateLimiter
 	// IdentifyRateLimiterConfigOpts are the gateway.IdentifyRateLimiterConfigOpt values which are applied to the gateway.IdentifyRateLimiter.
 	IdentifyRateLimiterConfigOpts []gateway.IdentifyRateLimiterConfigOpt

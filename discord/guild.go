@@ -16,7 +16,7 @@ import (
 // See: https://discord.com/developers/docs/resources/guild#guild-object-premium-tier
 type PremiumTier int
 
-// Constants for PremiumTier
+// Constants for [PremiumTier]
 const (
 	// PremiumTierNone means the guild has not unlocked any Server Boost perks.
 	PremiumTierNone PremiumTier = iota
@@ -33,7 +33,7 @@ const (
 // See: https://discord.com/developers/docs/resources/guild#guild-object-system-channel-flags
 type SystemChannelFlags int
 
-// Constants for SystemChannelFlags
+// Constants for [SystemChannelFlags]
 const (
 	// SystemChannelFlagSuppressJoinNotifications suppresses member join notifications.
 	SystemChannelFlagSuppressJoinNotifications SystemChannelFlags = 1 << iota
@@ -74,7 +74,7 @@ func (f SystemChannelFlags) Missing(bits ...SystemChannelFlags) bool {
 // See: https://discord.com/developers/docs/resources/guild#guild-object-verification-level
 type VerificationLevel int
 
-// Constants for VerificationLevel
+// Constants for [VerificationLevel]
 const (
 	// VerificationLevelNone is unrestricted.
 	VerificationLevelNone VerificationLevel = iota
@@ -93,7 +93,7 @@ const (
 // See: https://discord.com/developers/docs/resources/guild#guild-object-default-message-notification-level
 type MessageNotificationsLevel int
 
-// Constants for MessageNotificationsLevel
+// Constants for [MessageNotificationsLevel]
 const (
 	// MessageNotificationsLevelAllMessages means members will receive notifications for all messages by default.
 	MessageNotificationsLevelAllMessages MessageNotificationsLevel = iota
@@ -106,7 +106,7 @@ const (
 // See: https://discord.com/developers/docs/resources/guild#guild-object-explicit-content-filter-level
 type ExplicitContentFilterLevel int
 
-// Constants for ExplicitContentFilterLevel
+// Constants for [ExplicitContentFilterLevel]
 const (
 	// ExplicitContentFilterLevelDisabled means media content will not be scanned.
 	ExplicitContentFilterLevelDisabled ExplicitContentFilterLevel = iota
@@ -121,7 +121,7 @@ const (
 // See: https://discord.com/developers/docs/resources/guild#guild-object-mfa-level
 type MFALevel int
 
-// Constants for MFALevel
+// Constants for [MFALevel]
 const (
 	// MFALevelNone means the guild has no MFA/2FA requirement for moderation actions.
 	MFALevelNone MFALevel = iota
@@ -134,7 +134,7 @@ const (
 // See: https://discord.com/developers/docs/resources/guild#guild-object-guild-features
 type GuildFeature string
 
-// Constants for GuildFeature
+// Constants for [GuildFeature]
 const (
 	// GuildFeatureAnimatedBanner means the guild has access to set an animated guild banner image.
 	GuildFeatureAnimatedBanner GuildFeature = "ANIMATED_BANNER"
@@ -202,7 +202,7 @@ const (
 	GuildFeatureWelcomeScreenEnabled GuildFeature = "WELCOME_SCREEN_ENABLED"
 )
 
-// Guild represents a discord Guild.
+// Guild represents a discord [Guild].
 // Guilds in Discord represent an isolated collection of [User] and [Channel] values, and are often referred to as "servers" in the UI.
 //
 // See: https://discord.com/developers/docs/resources/guild#guild-object
@@ -279,7 +279,7 @@ type Guild struct {
 	IncidentsData *GuildIncidentsData `json:"incidents_data"`
 }
 
-// IconURL returns the icon URL of the Guild or nil if the Guild has no icon.
+// IconURL returns the icon URL of the [Guild] or nil if the [Guild] has no icon.
 func (g Guild) IconURL(opts ...CDNOpt) *string {
 	if g.Icon == nil {
 		return nil
@@ -288,7 +288,7 @@ func (g Guild) IconURL(opts ...CDNOpt) *string {
 	return &url
 }
 
-// SplashURL returns the splash URL of the Guild or nil if the Guild has no splash.
+// SplashURL returns the splash URL of the [Guild] or nil if the [Guild] has no splash.
 func (g Guild) SplashURL(opts ...CDNOpt) *string {
 	if g.Splash == nil {
 		return nil
@@ -297,7 +297,7 @@ func (g Guild) SplashURL(opts ...CDNOpt) *string {
 	return &url
 }
 
-// DiscoverySplashURL returns the discovery splash URL of the Guild or nil if the Guild has no discovery splash.
+// DiscoverySplashURL returns the discovery splash URL of the [Guild] or nil if the [Guild] has no discovery splash.
 func (g Guild) DiscoverySplashURL(opts ...CDNOpt) *string {
 	if g.DiscoverySplash == nil {
 		return nil
@@ -306,7 +306,7 @@ func (g Guild) DiscoverySplashURL(opts ...CDNOpt) *string {
 	return &url
 }
 
-// BannerURL returns the banner URL of the Guild or nil if the Guild has no banner.
+// BannerURL returns the banner URL of the [Guild] or nil if the [Guild] has no banner.
 func (g Guild) BannerURL(opts ...CDNOpt) *string {
 	if g.Banner == nil {
 		return nil
@@ -315,7 +315,7 @@ func (g Guild) BannerURL(opts ...CDNOpt) *string {
 	return &url
 }
 
-// CreatedAt returns the creation time of the Guild, derived from its ID.
+// CreatedAt returns the creation time of the [Guild], derived from its ID.
 func (g Guild) CreatedAt() time.Time {
 	return g.ID.Time()
 }
@@ -406,8 +406,8 @@ func (g *GatewayGuild) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
-// UnavailableGuild is a partial [Guild] which represents an offline Guild,
-// or a Guild whose information has not been provided through Guild Create events ([github.com/disgoorg/disgo/gateway.EventTypeGuildCreate]) during the Gateway connect.
+// UnavailableGuild is a partial [Guild] which represents an offline [Guild],
+// or a [Guild] whose information has not been provided through Guild Create events ([github.com/disgoorg/disgo/gateway.EventTypeGuildCreate]) during the Gateway connect.
 //
 // See: https://discord.com/developers/docs/resources/guild#unavailable-guild-object
 type UnavailableGuild struct {
@@ -441,7 +441,7 @@ type OAuth2Guild struct {
 	ApproximatePresenceCount int `json:"approximate_presence_count"`
 }
 
-// IconURL returns the icon URL of the OAuth2Guild or nil if the OAuth2Guild has no icon.
+// IconURL returns the icon URL of the [OAuth2Guild] or nil if the [OAuth2Guild] has no icon.
 func (g OAuth2Guild) IconURL(opts ...CDNOpt) *string {
 	if g.Icon == nil {
 		return nil
@@ -450,7 +450,7 @@ func (g OAuth2Guild) IconURL(opts ...CDNOpt) *string {
 	return &url
 }
 
-// BannerURL returns the banner URL of the OAuth2Guild or nil if the OAuth2Guild has no banner.
+// BannerURL returns the banner URL of the [OAuth2Guild] or nil if the [OAuth2Guild] has no banner.
 func (g OAuth2Guild) BannerURL(opts ...CDNOpt) *string {
 	if g.Banner == nil {
 		return nil
@@ -600,7 +600,7 @@ type GuildUpdate struct {
 // See: https://discord.com/developers/docs/resources/guild#guild-object-guild-nsfw-level
 type NSFWLevel int
 
-// Constants for NSFWLevel
+// Constants for [NSFWLevel]
 const (
 	// NSFWLevelDefault is the DEFAULT age-restriction level.
 	NSFWLevelDefault NSFWLevel = iota
@@ -666,7 +666,7 @@ type GuildActiveThreads struct {
 // See: https://discord.com/developers/docs/resources/message#search-guild-messages-author-types
 type MessageSearchAuthorType string
 
-// Constants for MessageSearchAuthorType.
+// Constants for [MessageSearchAuthorType].
 const (
 	// MessageSearchAuthorTypeUser returns messages sent by user accounts.
 	MessageSearchAuthorTypeUser MessageSearchAuthorType = "user"
@@ -691,7 +691,7 @@ const (
 // See: https://discord.com/developers/docs/resources/message#search-guild-messages-search-has-types
 type MessageSearchHasType string
 
-// Constants for MessageSearchHasType.
+// Constants for [MessageSearchHasType].
 const (
 	// MessageSearchHasTypeImage returns messages that have an image.
 	MessageSearchHasTypeImage MessageSearchHasType = "image"
@@ -740,7 +740,7 @@ const (
 // See: https://discord.com/developers/docs/resources/message#search-guild-messages-search-embed-types
 type MessageSearchEmbedType string
 
-// Constants for MessageSearchEmbedType.
+// Constants for [MessageSearchEmbedType].
 const (
 	// MessageSearchEmbedTypeImage returns messages that have an image embed.
 	MessageSearchEmbedTypeImage MessageSearchEmbedType = "image"
@@ -759,7 +759,7 @@ const (
 // See: https://discord.com/developers/docs/resources/message#search-guild-messages-search-sort-modes
 type MessageSearchSortBy string
 
-// Constants for MessageSearchSortBy.
+// Constants for [MessageSearchSortBy].
 const (
 	// MessageSearchSortByTimestamp sorts by the message creation time (default).
 	MessageSearchSortByTimestamp MessageSearchSortBy = "timestamp"
@@ -773,7 +773,7 @@ const (
 // See: https://discord.com/developers/docs/resources/message#search-guild-messages-query-string-params
 type MessageSearchSortOrder string
 
-// Constants for MessageSearchSortOrder.
+// Constants for [MessageSearchSortOrder].
 const (
 	// MessageSearchSortOrderAsc sorts in ascending order.
 	MessageSearchSortOrderAsc MessageSearchSortOrder = "asc"
@@ -835,7 +835,7 @@ type GuildMessagesSearch struct {
 	IncludeNSFW *bool
 }
 
-// ToQueryValues converts the GuildMessagesSearch into [QueryValues] for use in HTTP requests.
+// ToQueryValues converts the [GuildMessagesSearch] into [QueryValues] for use in HTTP requests.
 func (s GuildMessagesSearch) ToQueryValues() QueryValues {
 	q := QueryValues{}
 	if s.Limit != 0 {

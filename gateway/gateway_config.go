@@ -139,7 +139,7 @@ func WithLargeThreshold(largeThreshold int) ConfigOpt {
 	}
 }
 
-// WithIntents adds the given [Intents] to the Intents of the [Gateway].
+// WithIntents adds the given [Intents] to the [Intents] of the [Gateway].
 //
 // See: https://discord.com/developers/docs/events/gateway#gateway-intents
 func WithIntents(intents ...Intents) ConfigOpt {
@@ -190,7 +190,7 @@ func WithShardCount(shardCount int) ConfigOpt {
 }
 
 // WithSessionID sets the Session ID for the [Gateway].
-// If sessionID and lastSequence is present while connecting, the Gateway will try to resume the session.
+// If sessionID and lastSequence is present while connecting, the [Gateway] will try to resume the session.
 func WithSessionID(sessionID string) ConfigOpt {
 	return func(config *config) {
 		config.SessionID = sessionID
@@ -198,7 +198,7 @@ func WithSessionID(sessionID string) ConfigOpt {
 }
 
 // WithSequence sets the last sequence received for the [Gateway].
-// If sessionID and lastSequence is present while connecting, the Gateway will try to resume the session.
+// If sessionID and lastSequence is present while connecting, the [Gateway] will try to resume the session.
 func WithSequence(sequence int) ConfigOpt {
 	return func(config *config) {
 		config.LastSequenceReceived = sequence
@@ -296,7 +296,7 @@ func WithDevice(device string) ConfigOpt {
 }
 
 // WithCloseHandler sets the [CloseHandlerFunc] for the [Gateway].
-// The CloseHandlerFunc is called when the Gateway connection is closed and auto-reconnect is disabled or the close code can't be handled by the Gateway itself.
+// The CloseHandlerFunc is called when the Gateway connection is closed and auto-reconnect is disabled or the close code can't be handled by the [Gateway] itself.
 // If you are using the sharding package you should use [github.com/disgoorg/disgo/sharding.WithCloseHandler] instead.
 func WithCloseHandler(closeHandler CloseHandlerFunc) ConfigOpt {
 	return func(config *config) {

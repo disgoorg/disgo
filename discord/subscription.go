@@ -7,7 +7,7 @@ import (
 )
 
 // Subscription represents a user making recurring payments for at least one [SKU] over an ongoing period.
-// Successful payments grant the user access to entitlements ([Entitlement]) associated with the SKU.
+// Successful payments grant the user access to entitlements ([Entitlement]) associated with the [SKU].
 //
 // See: https://discord.com/developers/docs/resources/subscription#subscription-object
 type Subscription struct {

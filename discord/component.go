@@ -8,12 +8,12 @@ import (
 	"github.com/disgoorg/snowflake/v2"
 )
 
-// ComponentType is the type of a Component.
+// ComponentType is the type of a [Component].
 //
 // See: https://discord.com/developers/docs/components/reference#component-object-component-types
 type ComponentType int
 
-// Supported ComponentType values.
+// Supported [ComponentType] values.
 const (
 	// ComponentTypeActionRow is a container to display a row of interactive components.
 	ComponentTypeActionRow ComponentType = iota + 1
@@ -87,9 +87,9 @@ const (
 // See: https://discord.com/developers/docs/components/reference#component-object
 type Component interface {
 	json.Marshaler
-	// Type returns the [ComponentType] of the Component.
+	// Type returns the [ComponentType] of the [Component].
 	Type() ComponentType
-	// GetID returns the id of the Component, a 32 bit integer used as an optional identifier for the component.
+	// GetID returns the id of the [Component], a 32 bit integer used as an optional identifier for the component.
 	// The id must be unique within the [Message] and is generated sequentially by Discord if left empty.
 	GetID() int
 	// component is a marker to simulate unions.
@@ -98,7 +98,7 @@ type Component interface {
 
 // ComponentIter is an optional interface a [Component] can implement to return an iterator over its sub components.
 type ComponentIter interface {
-	// SubComponents returns an [iter.Seq] over the sub components of the Component.
+	// SubComponents returns an [iter.Seq] over the sub components of the [Component].
 	SubComponents() iter.Seq[Component]
 }
 
@@ -120,8 +120,8 @@ type ComponentIter interface {
 //   - [UnknownComponent]
 type InteractiveComponent interface {
 	Component
-	// GetCustomID returns the custom id of the Component, a developer-defined identifier (1-100 characters).
-	// This can be used to identify or transport data with the Component.
+	// GetCustomID returns the custom id of the [Component], a developer-defined identifier (1-100 characters).
+	// This can be used to identify or transport data with the [Component].
 	GetCustomID() string
 	// interactiveComponent is a marker to simulate unions.
 	interactiveComponent()
@@ -207,7 +207,7 @@ type LabelSubComponent interface {
 	labelSubComponent()
 }
 
-// UnmarshalComponent is a helper to unmarshal any Component based on its [ComponentType].
+// UnmarshalComponent is a helper to unmarshal any [Component] based on its [ComponentType].
 // Unrecognized types are unmarshalled into an [UnknownComponent].
 type UnmarshalComponent struct {
 	Component
@@ -367,7 +367,7 @@ func NewCustomComponentEmoji(id snowflake.ID) ComponentEmoji {
 	}
 }
 
-// WithAnimated returns a new ComponentEmoji with the provided animated flag.
+// WithAnimated returns a new [ComponentEmoji] with the provided animated flag.
 func (c ComponentEmoji) WithAnimated(animated bool) ComponentEmoji {
 	c.Animated = animated
 	return c
@@ -430,12 +430,12 @@ func (c *ActionRowComponent) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
-// Type returns the [ComponentType] of the ActionRowComponent.
+// Type returns the [ComponentType] of the [ActionRowComponent].
 func (ActionRowComponent) Type() ComponentType {
 	return ComponentTypeActionRow
 }
 
-// GetID returns the id of the ActionRowComponent.
+// GetID returns the id of the [ActionRowComponent].
 func (c ActionRowComponent) GetID() int {
 	return c.ID
 }
@@ -444,7 +444,7 @@ func (ActionRowComponent) component()             {}
 func (ActionRowComponent) layoutComponent()       {}
 func (ActionRowComponent) containerSubComponent() {}
 
-// SubComponents returns an [iter.Seq] over the sub [Component] values of the ActionRowComponent.
+// SubComponents returns an [iter.Seq] over the sub [Component] values of the [ActionRowComponent].
 func (c ActionRowComponent) SubComponents() iter.Seq[Component] {
 	return func(yield func(Component) bool) {
 		for _, cc := range c.Components {
@@ -455,19 +455,19 @@ func (c ActionRowComponent) SubComponents() iter.Seq[Component] {
 	}
 }
 
-// WithID returns a new ActionRowComponent with the provided id.
+// WithID returns a new [ActionRowComponent] with the provided id.
 func (c ActionRowComponent) WithID(id int) ActionRowComponent {
 	c.ID = id
 	return c
 }
 
-// WithComponents returns a new ActionRowComponent with the provided [InteractiveComponent] values.
+// WithComponents returns a new [ActionRowComponent] with the provided [InteractiveComponent] values.
 func (c ActionRowComponent) WithComponents(components ...InteractiveComponent) ActionRowComponent {
 	c.Components = components
 	return c
 }
 
-// UpdateComponent returns a new ActionRowComponent with the [InteractiveComponent] which has the id replaced with the provided component.
+// UpdateComponent returns a new [ActionRowComponent] with the [InteractiveComponent] which has the id replaced with the provided component.
 func (c ActionRowComponent) UpdateComponent(id int, component InteractiveComponent) ActionRowComponent {
 	for i, cc := range c.Components {
 		if cc.GetID() == id {
@@ -478,13 +478,13 @@ func (c ActionRowComponent) UpdateComponent(id int, component InteractiveCompone
 	return c
 }
 
-// AddComponents returns a new ActionRowComponent with the provided [InteractiveComponent] values added.
+// AddComponents returns a new [ActionRowComponent] with the provided [InteractiveComponent] values added.
 func (c ActionRowComponent) AddComponents(components ...InteractiveComponent) ActionRowComponent {
 	c.Components = append(c.Components, components...)
 	return c
 }
 
-// RemoveComponent returns a new ActionRowComponent with the [InteractiveComponent] which has the provided id removed.
+// RemoveComponent returns a new [ActionRowComponent] with the [InteractiveComponent] which has the provided id removed.
 func (c ActionRowComponent) RemoveComponent(id int) ActionRowComponent {
 	for i, cc := range c.Components {
 		if cc.GetID() == id {
@@ -500,7 +500,7 @@ func (c ActionRowComponent) RemoveComponent(id int) ActionRowComponent {
 // See: https://discord.com/developers/docs/components/reference#button-button-styles
 type ButtonStyle int
 
-// Supported ButtonStyle values.
+// Supported [ButtonStyle] values.
 const (
 	// ButtonStylePrimary is for the most important or recommended action in a group of options. Requires a custom_id.
 	ButtonStylePrimary ButtonStyle = iota + 1
@@ -621,17 +621,17 @@ func (c ButtonComponent) MarshalJSON() ([]byte, error) {
 	})
 }
 
-// Type returns the [ComponentType] of the ButtonComponent.
+// Type returns the [ComponentType] of the [ButtonComponent].
 func (ButtonComponent) Type() ComponentType {
 	return ComponentTypeButton
 }
 
-// GetID returns the id of the ButtonComponent.
+// GetID returns the id of the [ButtonComponent].
 func (c ButtonComponent) GetID() int {
 	return c.ID
 }
 
-// GetCustomID returns the custom id of the ButtonComponent.
+// GetCustomID returns the custom id of the [ButtonComponent].
 func (c ButtonComponent) GetCustomID() string {
 	return c.CustomID
 }
@@ -640,61 +640,61 @@ func (ButtonComponent) component()                 {}
 func (ButtonComponent) interactiveComponent()      {}
 func (ButtonComponent) sectionAccessoryComponent() {}
 
-// WithID returns a new ButtonComponent with the provided id.
+// WithID returns a new [ButtonComponent] with the provided id.
 func (c ButtonComponent) WithID(id int) ButtonComponent {
 	c.ID = id
 	return c
 }
 
-// WithStyle returns a new ButtonComponent with the provided [ButtonStyle].
+// WithStyle returns a new [ButtonComponent] with the provided [ButtonStyle].
 func (c ButtonComponent) WithStyle(style ButtonStyle) ButtonComponent {
 	c.Style = style
 	return c
 }
 
-// WithLabel returns a new ButtonComponent with the provided label.
+// WithLabel returns a new [ButtonComponent] with the provided label.
 func (c ButtonComponent) WithLabel(label string) ButtonComponent {
 	c.Label = label
 	return c
 }
 
-// WithEmoji returns a new ButtonComponent with the provided [ComponentEmoji].
+// WithEmoji returns a new [ButtonComponent] with the provided [ComponentEmoji].
 func (c ButtonComponent) WithEmoji(emoji ComponentEmoji) ButtonComponent {
 	c.Emoji = &emoji
 	return c
 }
 
-// WithCustomID returns a new ButtonComponent with the provided custom id.
+// WithCustomID returns a new [ButtonComponent] with the provided custom id.
 func (c ButtonComponent) WithCustomID(customID string) ButtonComponent {
 	c.CustomID = customID
 	return c
 }
 
-// WithURL returns a new ButtonComponent with the provided URL.
+// WithURL returns a new [ButtonComponent] with the provided URL.
 func (c ButtonComponent) WithURL(url string) ButtonComponent {
 	c.URL = url
 	return c
 }
 
-// WithSkuID returns a new ButtonComponent with the provided skuID.
+// WithSkuID returns a new [ButtonComponent] with the provided skuID.
 func (c ButtonComponent) WithSkuID(skuID snowflake.ID) ButtonComponent {
 	c.SkuID = skuID
 	return c
 }
 
-// AsEnabled returns a new ButtonComponent but enabled.
+// AsEnabled returns a new [ButtonComponent] but enabled.
 func (c ButtonComponent) AsEnabled() ButtonComponent {
 	c.Disabled = false
 	return c
 }
 
-// AsDisabled returns a new ButtonComponent but disabled.
+// AsDisabled returns a new [ButtonComponent] but disabled.
 func (c ButtonComponent) AsDisabled() ButtonComponent {
 	c.Disabled = true
 	return c
 }
 
-// WithDisabled returns a new ButtonComponent but disabled/enabled.
+// WithDisabled returns a new [ButtonComponent] but disabled/enabled.
 func (c ButtonComponent) WithDisabled(disabled bool) ButtonComponent {
 	c.Disabled = disabled
 	return c
@@ -705,7 +705,7 @@ func (c ButtonComponent) WithDisabled(disabled bool) ButtonComponent {
 // See: https://discord.com/developers/docs/components/reference#text-input-text-input-styles
 type TextInputStyle int
 
-// Supported TextInputStyle values.
+// Supported [TextInputStyle] values.
 const (
 	// TextInputStyleShort is a single-line input.
 	TextInputStyleShort TextInputStyle = iota + 1
@@ -772,17 +772,17 @@ func (c TextInputComponent) MarshalJSON() ([]byte, error) {
 	})
 }
 
-// Type returns the [ComponentType] of the TextInputComponent.
+// Type returns the [ComponentType] of the [TextInputComponent].
 func (TextInputComponent) Type() ComponentType {
 	return ComponentTypeTextInput
 }
 
-// GetID returns the id of the TextInputComponent.
+// GetID returns the id of the [TextInputComponent].
 func (c TextInputComponent) GetID() int {
 	return c.ID
 }
 
-// GetCustomID returns the custom id of the TextInputComponent.
+// GetCustomID returns the custom id of the [TextInputComponent].
 func (c TextInputComponent) GetCustomID() string {
 	return c.CustomID
 }
@@ -791,49 +791,49 @@ func (TextInputComponent) component()            {}
 func (TextInputComponent) interactiveComponent() {}
 func (TextInputComponent) labelSubComponent()    {}
 
-// WithID returns a new TextInputComponent with the provided id.
+// WithID returns a new [TextInputComponent] with the provided id.
 func (c TextInputComponent) WithID(id int) TextInputComponent {
 	c.ID = id
 	return c
 }
 
-// WithCustomID returns a new TextInputComponent with the provided customID.
+// WithCustomID returns a new [TextInputComponent] with the provided customID.
 func (c TextInputComponent) WithCustomID(customID string) TextInputComponent {
 	c.CustomID = customID
 	return c
 }
 
-// WithStyle returns a new TextInputComponent with the provided [TextInputStyle].
+// WithStyle returns a new [TextInputComponent] with the provided [TextInputStyle].
 func (c TextInputComponent) WithStyle(style TextInputStyle) TextInputComponent {
 	c.Style = style
 	return c
 }
 
-// WithMinLength returns a new TextInputComponent with the provided minLength.
+// WithMinLength returns a new [TextInputComponent] with the provided minLength.
 func (c TextInputComponent) WithMinLength(minLength int) TextInputComponent {
 	c.MinLength = &minLength
 	return c
 }
 
-// WithMaxLength returns a new TextInputComponent with the provided maxLength.
+// WithMaxLength returns a new [TextInputComponent] with the provided maxLength.
 func (c TextInputComponent) WithMaxLength(maxLength int) TextInputComponent {
 	c.MaxLength = maxLength
 	return c
 }
 
-// WithRequired returns a new TextInputComponent with the provided required.
+// WithRequired returns a new [TextInputComponent] with the provided required.
 func (c TextInputComponent) WithRequired(required bool) TextInputComponent {
 	c.Required = required
 	return c
 }
 
-// WithPlaceholder returns a new TextInputComponent with the provided placeholder.
+// WithPlaceholder returns a new [TextInputComponent] with the provided placeholder.
 func (c TextInputComponent) WithPlaceholder(placeholder string) TextInputComponent {
 	c.Placeholder = placeholder
 	return c
 }
 
-// WithValue returns a new TextInputComponent with the provided value.
+// WithValue returns a new [TextInputComponent] with the provided value.
 func (c TextInputComponent) WithValue(value string) TextInputComponent {
 	c.Value = value
 	return c
@@ -843,7 +843,7 @@ func (c TextInputComponent) WithValue(value string) TextInputComponent {
 // This is not documented by Discord.
 type UnfurledMediaItemLoadingState int
 
-// Supported UnfurledMediaItemLoadingState values.
+// Supported [UnfurledMediaItemLoadingState] values.
 const (
 	// UnfurledMediaItemLoadingStateUnknown means the loading state is unknown.
 	UnfurledMediaItemLoadingStateUnknown UnfurledMediaItemLoadingState = iota
@@ -903,7 +903,7 @@ type UnfurledMediaItemContentScanMetadata struct {
 // See: https://discord.com/developers/docs/components/reference#unfurled-media-item-content-scan-metadata-flags
 type UnfurledMediaItemContentScanMetadataFlags int
 
-// Supported UnfurledMediaItemContentScanMetadataFlags
+// Supported [UnfurledMediaItemContentScanMetadataFlags]
 const (
 	// UnfurledMediaItemContentScanMetadataFlagIsExplicitContent means this media was flagged as explicit by Discord's content scanning.
 	UnfurledMediaItemContentScanMetadataFlagIsExplicitContent UnfurledMediaItemContentScanMetadataFlags = 1 << iota
@@ -920,7 +920,7 @@ const (
 // See: https://discord.com/developers/docs/components/reference#unfurled-media-item-unfurled-media-item-flags
 type UnfurledMediaItemFlags int
 
-// Supported UnfurledMediaItemFlags
+// Supported [UnfurledMediaItemFlags]
 const (
 	// UnfurledMediaItemFlagIsAnimated means this image is animated.
 	UnfurledMediaItemFlagIsAnimated UnfurledMediaItemFlags = 1 << iota
@@ -998,12 +998,12 @@ func (c *SectionComponent) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
-// Type returns the [ComponentType] of the SectionComponent.
+// Type returns the [ComponentType] of the [SectionComponent].
 func (SectionComponent) Type() ComponentType {
 	return ComponentTypeSection
 }
 
-// GetID returns the id of the SectionComponent.
+// GetID returns the id of the [SectionComponent].
 func (c SectionComponent) GetID() int {
 	return c.ID
 }
@@ -1012,7 +1012,7 @@ func (SectionComponent) component()             {}
 func (SectionComponent) layoutComponent()       {}
 func (SectionComponent) containerSubComponent() {}
 
-// SubComponents returns an [iter.Seq] over the sub [Component] values and [SectionComponent.Accessory] of the SectionComponent.
+// SubComponents returns an [iter.Seq] over the sub [Component] values and [SectionComponent.Accessory] of the [SectionComponent].
 func (c SectionComponent) SubComponents() iter.Seq[Component] {
 	return func(yield func(Component) bool) {
 		for _, cc := range c.Components {
@@ -1029,25 +1029,25 @@ func (c SectionComponent) SubComponents() iter.Seq[Component] {
 	}
 }
 
-// WithID returns a new SectionComponent with the provided id.
+// WithID returns a new [SectionComponent] with the provided id.
 func (c SectionComponent) WithID(id int) SectionComponent {
 	c.ID = id
 	return c
 }
 
-// WithAccessory returns a new SectionComponent with the provided [SectionAccessoryComponent].
+// WithAccessory returns a new [SectionComponent] with the provided [SectionAccessoryComponent].
 func (c SectionComponent) WithAccessory(accessory SectionAccessoryComponent) SectionComponent {
 	c.Accessory = accessory
 	return c
 }
 
-// WithComponents returns a new SectionComponent with the provided [SectionSubComponent] values.
+// WithComponents returns a new [SectionComponent] with the provided [SectionSubComponent] values.
 func (c SectionComponent) WithComponents(components ...SectionSubComponent) SectionComponent {
 	c.Components = components
 	return c
 }
 
-// UpdateComponent returns a new SectionComponent with the [SectionSubComponent] which has the id replaced with the provided component.
+// UpdateComponent returns a new [SectionComponent] with the [SectionSubComponent] which has the id replaced with the provided component.
 func (c SectionComponent) UpdateComponent(id int, component SectionSubComponent) SectionComponent {
 	for i, cc := range c.Components {
 		if cc.GetID() == id {
@@ -1058,13 +1058,13 @@ func (c SectionComponent) UpdateComponent(id int, component SectionSubComponent)
 	return c
 }
 
-// AddComponents returns a new SectionComponent with the provided [SectionSubComponent] values added.
+// AddComponents returns a new [SectionComponent] with the provided [SectionSubComponent] values added.
 func (c SectionComponent) AddComponents(components ...SectionSubComponent) SectionComponent {
 	c.Components = append(c.Components, components...)
 	return c
 }
 
-// RemoveComponent returns a new SectionComponent with the [SectionSubComponent] which has the provided id removed.
+// RemoveComponent returns a new [SectionComponent] with the [SectionSubComponent] which has the provided id removed.
 func (c SectionComponent) RemoveComponent(id int) SectionComponent {
 	for i, cc := range c.Components {
 		if cc.GetID() == id {
@@ -1116,12 +1116,12 @@ func (c TextDisplayComponent) MarshalJSON() ([]byte, error) {
 	})
 }
 
-// Type returns the [ComponentType] of the TextDisplayComponent.
+// Type returns the [ComponentType] of the [TextDisplayComponent].
 func (TextDisplayComponent) Type() ComponentType {
 	return ComponentTypeTextDisplay
 }
 
-// GetID returns the id of the TextDisplayComponent.
+// GetID returns the id of the [TextDisplayComponent].
 func (c TextDisplayComponent) GetID() int {
 	return c.ID
 }
@@ -1131,13 +1131,13 @@ func (TextDisplayComponent) sectionSubComponent()   {}
 func (TextDisplayComponent) containerSubComponent() {}
 func (TextDisplayComponent) layoutComponent()       {}
 
-// WithID returns a new TextDisplayComponent with the provided id as a [SectionSubComponent].
+// WithID returns a new [TextDisplayComponent] with the provided id as a [SectionSubComponent].
 func (c TextDisplayComponent) WithID(i int) SectionSubComponent {
 	c.ID = i
 	return c
 }
 
-// WithContent returns a new TextDisplayComponent with the provided content.
+// WithContent returns a new [TextDisplayComponent] with the provided content.
 func (c TextDisplayComponent) WithContent(content string) TextDisplayComponent {
 	c.Content = content
 	return c
@@ -1184,12 +1184,12 @@ func (c ThumbnailComponent) MarshalJSON() ([]byte, error) {
 	})
 }
 
-// Type returns the [ComponentType] of the ThumbnailComponent.
+// Type returns the [ComponentType] of the [ThumbnailComponent].
 func (ThumbnailComponent) Type() ComponentType {
 	return ComponentTypeThumbnail
 }
 
-// GetID returns the id of the ThumbnailComponent.
+// GetID returns the id of the [ThumbnailComponent].
 func (c ThumbnailComponent) GetID() int {
 	return c.ID
 }
@@ -1197,25 +1197,25 @@ func (c ThumbnailComponent) GetID() int {
 func (ThumbnailComponent) component()                 {}
 func (ThumbnailComponent) sectionAccessoryComponent() {}
 
-// WithID returns a new ThumbnailComponent with the provided id.
+// WithID returns a new [ThumbnailComponent] with the provided id.
 func (c ThumbnailComponent) WithID(id int) ThumbnailComponent {
 	c.ID = id
 	return c
 }
 
-// WithMediaURL returns a new ThumbnailComponent with the provided media url.
+// WithMediaURL returns a new [ThumbnailComponent] with the provided media url.
 func (c ThumbnailComponent) WithMediaURL(url string) ThumbnailComponent {
 	c.Media.URL = url
 	return c
 }
 
-// WithDescription returns a new ThumbnailComponent with the provided description.
+// WithDescription returns a new [ThumbnailComponent] with the provided description.
 func (c ThumbnailComponent) WithDescription(description string) ThumbnailComponent {
 	c.Description = description
 	return c
 }
 
-// WithSpoiler returns a new ThumbnailComponent with the provided spoiler.
+// WithSpoiler returns a new [ThumbnailComponent] with the provided spoiler.
 func (c ThumbnailComponent) WithSpoiler(spoiler bool) ThumbnailComponent {
 	c.Spoiler = spoiler
 	return c
@@ -1269,12 +1269,12 @@ func (c MediaGalleryComponent) MarshalJSON() ([]byte, error) {
 	})
 }
 
-// Type returns the [ComponentType] of the MediaGalleryComponent.
+// Type returns the [ComponentType] of the [MediaGalleryComponent].
 func (MediaGalleryComponent) Type() ComponentType {
 	return ComponentTypeMediaGallery
 }
 
-// GetID returns the id of the MediaGalleryComponent.
+// GetID returns the id of the [MediaGalleryComponent].
 func (c MediaGalleryComponent) GetID() int {
 	return c.ID
 }
@@ -1283,13 +1283,13 @@ func (MediaGalleryComponent) component()             {}
 func (MediaGalleryComponent) layoutComponent()       {}
 func (MediaGalleryComponent) containerSubComponent() {}
 
-// WithID returns a new MediaGalleryComponent with the provided id.
+// WithID returns a new [MediaGalleryComponent] with the provided id.
 func (c MediaGalleryComponent) WithID(id int) MediaGalleryComponent {
 	c.ID = id
 	return c
 }
 
-// WithItems returns a new MediaGalleryComponent with the provided [MediaGalleryItem] values.
+// WithItems returns a new [MediaGalleryComponent] with the provided [MediaGalleryItem] values.
 func (c MediaGalleryComponent) WithItems(items ...MediaGalleryItem) MediaGalleryComponent {
 	c.Items = items
 	return c
@@ -1300,7 +1300,7 @@ func (c MediaGalleryComponent) WithItems(items ...MediaGalleryItem) MediaGallery
 // See: https://discord.com/developers/docs/components/reference#separator-separator-structure
 type SeparatorSpacingSize int
 
-// Supported SeparatorSpacingSize values.
+// Supported [SeparatorSpacingSize] values.
 const (
 	// SeparatorSpacingSizeSmall is small padding.
 	SeparatorSpacingSizeSmall SeparatorSpacingSize = iota + 1
@@ -1355,12 +1355,12 @@ func (c SeparatorComponent) MarshalJSON() ([]byte, error) {
 	})
 }
 
-// Type returns the [ComponentType] of the SeparatorComponent.
+// Type returns the [ComponentType] of the [SeparatorComponent].
 func (SeparatorComponent) Type() ComponentType {
 	return ComponentTypeSeparator
 }
 
-// GetID returns the id of the SeparatorComponent.
+// GetID returns the id of the [SeparatorComponent].
 func (c SeparatorComponent) GetID() int {
 	return c.ID
 }
@@ -1369,19 +1369,19 @@ func (SeparatorComponent) component()             {}
 func (SeparatorComponent) layoutComponent()       {}
 func (SeparatorComponent) containerSubComponent() {}
 
-// WithID returns a new SeparatorComponent with the provided id as a [LayoutComponent].
+// WithID returns a new [SeparatorComponent] with the provided id as a [LayoutComponent].
 func (c SeparatorComponent) WithID(i int) LayoutComponent {
 	c.ID = i
 	return c
 }
 
-// WithDivider returns a new SeparatorComponent with the provided divider.
+// WithDivider returns a new [SeparatorComponent] with the provided divider.
 func (c SeparatorComponent) WithDivider(divider bool) SeparatorComponent {
 	c.Divider = &divider
 	return c
 }
 
-// WithSpacing returns a new SeparatorComponent with the provided [SeparatorSpacingSize].
+// WithSpacing returns a new [SeparatorComponent] with the provided [SeparatorSpacingSize].
 func (c SeparatorComponent) WithSpacing(spacing SeparatorSpacingSize) SeparatorComponent {
 	c.Spacing = spacing
 	return c
@@ -1431,12 +1431,12 @@ func (c FileComponent) MarshalJSON() ([]byte, error) {
 	})
 }
 
-// Type returns the [ComponentType] of the FileComponent.
+// Type returns the [ComponentType] of the [FileComponent].
 func (FileComponent) Type() ComponentType {
 	return ComponentTypeFile
 }
 
-// GetID returns the id of the FileComponent.
+// GetID returns the id of the [FileComponent].
 func (c FileComponent) GetID() int {
 	return c.ID
 }
@@ -1445,19 +1445,19 @@ func (FileComponent) component()             {}
 func (FileComponent) layoutComponent()       {}
 func (FileComponent) containerSubComponent() {}
 
-// WithID returns a new FileComponent with the provided id.
+// WithID returns a new [FileComponent] with the provided id.
 func (c FileComponent) WithID(id int) FileComponent {
 	c.ID = id
 	return c
 }
 
-// WithMediaURL returns a new FileComponent with the provided file url.
+// WithMediaURL returns a new [FileComponent] with the provided file url.
 func (c FileComponent) WithMediaURL(url string) FileComponent {
 	c.File.URL = url
 	return c
 }
 
-// WithSpoiler returns a new FileComponent with the provided spoiler.
+// WithSpoiler returns a new [FileComponent] with the provided spoiler.
 func (c FileComponent) WithSpoiler(spoiler bool) FileComponent {
 	c.Spoiler = spoiler
 	return c
@@ -1529,12 +1529,12 @@ func (c *ContainerComponent) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
-// Type returns the [ComponentType] of the ContainerComponent.
+// Type returns the [ComponentType] of the [ContainerComponent].
 func (ContainerComponent) Type() ComponentType {
 	return ComponentTypeContainer
 }
 
-// GetID returns the id of the ContainerComponent.
+// GetID returns the id of the [ContainerComponent].
 func (c ContainerComponent) GetID() int {
 	return c.ID
 }
@@ -1542,25 +1542,25 @@ func (c ContainerComponent) GetID() int {
 func (ContainerComponent) component()       {}
 func (ContainerComponent) layoutComponent() {}
 
-// WithID returns a new ContainerComponent with the provided id.
+// WithID returns a new [ContainerComponent] with the provided id.
 func (c ContainerComponent) WithID(id int) ContainerComponent {
 	c.ID = id
 	return c
 }
 
-// WithAccentColor returns a new ContainerComponent with the provided accentColor.
+// WithAccentColor returns a new [ContainerComponent] with the provided accentColor.
 func (c ContainerComponent) WithAccentColor(accentColor int) ContainerComponent {
 	c.AccentColor = accentColor
 	return c
 }
 
-// WithSpoiler returns a new ContainerComponent with the provided spoiler.
+// WithSpoiler returns a new [ContainerComponent] with the provided spoiler.
 func (c ContainerComponent) WithSpoiler(spoiler bool) ContainerComponent {
 	c.Spoiler = spoiler
 	return c
 }
 
-// SubComponents returns an [iter.Seq] over the sub [Component] values of the ContainerComponent,
+// SubComponents returns an [iter.Seq] over the sub [Component] values of the [ContainerComponent],
 // including the sub components of nested components implementing [ComponentIter].
 func (c ContainerComponent) SubComponents() iter.Seq[Component] {
 	return func(yield func(Component) bool) {
@@ -1579,13 +1579,13 @@ func (c ContainerComponent) SubComponents() iter.Seq[Component] {
 	}
 }
 
-// WithComponents returns a new ContainerComponent with the provided [ContainerSubComponent] values.
+// WithComponents returns a new [ContainerComponent] with the provided [ContainerSubComponent] values.
 func (c ContainerComponent) WithComponents(components ...ContainerSubComponent) ContainerComponent {
 	c.Components = components
 	return c
 }
 
-// UpdateComponent returns a new ContainerComponent with the [ContainerSubComponent] which has the id replaced with the provided component.
+// UpdateComponent returns a new [ContainerComponent] with the [ContainerSubComponent] which has the id replaced with the provided component.
 func (c ContainerComponent) UpdateComponent(id int, component ContainerSubComponent) ContainerComponent {
 	for i, cc := range c.Components {
 		if cc.GetID() == id {
@@ -1596,13 +1596,13 @@ func (c ContainerComponent) UpdateComponent(id int, component ContainerSubCompon
 	return c
 }
 
-// AddComponents returns a new ContainerComponent with the provided [ContainerSubComponent] values added.
+// AddComponents returns a new [ContainerComponent] with the provided [ContainerSubComponent] values added.
 func (c ContainerComponent) AddComponents(components ...ContainerSubComponent) ContainerComponent {
 	c.Components = append(c.Components, components...)
 	return c
 }
 
-// RemoveComponent returns a new ContainerComponent with the [ContainerSubComponent] which has the provided id removed.
+// RemoveComponent returns a new [ContainerComponent] with the [ContainerSubComponent] which has the provided id removed.
 func (c ContainerComponent) RemoveComponent(id int) ContainerComponent {
 	for i, cc := range c.Components {
 		if cc.GetID() == id {
@@ -1636,7 +1636,7 @@ type LabelComponent struct {
 	// Label is the label text; max 45 characters.
 	Label string `json:"label"`
 	// Description is an optional description text for the label; max 100 characters.
-	// It may display above or below the Component depending on the platform.
+	// It may display above or below the [Component] depending on the platform.
 	Description string `json:"description,omitempty"`
 	// Component is the [LabelSubComponent] within the label.
 	Component LabelSubComponent `json:"component"`
@@ -1675,12 +1675,12 @@ func (c *LabelComponent) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
-// Type returns the [ComponentType] of the LabelComponent.
+// Type returns the [ComponentType] of the [LabelComponent].
 func (LabelComponent) Type() ComponentType {
 	return ComponentTypeLabel
 }
 
-// GetID returns the id of the LabelComponent.
+// GetID returns the id of the [LabelComponent].
 func (c LabelComponent) GetID() int {
 	return c.ID
 }
@@ -1688,7 +1688,7 @@ func (c LabelComponent) GetID() int {
 func (LabelComponent) component()       {}
 func (LabelComponent) layoutComponent() {}
 
-// SubComponents returns an [iter.Seq] over the sub [Component] of the LabelComponent.
+// SubComponents returns an [iter.Seq] over the sub [Component] of the [LabelComponent].
 func (c LabelComponent) SubComponents() iter.Seq[Component] {
 	return func(yield func(Component) bool) {
 		if c.Component != nil {
@@ -1697,25 +1697,25 @@ func (c LabelComponent) SubComponents() iter.Seq[Component] {
 	}
 }
 
-// WithID returns a new LabelComponent with the provided id.
+// WithID returns a new [LabelComponent] with the provided id.
 func (c LabelComponent) WithID(id int) LabelComponent {
 	c.ID = id
 	return c
 }
 
-// WithLabel returns a new LabelComponent with the provided label.
+// WithLabel returns a new [LabelComponent] with the provided label.
 func (c LabelComponent) WithLabel(label string) LabelComponent {
 	c.Label = label
 	return c
 }
 
-// WithDescription returns a new LabelComponent with the provided description.
+// WithDescription returns a new [LabelComponent] with the provided description.
 func (c LabelComponent) WithDescription(description string) LabelComponent {
 	c.Description = description
 	return c
 }
 
-// WithComponent returns a new LabelComponent with the provided [LabelSubComponent].
+// WithComponent returns a new [LabelComponent] with the provided [LabelSubComponent].
 func (c LabelComponent) WithComponent(component LabelSubComponent) LabelComponent {
 	c.Component = component
 	return c
@@ -1752,7 +1752,7 @@ type FileUploadComponent struct {
 	// FileTypes are the file types to filter for; can be image, video, audio, or any dot-prefixed extension such as .pdf; max 10.
 	FileTypes []FileType `json:"file_types,omitempty"`
 	// Values are the IDs of the uploaded files found in the resolved data.
-	// Only set when the FileUploadComponent is received from an [InteractionTypeModalSubmit].
+	// Only set when the [FileUploadComponent] is received from an [InteractionTypeModalSubmit].
 	Values []snowflake.ID `json:"values,omitempty"`
 }
 
@@ -1772,52 +1772,52 @@ func (f FileUploadComponent) MarshalJSON() ([]byte, error) {
 	})
 }
 
-// Type returns the [ComponentType] of the FileUploadComponent.
+// Type returns the [ComponentType] of the [FileUploadComponent].
 func (FileUploadComponent) Type() ComponentType {
 	return ComponentTypeFileUpload
 }
 
-// GetID returns the id of the FileUploadComponent.
+// GetID returns the id of the [FileUploadComponent].
 func (f FileUploadComponent) GetID() int {
 	return f.ID
 }
 
-// GetCustomID returns the custom id of the FileUploadComponent.
+// GetCustomID returns the custom id of the [FileUploadComponent].
 func (f FileUploadComponent) GetCustomID() string {
 	return f.CustomID
 }
 
-// WithID returns a new FileUploadComponent with the provided id.
+// WithID returns a new [FileUploadComponent] with the provided id.
 func (f FileUploadComponent) WithID(id int) FileUploadComponent {
 	f.ID = id
 	return f
 }
 
-// WithCustomID returns a new FileUploadComponent with the provided customID.
+// WithCustomID returns a new [FileUploadComponent] with the provided customID.
 func (f FileUploadComponent) WithCustomID(customID string) FileUploadComponent {
 	f.CustomID = customID
 	return f
 }
 
-// WithMinValues returns a new FileUploadComponent with the provided minValues.
+// WithMinValues returns a new [FileUploadComponent] with the provided minValues.
 func (f FileUploadComponent) WithMinValues(minValues int) FileUploadComponent {
 	f.MinValues = &minValues
 	return f
 }
 
-// WithMaxValues returns a new FileUploadComponent with the provided maxValues.
+// WithMaxValues returns a new [FileUploadComponent] with the provided maxValues.
 func (f FileUploadComponent) WithMaxValues(maxValues int) FileUploadComponent {
 	f.MaxValues = maxValues
 	return f
 }
 
-// WithRequired returns a new FileUploadComponent with the provided required.
+// WithRequired returns a new [FileUploadComponent] with the provided required.
 func (f FileUploadComponent) WithRequired(required bool) FileUploadComponent {
 	f.Required = required
 	return f
 }
 
-// WithFileTypes returns a new FileUploadComponent with the provided fileTypes.
+// WithFileTypes returns a new [FileUploadComponent] with the provided fileTypes.
 func (f FileUploadComponent) WithFileTypes(fileTypes ...FileType) FileUploadComponent {
 	f.FileTypes = fileTypes
 	return f
@@ -1863,40 +1863,40 @@ func (c RadioGroupComponent) MarshalJSON() ([]byte, error) {
 	})
 }
 
-// Type returns the [ComponentType] of the RadioGroupComponent.
+// Type returns the [ComponentType] of the [RadioGroupComponent].
 func (RadioGroupComponent) Type() ComponentType {
 	return ComponentTypeRadioGroup
 }
 
-// GetID returns the id of the RadioGroupComponent.
+// GetID returns the id of the [RadioGroupComponent].
 func (c RadioGroupComponent) GetID() int {
 	return c.ID
 }
 
-// GetCustomID returns the custom id of the RadioGroupComponent.
+// GetCustomID returns the custom id of the [RadioGroupComponent].
 func (c RadioGroupComponent) GetCustomID() string {
 	return c.CustomID
 }
 
-// WithID returns a new RadioGroupComponent with the provided id.
+// WithID returns a new [RadioGroupComponent] with the provided id.
 func (c RadioGroupComponent) WithID(id int) RadioGroupComponent {
 	c.ID = id
 	return c
 }
 
-// WithCustomID returns a new RadioGroupComponent with the provided customID.
+// WithCustomID returns a new [RadioGroupComponent] with the provided customID.
 func (c RadioGroupComponent) WithCustomID(customID string) RadioGroupComponent {
 	c.CustomID = customID
 	return c
 }
 
-// WithRequired returns a new RadioGroupComponent with the provided required.
+// WithRequired returns a new [RadioGroupComponent] with the provided required.
 func (c RadioGroupComponent) WithRequired(required bool) RadioGroupComponent {
 	c.Required = required
 	return c
 }
 
-// WithOptions returns a new RadioGroupComponent with the provided [RadioGroupOption] values.
+// WithOptions returns a new [RadioGroupComponent] with the provided [RadioGroupOption] values.
 func (c RadioGroupComponent) WithOptions(options ...RadioGroupOption) RadioGroupComponent {
 	c.Options = options
 	return c
@@ -1924,25 +1924,25 @@ type RadioGroupOption struct {
 	Default bool `json:"default"`
 }
 
-// WithValue returns a new RadioGroupOption with the provided value.
+// WithValue returns a new [RadioGroupOption] with the provided value.
 func (o RadioGroupOption) WithValue(value string) RadioGroupOption {
 	o.Value = value
 	return o
 }
 
-// WithLabel returns a new RadioGroupOption with the provided label.
+// WithLabel returns a new [RadioGroupOption] with the provided label.
 func (o RadioGroupOption) WithLabel(label string) RadioGroupOption {
 	o.Label = label
 	return o
 }
 
-// WithDescription returns a new RadioGroupOption with the provided description.
+// WithDescription returns a new [RadioGroupOption] with the provided description.
 func (o RadioGroupOption) WithDescription(description string) RadioGroupOption {
 	o.Description = description
 	return o
 }
 
-// WithDefault returns a new RadioGroupOption with the provided def.
+// WithDefault returns a new [RadioGroupOption] with the provided def.
 func (o RadioGroupOption) WithDefault(def bool) RadioGroupOption {
 	o.Default = def
 	return o
@@ -1992,52 +1992,52 @@ func (c CheckboxGroupComponent) MarshalJSON() ([]byte, error) {
 	})
 }
 
-// Type returns the [ComponentType] of the CheckboxGroupComponent.
+// Type returns the [ComponentType] of the [CheckboxGroupComponent].
 func (CheckboxGroupComponent) Type() ComponentType {
 	return ComponentTypeCheckboxGroup
 }
 
-// GetID returns the id of the CheckboxGroupComponent.
+// GetID returns the id of the [CheckboxGroupComponent].
 func (c CheckboxGroupComponent) GetID() int {
 	return c.ID
 }
 
-// GetCustomID returns the custom id of the CheckboxGroupComponent.
+// GetCustomID returns the custom id of the [CheckboxGroupComponent].
 func (c CheckboxGroupComponent) GetCustomID() string {
 	return c.CustomID
 }
 
-// WithID returns a new CheckboxGroupComponent with the provided id.
+// WithID returns a new [CheckboxGroupComponent] with the provided id.
 func (c CheckboxGroupComponent) WithID(id int) CheckboxGroupComponent {
 	c.ID = id
 	return c
 }
 
-// WithCustomID returns a new CheckboxGroupComponent with the provided customID.
+// WithCustomID returns a new [CheckboxGroupComponent] with the provided customID.
 func (c CheckboxGroupComponent) WithCustomID(customID string) CheckboxGroupComponent {
 	c.CustomID = customID
 	return c
 }
 
-// WithRequired returns a new CheckboxGroupComponent with the provided required.
+// WithRequired returns a new [CheckboxGroupComponent] with the provided required.
 func (c CheckboxGroupComponent) WithRequired(required bool) CheckboxGroupComponent {
 	c.Required = required
 	return c
 }
 
-// WithOptions returns a new CheckboxGroupComponent with the provided [CheckboxGroupOption] values.
+// WithOptions returns a new [CheckboxGroupComponent] with the provided [CheckboxGroupOption] values.
 func (c CheckboxGroupComponent) WithOptions(options ...CheckboxGroupOption) CheckboxGroupComponent {
 	c.Options = options
 	return c
 }
 
-// WithMinValues returns a new CheckboxGroupComponent with the provided minValues.
+// WithMinValues returns a new [CheckboxGroupComponent] with the provided minValues.
 func (c CheckboxGroupComponent) WithMinValues(minValues int) CheckboxGroupComponent {
 	c.MinValues = &minValues
 	return c
 }
 
-// WithMaxValues returns a new CheckboxGroupComponent with the provided maxValues.
+// WithMaxValues returns a new [CheckboxGroupComponent] with the provided maxValues.
 func (c CheckboxGroupComponent) WithMaxValues(maxValues int) CheckboxGroupComponent {
 	c.MaxValues = maxValues
 	return c
@@ -2065,25 +2065,25 @@ type CheckboxGroupOption struct {
 	Default bool `json:"default"`
 }
 
-// WithValue returns a new CheckboxGroupOption with the provided value.
+// WithValue returns a new [CheckboxGroupOption] with the provided value.
 func (o CheckboxGroupOption) WithValue(value string) CheckboxGroupOption {
 	o.Value = value
 	return o
 }
 
-// WithLabel returns a new CheckboxGroupOption with the provided label.
+// WithLabel returns a new [CheckboxGroupOption] with the provided label.
 func (o CheckboxGroupOption) WithLabel(label string) CheckboxGroupOption {
 	o.Label = label
 	return o
 }
 
-// WithDescription returns a new CheckboxGroupOption with the provided description.
+// WithDescription returns a new [CheckboxGroupOption] with the provided description.
 func (o CheckboxGroupOption) WithDescription(description string) CheckboxGroupOption {
 	o.Description = description
 	return o
 }
 
-// WithDefault returns a new CheckboxGroupOption with the provided default.
+// WithDefault returns a new [CheckboxGroupOption] with the provided default.
 func (o CheckboxGroupOption) WithDefault(def bool) CheckboxGroupOption {
 	o.Default = def
 	return o
@@ -2127,34 +2127,34 @@ func (c CheckboxComponent) MarshalJSON() ([]byte, error) {
 	})
 }
 
-// Type returns the [ComponentType] of the CheckboxComponent.
+// Type returns the [ComponentType] of the [CheckboxComponent].
 func (CheckboxComponent) Type() ComponentType {
 	return ComponentTypeCheckbox
 }
 
-// GetID returns the id of the CheckboxComponent.
+// GetID returns the id of the [CheckboxComponent].
 func (c CheckboxComponent) GetID() int {
 	return c.ID
 }
 
-// GetCustomID returns the custom id of the CheckboxComponent.
+// GetCustomID returns the custom id of the [CheckboxComponent].
 func (c CheckboxComponent) GetCustomID() string {
 	return c.CustomID
 }
 
-// WithID returns a new CheckboxComponent with the provided id.
+// WithID returns a new [CheckboxComponent] with the provided id.
 func (c CheckboxComponent) WithID(id int) CheckboxComponent {
 	c.ID = id
 	return c
 }
 
-// WithCustomID returns a new CheckboxComponent with the provided customID.
+// WithCustomID returns a new [CheckboxComponent] with the provided customID.
 func (c CheckboxComponent) WithCustomID(customID string) CheckboxComponent {
 	c.CustomID = customID
 	return c
 }
 
-// WithDefault returns a new CheckboxComponent with the provided default.
+// WithDefault returns a new [CheckboxComponent] with the provided default.
 func (c CheckboxComponent) WithDefault(def bool) CheckboxComponent {
 	c.Default = def
 	return c
@@ -2229,17 +2229,17 @@ func (c *UnknownComponent) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
-// Type returns the [ComponentType] of the UnknownComponent.
+// Type returns the [ComponentType] of the [UnknownComponent].
 func (c UnknownComponent) Type() ComponentType {
 	return c.ComponentType
 }
 
-// GetID returns the id of the UnknownComponent.
+// GetID returns the id of the [UnknownComponent].
 func (c UnknownComponent) GetID() int {
 	return c.ID
 }
 
-// GetCustomID returns the custom id of the UnknownComponent by reading the custom_id field from its raw Data.
+// GetCustomID returns the custom id of the [UnknownComponent] by reading the custom_id field from its raw Data.
 // It returns an empty string if the Data can't be parsed.
 func (c UnknownComponent) GetCustomID() string {
 	var data struct {

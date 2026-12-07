@@ -61,7 +61,7 @@ type MessageCreate struct {
 	SharedClientTheme *SharedClientTheme `json:"shared_client_theme,omitempty"`
 }
 
-// UnmarshalJSON unmarshals the MessageCreate, decoding its components.
+// UnmarshalJSON unmarshals the [MessageCreate], decoding its components.
 func (m *MessageCreate) UnmarshalJSON(data []byte) error {
 	type messageCreate MessageCreate
 	var v struct {
@@ -84,7 +84,7 @@ func (m *MessageCreate) UnmarshalJSON(data []byte) error {
 
 func (MessageCreate) interactionCallbackData() {}
 
-// ToBody returns the MessageCreate ready for body.
+// ToBody returns the [MessageCreate] ready for body.
 func (m MessageCreate) ToBody() (any, error) {
 	if len(m.Files) > 0 {
 		m.Attachments = parseAttachments(m.Files)
@@ -93,7 +93,7 @@ func (m MessageCreate) ToBody() (any, error) {
 	return m, nil
 }
 
-// ToResponseBody returns the [InteractionResponse] with this MessageCreate as data, ready for body.
+// ToResponseBody returns the [InteractionResponse] with this [MessageCreate] as data, ready for body.
 func (m MessageCreate) ToResponseBody(response InteractionResponse) (any, error) {
 	if len(m.Files) > 0 {
 		m.Attachments = parseAttachments(m.Files)
@@ -103,42 +103,42 @@ func (m MessageCreate) ToResponseBody(response InteractionResponse) (any, error)
 	return response, nil
 }
 
-// WithContent returns a new MessageCreate with the provided content.
+// WithContent returns a new [MessageCreate] with the provided content.
 func (m MessageCreate) WithContent(content string) MessageCreate {
 	m.Content = content
 	return m
 }
 
-// WithContentf returns a new MessageCreate with the formatted content.
+// WithContentf returns a new [MessageCreate] with the formatted content.
 func (m MessageCreate) WithContentf(content string, a ...any) MessageCreate {
 	return m.WithContent(fmt.Sprintf(content, a...))
 }
 
-// WithNonce returns a new MessageCreate with the provided nonce.
+// WithNonce returns a new [MessageCreate] with the provided nonce.
 func (m MessageCreate) WithNonce(nonce string) MessageCreate {
 	m.Nonce = nonce
 	return m
 }
 
-// WithEnforceNonce returns a new MessageCreate with the provided enforce nonce setting (use with [MessageCreate.WithNonce]).
+// WithEnforceNonce returns a new [MessageCreate] with the provided enforce nonce setting (use with [MessageCreate.WithNonce]).
 func (m MessageCreate) WithEnforceNonce(enforce bool) MessageCreate {
 	m.EnforceNonce = enforce
 	return m
 }
 
-// WithTTS returns a new MessageCreate with the provided TTS setting.
+// WithTTS returns a new [MessageCreate] with the provided TTS setting.
 func (m MessageCreate) WithTTS(tts bool) MessageCreate {
 	m.TTS = tts
 	return m
 }
 
-// WithEmbeds returns a new MessageCreate with the provided [Embed] values.
+// WithEmbeds returns a new [MessageCreate] with the provided [Embed] values.
 func (m MessageCreate) WithEmbeds(embeds ...Embed) MessageCreate {
 	m.Embeds = embeds
 	return m
 }
 
-// WithEmbed returns a new MessageCreate with the provided [Embed] at the index.
+// WithEmbed returns a new [MessageCreate] with the provided [Embed] at the index.
 func (m MessageCreate) WithEmbed(i int, embed Embed) MessageCreate {
 	if len(m.Embeds) > i {
 		m.Embeds = slices.Insert(m.Embeds, i, embed)
@@ -146,19 +146,19 @@ func (m MessageCreate) WithEmbed(i int, embed Embed) MessageCreate {
 	return m
 }
 
-// AddEmbeds returns a new MessageCreate with the provided embeds added.
+// AddEmbeds returns a new [MessageCreate] with the provided embeds added.
 func (m MessageCreate) AddEmbeds(embeds ...Embed) MessageCreate {
 	m.Embeds = append(m.Embeds, embeds...)
 	return m
 }
 
-// ClearEmbeds returns a new MessageCreate with no embeds.
+// ClearEmbeds returns a new [MessageCreate] with no embeds.
 func (m MessageCreate) ClearEmbeds() MessageCreate {
 	m.Embeds = []Embed{}
 	return m
 }
 
-// RemoveEmbed returns a new MessageCreate with the embed at the index removed.
+// RemoveEmbed returns a new [MessageCreate] with the embed at the index removed.
 func (m MessageCreate) RemoveEmbed(i int) MessageCreate {
 	if len(m.Embeds) > i {
 		m.Embeds = slices.Delete(slices.Clone(m.Embeds), i, i+1)
@@ -166,13 +166,13 @@ func (m MessageCreate) RemoveEmbed(i int) MessageCreate {
 	return m
 }
 
-// WithComponents returns a new MessageCreate with the provided [LayoutComponent] values.
+// WithComponents returns a new [MessageCreate] with the provided [LayoutComponent] values.
 func (m MessageCreate) WithComponents(components ...LayoutComponent) MessageCreate {
 	m.Components = components
 	return m
 }
 
-// UpdateComponent returns a new MessageCreate with the provided [LayoutComponent] at the index.
+// UpdateComponent returns a new [MessageCreate] with the provided [LayoutComponent] at the index.
 func (m MessageCreate) UpdateComponent(id int, component LayoutComponent) MessageCreate {
 	for i, cc := range m.Components {
 		if cc.GetID() == id {
@@ -184,13 +184,13 @@ func (m MessageCreate) UpdateComponent(id int, component LayoutComponent) Messag
 	return m
 }
 
-// AddComponents returns a new MessageCreate with the provided [LayoutComponent] values added.
+// AddComponents returns a new [MessageCreate] with the provided [LayoutComponent] values added.
 func (m MessageCreate) AddComponents(containers ...LayoutComponent) MessageCreate {
 	m.Components = append(m.Components, containers...)
 	return m
 }
 
-// RemoveComponent returns a new MessageCreate with the [LayoutComponent] at the index removed.
+// RemoveComponent returns a new [MessageCreate] with the [LayoutComponent] at the index removed.
 func (m MessageCreate) RemoveComponent(id int) MessageCreate {
 	for i, cc := range m.Components {
 		if cc.GetID() == id {
@@ -201,31 +201,31 @@ func (m MessageCreate) RemoveComponent(id int) MessageCreate {
 	return m
 }
 
-// AddActionRow returns a new MessageCreate with a new [ActionRowComponent] containing the provided [InteractiveComponent] values added.
+// AddActionRow returns a new [MessageCreate] with a new [ActionRowComponent] containing the provided [InteractiveComponent] values added.
 func (m MessageCreate) AddActionRow(components ...InteractiveComponent) MessageCreate {
 	m.Components = append(m.Components, NewActionRow(components...))
 	return m
 }
 
-// ClearComponents returns a new MessageCreate with no [LayoutComponent] values.
+// ClearComponents returns a new [MessageCreate] with no [LayoutComponent] values.
 func (m MessageCreate) ClearComponents() MessageCreate {
 	m.Components = []LayoutComponent{}
 	return m
 }
 
-// WithStickers returns a new MessageCreate with the provided stickers ([Sticker] ids).
+// WithStickers returns a new [MessageCreate] with the provided stickers ([Sticker] ids).
 func (m MessageCreate) WithStickers(stickerIds ...snowflake.ID) MessageCreate {
 	m.StickerIDs = stickerIds
 	return m
 }
 
-// AddStickers returns a new MessageCreate with the provided stickers added.
+// AddStickers returns a new [MessageCreate] with the provided stickers added.
 func (m MessageCreate) AddStickers(stickerIds ...snowflake.ID) MessageCreate {
 	m.StickerIDs = append(m.StickerIDs, stickerIds...)
 	return m
 }
 
-// RemoveSticker returns a new MessageCreate with the provided sticker removed.
+// RemoveSticker returns a new [MessageCreate] with the provided sticker removed.
 func (m MessageCreate) RemoveSticker(stickerId snowflake.ID) MessageCreate {
 	m.StickerIDs = slices.DeleteFunc(slices.Clone(m.StickerIDs), func(id snowflake.ID) bool {
 		return id == stickerId
@@ -233,19 +233,19 @@ func (m MessageCreate) RemoveSticker(stickerId snowflake.ID) MessageCreate {
 	return m
 }
 
-// ClearStickers returns a new MessageCreate with no [Sticker] values.
+// ClearStickers returns a new [MessageCreate] with no [Sticker] values.
 func (m MessageCreate) ClearStickers() MessageCreate {
 	m.StickerIDs = []snowflake.ID{}
 	return m
 }
 
-// WithFiles returns a new MessageCreate with the provided [File] values.
+// WithFiles returns a new [MessageCreate] with the provided [File] values.
 func (m MessageCreate) WithFiles(files ...*File) MessageCreate {
 	m.Files = files
 	return m
 }
 
-// UpdateFile returns a new MessageCreate with the provided [File] at the index.
+// UpdateFile returns a new [MessageCreate] with the provided [File] at the index.
 func (m MessageCreate) UpdateFile(i int, file *File) MessageCreate {
 	if len(m.Files) > i {
 		m.Files = slices.Clone(m.Files)
@@ -254,19 +254,19 @@ func (m MessageCreate) UpdateFile(i int, file *File) MessageCreate {
 	return m
 }
 
-// AddFiles returns a new MessageCreate with the [File] values added.
+// AddFiles returns a new [MessageCreate] with the [File] values added.
 func (m MessageCreate) AddFiles(files ...*File) MessageCreate {
 	m.Files = append(m.Files, files...)
 	return m
 }
 
-// AddFile returns a new MessageCreate with a [File] added.
+// AddFile returns a new [MessageCreate] with a [File] added.
 func (m MessageCreate) AddFile(name string, description string, reader io.Reader, flags ...FileFlags) MessageCreate {
 	m.Files = append(m.Files, NewFile(name, description, reader, flags...))
 	return m
 }
 
-// RemoveFile returns a new MessageCreate with the [File] at the index removed.
+// RemoveFile returns a new [MessageCreate] with the [File] at the index removed.
 func (m MessageCreate) RemoveFile(i int) MessageCreate {
 	if len(m.Files) > i {
 		m.Files = slices.Delete(slices.Clone(m.Files), i, i+1)
@@ -274,30 +274,30 @@ func (m MessageCreate) RemoveFile(i int) MessageCreate {
 	return m
 }
 
-// ClearFiles returns a new MessageCreate with no [File] values.
+// ClearFiles returns a new [MessageCreate] with no [File] values.
 func (m MessageCreate) ClearFiles() MessageCreate {
 	m.Files = []*File{}
 	return m
 }
 
-// WithAllowedMentions returns a new MessageCreate with the provided [AllowedMentions].
+// WithAllowedMentions returns a new [MessageCreate] with the provided [AllowedMentions].
 func (m MessageCreate) WithAllowedMentions(allowedMentions *AllowedMentions) MessageCreate {
 	m.AllowedMentions = allowedMentions
 	return m
 }
 
-// ClearAllowedMentions returns a new MessageCreate with no [AllowedMentions].
+// ClearAllowedMentions returns a new [MessageCreate] with no [AllowedMentions].
 func (m MessageCreate) ClearAllowedMentions() MessageCreate {
 	return m.WithAllowedMentions(nil)
 }
 
-// WithMessageReference returns a new MessageCreate with the provided [MessageReference] to reply to.
+// WithMessageReference returns a new [MessageCreate] with the provided [MessageReference] to reply to.
 func (m MessageCreate) WithMessageReference(messageReference *MessageReference) MessageCreate {
 	m.MessageReference = messageReference
 	return m
 }
 
-// WithMessageReferenceByID returns a new MessageCreate with a [MessageReference] to the provided [Message] ID to reply to.
+// WithMessageReferenceByID returns a new [MessageCreate] with a [MessageReference] to the provided [Message] ID to reply to.
 func (m MessageCreate) WithMessageReferenceByID(messageID snowflake.ID) MessageCreate {
 	m.MessageReference = &MessageReference{
 		MessageID: &messageID,
@@ -305,30 +305,30 @@ func (m MessageCreate) WithMessageReferenceByID(messageID snowflake.ID) MessageC
 	return m
 }
 
-// WithFlags returns a new MessageCreate with the provided message flags.
+// WithFlags returns a new [MessageCreate] with the provided message flags.
 func (m MessageCreate) WithFlags(flags ...MessageFlags) MessageCreate {
 	m.Flags = m.Flags.Add(flags...)
 	return m
 }
 
-// AddFlags returns a new MessageCreate with the provided [MessageFlags] added.
+// AddFlags returns a new [MessageCreate] with the provided [MessageFlags] added.
 func (m MessageCreate) AddFlags(flags ...MessageFlags) MessageCreate {
 	m.Flags = m.Flags.Add(flags...)
 	return m
 }
 
-// RemoveFlags returns a new MessageCreate with the provided [MessageFlags] removed.
+// RemoveFlags returns a new [MessageCreate] with the provided [MessageFlags] removed.
 func (m MessageCreate) RemoveFlags(flags ...MessageFlags) MessageCreate {
 	m.Flags = m.Flags.Remove(flags...)
 	return m
 }
 
-// ClearFlags returns a new MessageCreate with no [MessageFlags].
+// ClearFlags returns a new [MessageCreate] with no [MessageFlags].
 func (m MessageCreate) ClearFlags() MessageCreate {
 	return m.WithFlags(MessageFlagsNone)
 }
 
-// WithEphemeral returns a new MessageCreate with [MessageFlagEphemeral] added/removed.
+// WithEphemeral returns a new [MessageCreate] with [MessageFlagEphemeral] added/removed.
 func (m MessageCreate) WithEphemeral(ephemeral bool) MessageCreate {
 	if ephemeral {
 		m.Flags = m.Flags.Add(MessageFlagEphemeral)
@@ -338,7 +338,7 @@ func (m MessageCreate) WithEphemeral(ephemeral bool) MessageCreate {
 	return m
 }
 
-// WithIsComponentsV2 returns a new MessageCreate with [MessageFlagIsComponentsV2] added/removed.
+// WithIsComponentsV2 returns a new [MessageCreate] with [MessageFlagIsComponentsV2] added/removed.
 // Once a message with the flag has been sent, it cannot be removed by editing the message.
 func (m MessageCreate) WithIsComponentsV2(isComponentV2 bool) MessageCreate {
 	if isComponentV2 {
@@ -349,7 +349,7 @@ func (m MessageCreate) WithIsComponentsV2(isComponentV2 bool) MessageCreate {
 	return m
 }
 
-// WithSuppressEmbeds returns a new MessageCreate with [MessageFlagSuppressEmbeds] added/removed.
+// WithSuppressEmbeds returns a new [MessageCreate] with [MessageFlagSuppressEmbeds] added/removed.
 func (m MessageCreate) WithSuppressEmbeds(suppressEmbeds bool) MessageCreate {
 	if suppressEmbeds {
 		m.Flags = m.Flags.Add(MessageFlagSuppressEmbeds)
@@ -359,7 +359,7 @@ func (m MessageCreate) WithSuppressEmbeds(suppressEmbeds bool) MessageCreate {
 	return m
 }
 
-// WithSuppressNotifications returns a new MessageCreate with [MessageFlagSuppressNotifications] added/removed.
+// WithSuppressNotifications returns a new [MessageCreate] with [MessageFlagSuppressNotifications] added/removed.
 func (m MessageCreate) WithSuppressNotifications(suppressNotifications bool) MessageCreate {
 	if suppressNotifications {
 		m.Flags = m.Flags.Add(MessageFlagSuppressNotifications)
@@ -369,25 +369,25 @@ func (m MessageCreate) WithSuppressNotifications(suppressNotifications bool) Mes
 	return m
 }
 
-// WithPoll returns a new MessageCreate with the provided [Poll].
+// WithPoll returns a new [MessageCreate] with the provided [Poll].
 func (m MessageCreate) WithPoll(poll PollCreate) MessageCreate {
 	m.Poll = &poll
 	return m
 }
 
-// ClearPoll returns a new MessageCreate with no [Poll].
+// ClearPoll returns a new [MessageCreate] with no [Poll].
 func (m MessageCreate) ClearPoll() MessageCreate {
 	m.Poll = nil
 	return m
 }
 
-// WithSharedClientTheme returns a new MessageCreate with the provided [SharedClientTheme].
+// WithSharedClientTheme returns a new [MessageCreate] with the provided [SharedClientTheme].
 func (m MessageCreate) WithSharedClientTheme(theme SharedClientTheme) MessageCreate {
 	m.SharedClientTheme = &theme
 	return m
 }
 
-// ClearSharedClientTheme returns a new MessageCreate with no [SharedClientTheme].
+// ClearSharedClientTheme returns a new [MessageCreate] with no [SharedClientTheme].
 func (m MessageCreate) ClearSharedClientTheme() MessageCreate {
 	m.SharedClientTheme = nil
 	return m

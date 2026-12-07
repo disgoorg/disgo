@@ -179,7 +179,7 @@ type ResolvedData struct {
 	Attachments map[snowflake.ID]Attachment `json:"attachments,omitempty"`
 }
 
-// UnmarshalJSON unmarshals the ResolvedData and populates the [User] of each [ResolvedMember] from [ResolvedData.Users].
+// UnmarshalJSON unmarshals the [ResolvedData] and populates the [User] of each [ResolvedMember] from [ResolvedData.Users].
 func (r *ResolvedData) UnmarshalJSON(data []byte) error {
 	type resolvedData ResolvedData
 	var v resolvedData
@@ -254,7 +254,7 @@ type InteractionChannel struct {
 	Permissions Permissions `json:"permissions"`
 }
 
-// UnmarshalJSON unmarshals the InteractionChannel into its concrete [MessageChannel] and its [Permissions].
+// UnmarshalJSON unmarshals the [InteractionChannel] into its concrete [MessageChannel] and its [Permissions].
 func (c *InteractionChannel) UnmarshalJSON(data []byte) error {
 	var v struct {
 		Permissions Permissions `json:"permissions"`

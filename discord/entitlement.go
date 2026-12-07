@@ -55,7 +55,7 @@ const (
 	EntitlementTypeDeveloperGift
 	// EntitlementTypeTestModePurchase means the entitlement was purchased by a dev in application test mode.
 	EntitlementTypeTestModePurchase
-	// EntitlementTypeFreePurchase means the entitlement was granted when the SKU was free.
+	// EntitlementTypeFreePurchase means the entitlement was granted when the [SKU] was free.
 	EntitlementTypeFreePurchase
 	// EntitlementTypeUserGift means the entitlement was gifted by another user.
 	EntitlementTypeUserGift

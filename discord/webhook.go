@@ -50,7 +50,7 @@ type UnmarshalWebhook struct {
 	Webhook
 }
 
-// UnmarshalJSON unmarshals the UnmarshalWebhook.
+// UnmarshalJSON unmarshals the [UnmarshalWebhook].
 func (w *UnmarshalWebhook) UnmarshalJSON(data []byte) error {
 	var wType struct {
 		Type WebhookType `json:"type"`
@@ -118,7 +118,7 @@ type IncomingWebhook struct {
 	RawURL *string `json:"url,omitempty"`
 }
 
-// UnmarshalJSON unmarshals the IncomingWebhook.
+// UnmarshalJSON unmarshals the [IncomingWebhook].
 func (w *IncomingWebhook) UnmarshalJSON(data []byte) error {
 	type incomingWebhook IncomingWebhook
 	var v struct {
@@ -137,7 +137,7 @@ func (w *IncomingWebhook) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
-// MarshalJSON marshals the IncomingWebhook including its type.
+// MarshalJSON marshals the [IncomingWebhook] including its type.
 func (w IncomingWebhook) MarshalJSON() ([]byte, error) {
 	type incomingWebhook IncomingWebhook
 	return json.Marshal(struct {
@@ -226,7 +226,7 @@ type ChannelFollowerWebhook struct {
 	User *User `json:"user,omitempty"`
 }
 
-// UnmarshalJSON unmarshals the ChannelFollowerWebhook.
+// UnmarshalJSON unmarshals the [ChannelFollowerWebhook].
 func (w *ChannelFollowerWebhook) UnmarshalJSON(data []byte) error {
 	type channelFollowerWebhook ChannelFollowerWebhook
 	var v struct {
@@ -245,7 +245,7 @@ func (w *ChannelFollowerWebhook) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
-// MarshalJSON marshals the ChannelFollowerWebhook including its type.
+// MarshalJSON marshals the [ChannelFollowerWebhook] including its type.
 func (w ChannelFollowerWebhook) MarshalJSON() ([]byte, error) {
 	type channelFollowerWebhook ChannelFollowerWebhook
 	return json.Marshal(struct {
@@ -326,7 +326,7 @@ type ApplicationWebhook struct {
 	GuildID snowflake.ID `json:"guild_id,omitempty"`
 }
 
-// UnmarshalJSON unmarshals the ApplicationWebhook.
+// UnmarshalJSON unmarshals the [ApplicationWebhook].
 func (w *ApplicationWebhook) UnmarshalJSON(data []byte) error {
 	type applicationWebhook ApplicationWebhook
 	var v struct {
@@ -345,7 +345,7 @@ func (w *ApplicationWebhook) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
-// MarshalJSON marshals the ApplicationWebhook including its type.
+// MarshalJSON marshals the [ApplicationWebhook] including its type.
 func (w ApplicationWebhook) MarshalJSON() ([]byte, error) {
 	type applicationWebhook ApplicationWebhook
 	return json.Marshal(struct {
@@ -426,7 +426,7 @@ type UnknownWebhook struct {
 	Data json.RawMessage `json:"-"`
 }
 
-// UnmarshalJSON unmarshals the UnknownWebhook.
+// UnmarshalJSON unmarshals the [UnknownWebhook].
 func (w *UnknownWebhook) UnmarshalJSON(data []byte) error {
 	type unknownWebhook UnknownWebhook
 	var v struct {
@@ -448,7 +448,7 @@ func (w *UnknownWebhook) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
-// MarshalJSON returns [UnknownWebhook.Data] if set, otherwise it marshals the UnknownWebhook.
+// MarshalJSON returns [UnknownWebhook.Data] if set, otherwise it marshals the [UnknownWebhook].
 func (w UnknownWebhook) MarshalJSON() ([]byte, error) {
 	if len(w.Data) > 0 {
 		return w.Data, nil

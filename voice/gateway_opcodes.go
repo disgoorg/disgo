@@ -64,7 +64,7 @@ const (
 	OpcodeDaveMLSInvalidCommitWelcome
 )
 
-// IsBinary reports whether messages with this Opcode are sent as binary websocket messages instead of JSON text.
+// IsBinary reports whether messages with this [Opcode] are sent as binary websocket messages instead of JSON text.
 //
 // See: https://discord.com/developers/docs/topics/voice-connections#binary-websocket-messages
 func (o Opcode) IsBinary() bool {

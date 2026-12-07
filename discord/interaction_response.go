@@ -48,7 +48,7 @@ type InteractionResponse struct {
 	Data InteractionResponseData `json:"data,omitempty"`
 }
 
-// ToBody returns the InteractionResponse ready for body.
+// ToBody returns the [InteractionResponse] ready for body.
 func (r InteractionResponse) ToBody() (any, error) {
 	if v, ok := r.Data.(InteractionResponseCreator); ok {
 		return v.ToResponseBody(r)

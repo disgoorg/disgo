@@ -84,7 +84,7 @@ func (o GuildOnboardingPromptOption) MarshalJSON() ([]byte, error) {
 // See: https://discord.com/developers/docs/resources/guild#guild-onboarding-object-prompt-types
 type GuildOnboardingPromptType int
 
-// Supported GuildOnboardingPromptType values.
+// Supported [GuildOnboardingPromptType] values.
 const (
 	// GuildOnboardingPromptTypeMultipleChoice is a multiple choice prompt.
 	GuildOnboardingPromptTypeMultipleChoice GuildOnboardingPromptType = iota
@@ -97,7 +97,7 @@ const (
 // See: https://discord.com/developers/docs/resources/guild#guild-onboarding-object-onboarding-mode
 type GuildOnboardingMode int
 
-// Supported GuildOnboardingMode values.
+// Supported [GuildOnboardingMode] values.
 const (
 	// GuildOnboardingModeDefault counts only Default Channels towards constraints.
 	GuildOnboardingModeDefault GuildOnboardingMode = iota

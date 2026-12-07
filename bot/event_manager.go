@@ -45,7 +45,7 @@ type EventManager interface {
 	DispatchEvent(event Event)
 }
 
-// EventListener is used to create new EventListener to listen to events.
+// EventListener is used to create new [EventListener] to listen to events.
 type EventListener interface {
 	// OnEvent is called for every [Event] dispatched by the [EventManager].
 	OnEvent(event Event)
@@ -83,7 +83,7 @@ func (l *listenerChan[E]) OnEvent(e Event) {
 
 // Event is the basic interface each event implements.
 type Event interface {
-	// Client returns the Client which received the event.
+	// Client returns the [Client] which received the event.
 	Client() *Client
 	// SequenceNumber returns the gateway sequence number of the event.
 	SequenceNumber() int

@@ -39,21 +39,21 @@ var ErrGatewayNotConnected = fmt.Errorf("voice gateway not connected")
 type Status int
 
 const (
-	// StatusUnconnected is the initial Status of the [Gateway].
+	// StatusUnconnected is the initial [Status] of the [Gateway].
 	StatusUnconnected Status = iota
-	// StatusConnecting is the Status while the websocket connection is being established.
+	// StatusConnecting is the [Status] while the websocket connection is being established.
 	StatusConnecting
-	// StatusWaitingForHello is the Status while waiting for an [OpcodeHello] message.
+	// StatusWaitingForHello is the [Status] while waiting for an [OpcodeHello] message.
 	StatusWaitingForHello
-	// StatusIdentifying is the Status while sending an [OpcodeIdentify] message.
+	// StatusIdentifying is the [Status] while sending an [OpcodeIdentify] message.
 	StatusIdentifying
-	// StatusResuming is the Status after sending an [OpcodeResume] message while waiting for an [OpcodeResumed] message.
+	// StatusResuming is the [Status] after sending an [OpcodeResume] message while waiting for an [OpcodeResumed] message.
 	StatusResuming
-	// StatusWaitingForReady is the Status after identifying while waiting for an [OpcodeReady] message.
+	// StatusWaitingForReady is the [Status] after identifying while waiting for an [OpcodeReady] message.
 	StatusWaitingForReady
-	// StatusReady is the Status after receiving an [OpcodeReady] or [OpcodeResumed] message.
+	// StatusReady is the [Status] after receiving an [OpcodeReady] or [OpcodeResumed] message.
 	StatusReady
-	// StatusDisconnected is the Status after the [Gateway] has been disconnected.
+	// StatusDisconnected is the [Status] after the [Gateway] has been disconnected.
 	StatusDisconnected
 )
 
@@ -116,7 +116,7 @@ type Gateway interface {
 	// It also stops a running reconnect.
 	CloseWithCode(code int, message string)
 
-	// Status returns the [Status] of the Gateway.
+	// Status returns the [Status] of the [Gateway].
 	Status() Status
 
 	// Send sends a message with the given [Opcode] and [GatewayMessageData] to the voice gateway.

@@ -93,7 +93,7 @@ const (
 	StatusReady
 
 	// StatusDisconnected is the state when the [Gateway] is disconnected.
-	// Either due to an error or because the Gateway was closed gracefully.
+	// Either due to an error or because the [Gateway] was closed gracefully.
 	StatusDisconnected
 )
 
@@ -112,52 +112,52 @@ type (
 //
 // See: https://discord.com/developers/docs/events/gateway
 type Gateway interface {
-	// ShardID returns the shard ID that this Gateway is configured to use.
+	// ShardID returns the shard ID that this [Gateway] is configured to use.
 	ShardID() int
 
-	// ShardCount returns the total number of shards that this Gateway is configured to use.
+	// ShardCount returns the total number of shards that this [Gateway] is configured to use.
 	ShardCount() int
 
-	// SessionID returns the session ID that is used by this Gateway.
-	// This may be nil if the Gateway was never connected to Discord, was gracefully closed with [websocket.CloseNormalClosure] or [websocket.CloseGoingAway].
+	// SessionID returns the session ID that is used by this [Gateway].
+	// This may be nil if the [Gateway] was never connected to Discord, was gracefully closed with [websocket.CloseNormalClosure] or [websocket.CloseGoingAway].
 	SessionID() *string
 
-	// LastSequenceReceived returns the last sequence number that was received by the Gateway.
-	// This may be nil if the Gateway was never connected to Discord, was gracefully closed with [websocket.CloseNormalClosure] or [websocket.CloseGoingAway].
+	// LastSequenceReceived returns the last sequence number that was received by the [Gateway].
+	// This may be nil if the [Gateway] was never connected to Discord, was gracefully closed with [websocket.CloseNormalClosure] or [websocket.CloseGoingAway].
 	LastSequenceReceived() *int
 
-	// ResumeURL returns the resume_gateway_url that was received by the Gateway in the [EventReady] event.
+	// ResumeURL returns the resume_gateway_url that was received by the [Gateway] in the [EventReady] event.
 	ResumeURL() *string
 
-	// Intents returns the [Intents] that are used by this Gateway.
+	// Intents returns the [Intents] that are used by this [Gateway].
 	Intents() Intents
 
-	// Open connects this Gateway to the Discord API.
-	// It retries with backoff until it succeeds, ctx is done or the Gateway is closed.
+	// Open connects this [Gateway] to the Discord API.
+	// It retries with backoff until it succeeds, ctx is done or the [Gateway] is closed.
 	Open(ctx context.Context) error
 
-	// Close gracefully closes the Gateway with the [websocket.CloseNormalClosure] code.
+	// Close gracefully closes the [Gateway] with the [websocket.CloseNormalClosure] code.
 	// If the context is done, the Gateway connection will be killed.
 	// It also stops a running reconnect.
 	Close(ctx context.Context)
 
-	// CloseWithCode closes the Gateway with the given code & message.
+	// CloseWithCode closes the [Gateway] with the given code & message.
 	// If the context is done, the Gateway connection will be killed.
 	// It also stops a running reconnect.
 	CloseWithCode(ctx context.Context, code int, message string)
 
-	// Status returns the [Status] of the Gateway.
+	// Status returns the [Status] of the [Gateway].
 	Status() Status
 
 	// Send sends a message to the Discord gateway with the opCode and data.
 	// If context is deadline exceeds, the message sending will be aborted.
 	Send(ctx context.Context, op Opcode, data MessageData) error
 
-	// Latency returns the latency of the Gateway.
+	// Latency returns the latency of the [Gateway].
 	// This is calculated by the time it takes to send a heartbeat and receive a heartbeat ack by discord.
 	Latency() time.Duration
 
-	// Presence returns the current presence ([MessageDataPresenceUpdate]) of the Gateway.
+	// Presence returns the current presence ([MessageDataPresenceUpdate]) of the [Gateway].
 	Presence() *MessageDataPresenceUpdate
 }
 
@@ -327,7 +327,7 @@ func (g *gatewayImpl) Open(ctx context.Context) error {
 	return g.doReconnect(ctx)
 }
 
-// lifetime returns the context that lives from Open until Close. It's done while the Gateway isn't open.
+// lifetime returns the context that lives from Open until Close. It's done while the [Gateway] isn't open.
 func (g *gatewayImpl) lifetime() context.Context {
 	g.lifetimeMu.Lock()
 	defer g.lifetimeMu.Unlock()

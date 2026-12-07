@@ -44,7 +44,7 @@ type Session struct {
 	Expiration time.Time `json:"expiration"`
 }
 
-// Expired returns whether the [Session.AccessToken] of the Session has expired.
+// Expired returns whether the [Session.AccessToken] of the [Session] has expired.
 func (s Session) Expired() bool {
 	return s.Expiration.Before(time.Now())
 }

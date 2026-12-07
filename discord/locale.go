@@ -5,7 +5,7 @@ package discord
 // See: https://discord.com/developers/docs/reference#locales
 type Locale string
 
-// String returns the English name of the Locale, or "unknown" if the Locale is not known.
+// String returns the English name of the [Locale], or "unknown" if the [Locale] is not known.
 func (l Locale) String() string {
 	if name, ok := Locales[l]; ok {
 		return name
@@ -13,7 +13,7 @@ func (l Locale) String() string {
 	return LocaleUnknown.String()
 }
 
-// Code returns the locale code of the Locale (e.g. "en-US").
+// Code returns the locale code of the [Locale] (e.g. "en-US").
 func (l Locale) Code() string {
 	return string(l)
 }

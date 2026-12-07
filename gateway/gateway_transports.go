@@ -48,7 +48,7 @@ func (t CompressionType) IsPayloadCompression() bool {
 	return t == CompressionZlibPayload
 }
 
-// String returns the CompressionType as a string, or "none" for [CompressionNone].
+// String returns the [CompressionType] as a string, or "none" for [CompressionNone].
 func (t CompressionType) String() string {
 	if t == CompressionNone {
 		return "none"
@@ -80,7 +80,7 @@ var syncFlush = []byte{0x00, 0x00, 0xff, 0xff}
 //   - [zlibStreamTransport]: for connections using zlib-stream compression.
 //   - [zlibPayloadTransport]: for connections using zlib payload compression or no compression.
 type transport interface {
-	// ReceiveMessage returns the complete received [Message]. Message will be nil if it failed to parse it
+	// ReceiveMessage returns the complete received [Message]. [Message] will be nil if it failed to parse it
 	ReceiveMessage() (*Message, error)
 	// WriteMessage writes a byte message to the underlying connection
 	WriteMessage(message Message) error

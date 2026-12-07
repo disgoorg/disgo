@@ -11,7 +11,7 @@ import (
 // See: https://discord.com/developers/docs/interactions/application-commands#application-command-object-application-command-option-type
 type ApplicationCommandOptionType int
 
-// All ApplicationCommandOptionType values.
+// All [ApplicationCommandOptionType] values.
 const (
 	// ApplicationCommandOptionTypeSubCommand is a subcommand (SUB_COMMAND).
 	ApplicationCommandOptionTypeSubCommand ApplicationCommandOptionType = iota + 1

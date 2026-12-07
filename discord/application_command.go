@@ -13,7 +13,7 @@ import (
 // See: https://discord.com/developers/docs/interactions/application-commands#application-command-object-application-command-types
 type ApplicationCommandType int
 
-// All ApplicationCommandType values.
+// All [ApplicationCommandType] values.
 const (
 	// ApplicationCommandTypeSlash (CHAT_INPUT) are slash commands ([SlashCommand]); a text-based command that shows up when a user types /.
 	ApplicationCommandTypeSlash ApplicationCommandType = iota + 1
@@ -278,7 +278,7 @@ func (c SlashCommand) CreatedAt() time.Time {
 	return c.id.Time()
 }
 
-// Mention returns the mention string of the SlashCommand, which can be used in messages ([Message]).
+// Mention returns the mention string of the [SlashCommand], which can be used in messages ([Message]).
 func (c SlashCommand) Mention() string {
 	return SlashCommandMention(c.id, c.name)
 }
@@ -709,7 +709,7 @@ func (EntryPointCommand) applicationCommand() {}
 // See: https://discord.com/developers/docs/interactions/application-commands#application-command-object-entry-point-command-handler-types
 type EntryPointCommandHandlerType int
 
-// All EntryPointCommandHandlerType values.
+// All [EntryPointCommandHandlerType] values.
 const (
 	// EntryPointCommandHandlerTypeAppHandler means the app handles the interaction using an interaction token.
 	EntryPointCommandHandlerTypeAppHandler EntryPointCommandHandlerType = iota + 1

@@ -107,19 +107,19 @@ type Channel interface {
 	json.Marshaler
 	fmt.Stringer
 
-	// Type returns the [ChannelType] of the Channel.
+	// Type returns the [ChannelType] of the [Channel].
 	Type() ChannelType
 
-	// ID returns the [snowflake.ID] of the Channel.
+	// ID returns the [snowflake.ID] of the [Channel].
 	ID() snowflake.ID
 
-	// Name returns the name of the Channel.
+	// Name returns the name of the [Channel].
 	Name() string
 
-	// CreatedAt returns the creation time of the Channel.
+	// CreatedAt returns the creation time of the [Channel].
 	CreatedAt() time.Time
 
-	// Flags returns the [ChannelFlags] of the Channel.
+	// Flags returns the [ChannelFlags] of the [Channel].
 	Flags() ChannelFlags
 
 	channel()
@@ -129,12 +129,12 @@ type Channel interface {
 type MessageChannel interface {
 	Channel
 
-	// LastMessageID returns the ID of the last [Message] sent in this MessageChannel.
-	// This is nil if no Message has been sent yet.
+	// LastMessageID returns the ID of the last [Message] sent in this [MessageChannel].
+	// This is nil if no [Message] has been sent yet.
 	LastMessageID() *snowflake.ID
 
-	// LastPinTimestamp returns when the last [Message] in this MessageChannel was pinned.
-	// This is nil if no Message has been pinned yet.
+	// LastPinTimestamp returns when the last [Message] in this [MessageChannel] was pinned.
+	// This is nil if no [Message] has been pinned yet.
 	LastPinTimestamp() *time.Time
 
 	messageChannel()
@@ -145,14 +145,14 @@ type GuildChannel interface {
 	Channel
 	Mentionable
 
-	// GuildID returns the [Guild] ID of the GuildChannel.
+	// GuildID returns the [Guild] ID of the [GuildChannel].
 	GuildID() snowflake.ID
 
-	// Position returns the position of the GuildChannel in the channel list.
+	// Position returns the position of the [GuildChannel] in the channel list.
 	// This is always 0 for threads ([GuildThread]).
 	Position() int
 
-	// ParentID returns the parent [Channel] ID of the GuildChannel.
+	// ParentID returns the parent [Channel] ID of the [GuildChannel].
 	// This is never nil for threads ([GuildThread]).
 	ParentID() *snowflake.ID
 
@@ -168,15 +168,15 @@ type GuildMessageChannel interface {
 	GuildChannel
 	MessageChannel
 
-	// Topic returns the topic of a GuildMessageChannel.
+	// Topic returns the topic of a [GuildMessageChannel].
 	// This is always nil for threads ([GuildThread]).
 	Topic() *string
 
-	// NSFW returns whether the GuildMessageChannel is marked as not safe for work.
+	// NSFW returns whether the [GuildMessageChannel] is marked as not safe for work.
 	// This is always false for threads ([GuildThread]).
 	NSFW() bool
 
-	// DefaultAutoArchiveDuration returns the default [AutoArchiveDuration] for threads ([GuildThread]) in this GuildMessageChannel.
+	// DefaultAutoArchiveDuration returns the default [AutoArchiveDuration] for threads ([GuildThread]) in this [GuildMessageChannel].
 	// This is always 0 for GuildThreads.
 	DefaultAutoArchiveDuration() AutoArchiveDuration
 
@@ -191,10 +191,10 @@ type GuildMessageChannel interface {
 type GuildAudioChannel interface {
 	GuildChannel
 
-	// Bitrate returns the configured bitrate of the GuildAudioChannel.
+	// Bitrate returns the configured bitrate of the [GuildAudioChannel].
 	Bitrate() int
 
-	// RTCRegion returns the configured [VoiceRegion] of the GuildAudioChannel.
+	// RTCRegion returns the configured [VoiceRegion] of the [GuildAudioChannel].
 	RTCRegion() string
 
 	guildAudioChannel()
@@ -312,7 +312,7 @@ type GuildTextChannel struct {
 	flags                      ChannelFlags
 }
 
-// UnmarshalJSON unmarshals the GuildTextChannel from JSON.
+// UnmarshalJSON unmarshals the [GuildTextChannel] from JSON.
 func (c *GuildTextChannel) UnmarshalJSON(data []byte) error {
 	var v guildTextChannel
 	if err := json.Unmarshal(data, &v); err != nil {
@@ -335,7 +335,7 @@ func (c *GuildTextChannel) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
-// MarshalJSON marshals the GuildTextChannel to JSON.
+// MarshalJSON marshals the [GuildTextChannel] to JSON.
 func (c GuildTextChannel) MarshalJSON() ([]byte, error) {
 	return json.Marshal(guildTextChannel{
 		ID:                         c.id,
@@ -355,87 +355,87 @@ func (c GuildTextChannel) MarshalJSON() ([]byte, error) {
 	})
 }
 
-// String returns a string representation of the GuildTextChannel.
+// String returns a string representation of the [GuildTextChannel].
 func (c GuildTextChannel) String() string {
 	return channelString(c)
 }
 
-// Mention returns the string used to mention the GuildTextChannel in a [Message].
+// Mention returns the string used to mention the [GuildTextChannel] in a [Message].
 func (c GuildTextChannel) Mention() string {
 	return ChannelMention(c.ID())
 }
 
-// ID returns the [snowflake.ID] of the GuildTextChannel.
+// ID returns the [snowflake.ID] of the [GuildTextChannel].
 func (c GuildTextChannel) ID() snowflake.ID {
 	return c.id
 }
 
-// Type returns the [ChannelType] of the GuildTextChannel.
+// Type returns the [ChannelType] of the [GuildTextChannel].
 func (GuildTextChannel) Type() ChannelType {
 	return ChannelTypeGuildText
 }
 
-// Name returns the name of the GuildTextChannel.
+// Name returns the name of the [GuildTextChannel].
 func (c GuildTextChannel) Name() string {
 	return c.name
 }
 
-// GuildID returns the ID of the [Guild] the GuildTextChannel belongs to.
+// GuildID returns the ID of the [Guild] the [GuildTextChannel] belongs to.
 func (c GuildTextChannel) GuildID() snowflake.ID {
 	return c.guildID
 }
 
-// PermissionOverwrites returns the explicit [PermissionOverwrite] values for members ([Member]) and roles ([Role]) of the GuildTextChannel.
+// PermissionOverwrites returns the explicit [PermissionOverwrite] values for members ([Member]) and roles ([Role]) of the [GuildTextChannel].
 func (c GuildTextChannel) PermissionOverwrites() PermissionOverwrites {
 	return c.permissionOverwrites
 }
 
-// Position returns the sorting position of the GuildTextChannel (channels with the same position are sorted by id).
+// Position returns the sorting position of the [GuildTextChannel] (channels with the same position are sorted by id).
 func (c GuildTextChannel) Position() int {
 	return c.position
 }
 
-// ParentID returns the ID of the parent [GuildCategoryChannel] of the GuildTextChannel.
+// ParentID returns the ID of the parent [GuildCategoryChannel] of the [GuildTextChannel].
 func (c GuildTextChannel) ParentID() *snowflake.ID {
 	return c.parentID
 }
 
-// LastMessageID returns the ID of the last [Message] sent in the GuildTextChannel. It may not point to an existing or valid message.
+// LastMessageID returns the ID of the last [Message] sent in the [GuildTextChannel]. It may not point to an existing or valid message.
 func (c GuildTextChannel) LastMessageID() *snowflake.ID {
 	return c.lastMessageID
 }
 
-// RateLimitPerUser returns the amount of seconds a [User] has to wait before sending another [Message] in the GuildTextChannel.
+// RateLimitPerUser returns the amount of seconds a [User] has to wait before sending another [Message] in the [GuildTextChannel].
 func (c GuildTextChannel) RateLimitPerUser() int {
 	return c.rateLimitPerUser
 }
 
-// LastPinTimestamp returns when the last pinned [Message] in the GuildTextChannel was pinned.
+// LastPinTimestamp returns when the last pinned [Message] in the [GuildTextChannel] was pinned.
 func (c GuildTextChannel) LastPinTimestamp() *time.Time {
 	return c.lastPinTimestamp
 }
 
-// Topic returns the topic of the GuildTextChannel.
+// Topic returns the topic of the [GuildTextChannel].
 func (c GuildTextChannel) Topic() *string {
 	return c.topic
 }
 
-// NSFW returns whether the GuildTextChannel is age-restricted.
+// NSFW returns whether the [GuildTextChannel] is age-restricted.
 func (c GuildTextChannel) NSFW() bool {
 	return c.nsfw
 }
 
-// DefaultAutoArchiveDuration returns the default [AutoArchiveDuration] for newly created threads in the GuildTextChannel.
+// DefaultAutoArchiveDuration returns the default [AutoArchiveDuration] for newly created threads in the [GuildTextChannel].
 func (c GuildTextChannel) DefaultAutoArchiveDuration() AutoArchiveDuration {
 	return c.defaultAutoArchiveDuration
 }
 
-// CreatedAt returns the creation time of the GuildTextChannel derived from its ID.
+// CreatedAt returns the creation time of the [GuildTextChannel] derived from its ID.
 func (c GuildTextChannel) CreatedAt() time.Time {
 	return c.id.Time()
 }
 
-// Flags returns the [ChannelFlags] of the GuildTextChannel.
+// Flags returns the [ChannelFlags] of the [GuildTextChannel].
 func (c GuildTextChannel) Flags() ChannelFlags {
 	return c.flags
 }
@@ -461,7 +461,7 @@ type DMChannel struct {
 	lastPinTimestamp *time.Time
 }
 
-// UnmarshalJSON unmarshals the DMChannel from JSON.
+// UnmarshalJSON unmarshals the [DMChannel] from JSON.
 func (c *DMChannel) UnmarshalJSON(data []byte) error {
 	var v dmChannel
 	if err := json.Unmarshal(data, &v); err != nil {
@@ -475,7 +475,7 @@ func (c *DMChannel) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
-// MarshalJSON marshals the DMChannel to JSON.
+// MarshalJSON marshals the [DMChannel] to JSON.
 func (c DMChannel) MarshalJSON() ([]byte, error) {
 	return json.Marshal(dmChannel{
 		ID:               c.id,
@@ -486,37 +486,37 @@ func (c DMChannel) MarshalJSON() ([]byte, error) {
 	})
 }
 
-// String returns a string representation of the DMChannel.
+// String returns a string representation of the [DMChannel].
 func (c DMChannel) String() string {
 	return channelString(c)
 }
 
-// ID returns the [snowflake.ID] of the DMChannel.
+// ID returns the [snowflake.ID] of the [DMChannel].
 func (c DMChannel) ID() snowflake.ID {
 	return c.id
 }
 
-// Type returns the [ChannelType] of the DMChannel.
+// Type returns the [ChannelType] of the [DMChannel].
 func (DMChannel) Type() ChannelType {
 	return ChannelTypeDM
 }
 
-// Name returns the username of the first recipient of the DMChannel.
+// Name returns the username of the first recipient of the [DMChannel].
 func (c DMChannel) Name() string {
 	return c.Recipients[0].Username
 }
 
-// LastMessageID returns the ID of the last [Message] sent in the DMChannel. It may not point to an existing or valid message.
+// LastMessageID returns the ID of the last [Message] sent in the [DMChannel]. It may not point to an existing or valid message.
 func (c DMChannel) LastMessageID() *snowflake.ID {
 	return c.lastMessageID
 }
 
-// LastPinTimestamp returns when the last pinned [Message] in the DMChannel was pinned.
+// LastPinTimestamp returns when the last pinned [Message] in the [DMChannel] was pinned.
 func (c DMChannel) LastPinTimestamp() *time.Time {
 	return c.lastPinTimestamp
 }
 
-// CreatedAt returns the creation time of the DMChannel derived from its ID.
+// CreatedAt returns the creation time of the [DMChannel] derived from its ID.
 func (c DMChannel) CreatedAt() time.Time {
 	return c.id.Time()
 }
@@ -546,7 +546,7 @@ type GroupDMChannel struct {
 	icon             *string
 }
 
-// UnmarshalJSON unmarshals the GroupDMChannel from JSON.
+// UnmarshalJSON unmarshals the [GroupDMChannel] from JSON.
 func (c *GroupDMChannel) UnmarshalJSON(data []byte) error {
 	var v groupDMChannel
 	if err := json.Unmarshal(data, &v); err != nil {
@@ -562,7 +562,7 @@ func (c *GroupDMChannel) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
-// MarshalJSON marshals the GroupDMChannel to JSON.
+// MarshalJSON marshals the [GroupDMChannel] to JSON.
 func (c GroupDMChannel) MarshalJSON() ([]byte, error) {
 	return json.Marshal(groupDMChannel{
 		ID:               c.id,
@@ -575,42 +575,42 @@ func (c GroupDMChannel) MarshalJSON() ([]byte, error) {
 	})
 }
 
-// String returns a string representation of the GroupDMChannel.
+// String returns a string representation of the [GroupDMChannel].
 func (c GroupDMChannel) String() string {
 	return channelString(c)
 }
 
-// ID returns the [snowflake.ID] of the GroupDMChannel.
+// ID returns the [snowflake.ID] of the [GroupDMChannel].
 func (c GroupDMChannel) ID() snowflake.ID {
 	return c.id
 }
 
-// Type returns the [ChannelType] of the GroupDMChannel.
+// Type returns the [ChannelType] of the [GroupDMChannel].
 func (GroupDMChannel) Type() ChannelType {
 	return ChannelTypeGroupDM
 }
 
-// OwnerID returns the id of the creator of the GroupDMChannel.
+// OwnerID returns the id of the creator of the [GroupDMChannel].
 func (c GroupDMChannel) OwnerID() *snowflake.ID {
 	return c.ownerID
 }
 
-// Name returns the name of the GroupDMChannel.
+// Name returns the name of the [GroupDMChannel].
 func (c GroupDMChannel) Name() string {
 	return c.name
 }
 
-// LastPinTimestamp returns when the last pinned [Message] in the GroupDMChannel was pinned.
+// LastPinTimestamp returns when the last pinned [Message] in the [GroupDMChannel] was pinned.
 func (c GroupDMChannel) LastPinTimestamp() *time.Time {
 	return c.lastPinTimestamp
 }
 
-// LastMessageID returns the ID of the last [Message] sent in the GroupDMChannel. It may not point to an existing or valid message.
+// LastMessageID returns the ID of the last [Message] sent in the [GroupDMChannel]. It may not point to an existing or valid message.
 func (c GroupDMChannel) LastMessageID() *snowflake.ID {
 	return c.lastMessageID
 }
 
-// CreatedAt returns the creation time of the GroupDMChannel derived from its ID.
+// CreatedAt returns the creation time of the [GroupDMChannel] derived from its ID.
 func (c GroupDMChannel) CreatedAt() time.Time {
 	return c.id.Time()
 }
@@ -661,7 +661,7 @@ type GuildVoiceChannel struct {
 	flags            ChannelFlags
 }
 
-// UnmarshalJSON unmarshals the GuildVoiceChannel from JSON.
+// UnmarshalJSON unmarshals the [GuildVoiceChannel] from JSON.
 func (c *GuildVoiceChannel) UnmarshalJSON(data []byte) error {
 	var v guildVoiceChannel
 	if err := json.Unmarshal(data, &v); err != nil {
@@ -685,7 +685,7 @@ func (c *GuildVoiceChannel) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
-// MarshalJSON marshals the GuildVoiceChannel to JSON.
+// MarshalJSON marshals the [GuildVoiceChannel] to JSON.
 func (c GuildVoiceChannel) MarshalJSON() ([]byte, error) {
 	return json.Marshal(guildVoiceChannel{
 		ID:                   c.id,
@@ -706,62 +706,62 @@ func (c GuildVoiceChannel) MarshalJSON() ([]byte, error) {
 	})
 }
 
-// String returns a string representation of the GuildVoiceChannel.
+// String returns a string representation of the [GuildVoiceChannel].
 func (c GuildVoiceChannel) String() string {
 	return channelString(c)
 }
 
-// Mention returns the string used to mention the GuildVoiceChannel in a [Message].
+// Mention returns the string used to mention the [GuildVoiceChannel] in a [Message].
 func (c GuildVoiceChannel) Mention() string {
 	return ChannelMention(c.ID())
 }
 
-// Type returns the [ChannelType] of the GuildVoiceChannel.
+// Type returns the [ChannelType] of the [GuildVoiceChannel].
 func (GuildVoiceChannel) Type() ChannelType {
 	return ChannelTypeGuildVoice
 }
 
-// ID returns the [snowflake.ID] of the GuildVoiceChannel.
+// ID returns the [snowflake.ID] of the [GuildVoiceChannel].
 func (c GuildVoiceChannel) ID() snowflake.ID {
 	return c.id
 }
 
-// Name returns the name of the GuildVoiceChannel.
+// Name returns the name of the [GuildVoiceChannel].
 func (c GuildVoiceChannel) Name() string {
 	return c.name
 }
 
-// GuildID returns the ID of the [Guild] the GuildVoiceChannel belongs to.
+// GuildID returns the ID of the [Guild] the [GuildVoiceChannel] belongs to.
 func (c GuildVoiceChannel) GuildID() snowflake.ID {
 	return c.guildID
 }
 
-// PermissionOverwrites returns the explicit [PermissionOverwrite] values for members ([Member]) and roles ([Role]) of the GuildVoiceChannel.
+// PermissionOverwrites returns the explicit [PermissionOverwrite] values for members ([Member]) and roles ([Role]) of the [GuildVoiceChannel].
 func (c GuildVoiceChannel) PermissionOverwrites() PermissionOverwrites {
 	return c.permissionOverwrites
 }
 
-// Bitrate returns the bitrate (in bits per second) of the GuildVoiceChannel.
+// Bitrate returns the bitrate (in bits per second) of the [GuildVoiceChannel].
 func (c GuildVoiceChannel) Bitrate() int {
 	return c.bitrate
 }
 
-// RTCRegion returns the [VoiceRegion] id of the GuildVoiceChannel.
+// RTCRegion returns the [VoiceRegion] id of the [GuildVoiceChannel].
 func (c GuildVoiceChannel) RTCRegion() string {
 	return c.rtcRegion
 }
 
-// Position returns the sorting position of the GuildVoiceChannel (channels with the same position are sorted by id).
+// Position returns the sorting position of the [GuildVoiceChannel] (channels with the same position are sorted by id).
 func (c GuildVoiceChannel) Position() int {
 	return c.position
 }
 
-// ParentID returns the ID of the parent [GuildCategoryChannel] of the GuildVoiceChannel.
+// ParentID returns the ID of the parent [GuildCategoryChannel] of the [GuildVoiceChannel].
 func (c GuildVoiceChannel) ParentID() *snowflake.ID {
 	return c.parentID
 }
 
-// LastMessageID returns the ID of the last [Message] sent in the GuildVoiceChannel. It may not point to an existing or valid message.
+// LastMessageID returns the ID of the last [Message] sent in the [GuildVoiceChannel]. It may not point to an existing or valid message.
 func (c GuildVoiceChannel) LastMessageID() *snowflake.ID {
 	return c.lastMessageID
 }
@@ -776,7 +776,7 @@ func (c GuildVoiceChannel) Topic() *string {
 	return nil
 }
 
-// NSFW returns whether the GuildVoiceChannel is age-restricted.
+// NSFW returns whether the [GuildVoiceChannel] is age-restricted.
 func (c GuildVoiceChannel) NSFW() bool {
 	return c.nsfw
 }
@@ -786,17 +786,17 @@ func (c GuildVoiceChannel) DefaultAutoArchiveDuration() AutoArchiveDuration {
 	return 0
 }
 
-// RateLimitPerUser returns the amount of seconds a [User] has to wait before sending another [Message] in the GuildVoiceChannel.
+// RateLimitPerUser returns the amount of seconds a [User] has to wait before sending another [Message] in the [GuildVoiceChannel].
 func (c GuildVoiceChannel) RateLimitPerUser() int {
 	return c.rateLimitPerUser
 }
 
-// CreatedAt returns the creation time of the GuildVoiceChannel derived from its ID.
+// CreatedAt returns the creation time of the [GuildVoiceChannel] derived from its ID.
 func (c GuildVoiceChannel) CreatedAt() time.Time {
 	return c.id.Time()
 }
 
-// Flags returns the [ChannelFlags] of the GuildVoiceChannel.
+// Flags returns the [ChannelFlags] of the [GuildVoiceChannel].
 func (c GuildVoiceChannel) Flags() ChannelFlags {
 	return c.flags
 }
@@ -824,7 +824,7 @@ type GuildCategoryChannel struct {
 	flags                ChannelFlags
 }
 
-// UnmarshalJSON unmarshals the GuildCategoryChannel from JSON.
+// UnmarshalJSON unmarshals the [GuildCategoryChannel] from JSON.
 func (c *GuildCategoryChannel) UnmarshalJSON(data []byte) error {
 	var v guildCategoryChannel
 	if err := json.Unmarshal(data, &v); err != nil {
@@ -840,7 +840,7 @@ func (c *GuildCategoryChannel) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
-// MarshalJSON marshals the GuildCategoryChannel to JSON.
+// MarshalJSON marshals the [GuildCategoryChannel] to JSON.
 func (c GuildCategoryChannel) MarshalJSON() ([]byte, error) {
 	return json.Marshal(guildCategoryChannel{
 		ID:                   c.id,
@@ -853,57 +853,57 @@ func (c GuildCategoryChannel) MarshalJSON() ([]byte, error) {
 	})
 }
 
-// String returns a string representation of the GuildCategoryChannel.
+// String returns a string representation of the [GuildCategoryChannel].
 func (c GuildCategoryChannel) String() string {
 	return channelString(c)
 }
 
-// Mention returns the string used to mention the GuildCategoryChannel in a [Message].
+// Mention returns the string used to mention the [GuildCategoryChannel] in a [Message].
 func (c GuildCategoryChannel) Mention() string {
 	return ChannelMention(c.ID())
 }
 
-// Type returns the [ChannelType] of the GuildCategoryChannel.
+// Type returns the [ChannelType] of the [GuildCategoryChannel].
 func (GuildCategoryChannel) Type() ChannelType {
 	return ChannelTypeGuildCategory
 }
 
-// ID returns the [snowflake.ID] of the GuildCategoryChannel.
+// ID returns the [snowflake.ID] of the [GuildCategoryChannel].
 func (c GuildCategoryChannel) ID() snowflake.ID {
 	return c.id
 }
 
-// Name returns the name of the GuildCategoryChannel.
+// Name returns the name of the [GuildCategoryChannel].
 func (c GuildCategoryChannel) Name() string {
 	return c.name
 }
 
-// GuildID returns the ID of the [Guild] the GuildCategoryChannel belongs to.
+// GuildID returns the ID of the [Guild] the [GuildCategoryChannel] belongs to.
 func (c GuildCategoryChannel) GuildID() snowflake.ID {
 	return c.guildID
 }
 
-// PermissionOverwrites returns the explicit [PermissionOverwrite] values for members ([Member]) and roles ([Role]) of the GuildCategoryChannel.
+// PermissionOverwrites returns the explicit [PermissionOverwrite] values for members ([Member]) and roles ([Role]) of the [GuildCategoryChannel].
 func (c GuildCategoryChannel) PermissionOverwrites() PermissionOverwrites {
 	return c.permissionOverwrites
 }
 
-// Position returns the sorting position of the GuildCategoryChannel (channels with the same position are sorted by id).
+// Position returns the sorting position of the [GuildCategoryChannel] (channels with the same position are sorted by id).
 func (c GuildCategoryChannel) Position() int {
 	return c.position
 }
 
-// ParentID always returns nil for GuildCategoryChannel as they can't be nested.
+// ParentID always returns nil for [GuildCategoryChannel] as they can't be nested.
 func (c GuildCategoryChannel) ParentID() *snowflake.ID {
 	return nil
 }
 
-// CreatedAt returns the creation time of the GuildCategoryChannel derived from its ID.
+// CreatedAt returns the creation time of the [GuildCategoryChannel] derived from its ID.
 func (c GuildCategoryChannel) CreatedAt() time.Time {
 	return c.id.Time()
 }
 
-// Flags returns the [ChannelFlags] of the GuildCategoryChannel.
+// Flags returns the [ChannelFlags] of the [GuildCategoryChannel].
 func (c GuildCategoryChannel) Flags() ChannelFlags {
 	return c.flags
 }
@@ -937,7 +937,7 @@ type GuildNewsChannel struct {
 	flags                      ChannelFlags
 }
 
-// UnmarshalJSON unmarshals the GuildNewsChannel from JSON.
+// UnmarshalJSON unmarshals the [GuildNewsChannel] from JSON.
 func (c *GuildNewsChannel) UnmarshalJSON(data []byte) error {
 	var v guildNewsChannel
 	if err := json.Unmarshal(data, &v); err != nil {
@@ -960,7 +960,7 @@ func (c *GuildNewsChannel) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
-// MarshalJSON marshals the GuildNewsChannel to JSON.
+// MarshalJSON marshals the [GuildNewsChannel] to JSON.
 func (c GuildNewsChannel) MarshalJSON() ([]byte, error) {
 	return json.Marshal(guildNewsChannel{
 		ID:                         c.id,
@@ -980,87 +980,87 @@ func (c GuildNewsChannel) MarshalJSON() ([]byte, error) {
 	})
 }
 
-// String returns a string representation of the GuildNewsChannel.
+// String returns a string representation of the [GuildNewsChannel].
 func (c GuildNewsChannel) String() string {
 	return channelString(c)
 }
 
-// Mention returns the string used to mention the GuildNewsChannel in a [Message].
+// Mention returns the string used to mention the [GuildNewsChannel] in a [Message].
 func (c GuildNewsChannel) Mention() string {
 	return ChannelMention(c.ID())
 }
 
-// Type returns the [ChannelType] of the GuildNewsChannel.
+// Type returns the [ChannelType] of the [GuildNewsChannel].
 func (GuildNewsChannel) Type() ChannelType {
 	return ChannelTypeGuildNews
 }
 
-// ID returns the [snowflake.ID] of the GuildNewsChannel.
+// ID returns the [snowflake.ID] of the [GuildNewsChannel].
 func (c GuildNewsChannel) ID() snowflake.ID {
 	return c.id
 }
 
-// Name returns the name of the GuildNewsChannel.
+// Name returns the name of the [GuildNewsChannel].
 func (c GuildNewsChannel) Name() string {
 	return c.name
 }
 
-// GuildID returns the ID of the [Guild] the GuildNewsChannel belongs to.
+// GuildID returns the ID of the [Guild] the [GuildNewsChannel] belongs to.
 func (c GuildNewsChannel) GuildID() snowflake.ID {
 	return c.guildID
 }
 
-// PermissionOverwrites returns the explicit [PermissionOverwrite] values for members ([Member]) and roles ([Role]) of the GuildNewsChannel.
+// PermissionOverwrites returns the explicit [PermissionOverwrite] values for members ([Member]) and roles ([Role]) of the [GuildNewsChannel].
 func (c GuildNewsChannel) PermissionOverwrites() PermissionOverwrites {
 	return c.permissionOverwrites
 }
 
-// Topic returns the topic of the GuildNewsChannel.
+// Topic returns the topic of the [GuildNewsChannel].
 func (c GuildNewsChannel) Topic() *string {
 	return c.topic
 }
 
-// NSFW returns whether the GuildNewsChannel is age-restricted.
+// NSFW returns whether the [GuildNewsChannel] is age-restricted.
 func (c GuildNewsChannel) NSFW() bool {
 	return c.nsfw
 }
 
-// DefaultAutoArchiveDuration returns the default [AutoArchiveDuration] for newly created threads in the GuildNewsChannel.
+// DefaultAutoArchiveDuration returns the default [AutoArchiveDuration] for newly created threads in the [GuildNewsChannel].
 func (c GuildNewsChannel) DefaultAutoArchiveDuration() AutoArchiveDuration {
 	return c.defaultAutoArchiveDuration
 }
 
-// LastMessageID returns the ID of the last [Message] sent in the GuildNewsChannel. It may not point to an existing or valid message.
+// LastMessageID returns the ID of the last [Message] sent in the [GuildNewsChannel]. It may not point to an existing or valid message.
 func (c GuildNewsChannel) LastMessageID() *snowflake.ID {
 	return c.lastMessageID
 }
 
-// RateLimitPerUser returns the amount of seconds a [User] has to wait before sending another [Message] in the GuildNewsChannel.
+// RateLimitPerUser returns the amount of seconds a [User] has to wait before sending another [Message] in the [GuildNewsChannel].
 func (c GuildNewsChannel) RateLimitPerUser() int {
 	return c.rateLimitPerUser
 }
 
-// LastPinTimestamp returns when the last pinned [Message] in the GuildNewsChannel was pinned.
+// LastPinTimestamp returns when the last pinned [Message] in the [GuildNewsChannel] was pinned.
 func (c GuildNewsChannel) LastPinTimestamp() *time.Time {
 	return c.lastPinTimestamp
 }
 
-// Position returns the sorting position of the GuildNewsChannel (channels with the same position are sorted by id).
+// Position returns the sorting position of the [GuildNewsChannel] (channels with the same position are sorted by id).
 func (c GuildNewsChannel) Position() int {
 	return c.position
 }
 
-// ParentID returns the ID of the parent [GuildCategoryChannel] of the GuildNewsChannel.
+// ParentID returns the ID of the parent [GuildCategoryChannel] of the [GuildNewsChannel].
 func (c GuildNewsChannel) ParentID() *snowflake.ID {
 	return c.parentID
 }
 
-// CreatedAt returns the creation time of the GuildNewsChannel derived from its ID.
+// CreatedAt returns the creation time of the [GuildNewsChannel] derived from its ID.
 func (c GuildNewsChannel) CreatedAt() time.Time {
 	return c.id.Time()
 }
 
-// Flags returns the [ChannelFlags] of the GuildNewsChannel.
+// Flags returns the [ChannelFlags] of the [GuildNewsChannel].
 func (c GuildNewsChannel) Flags() ChannelFlags {
 	return c.flags
 }
@@ -1109,7 +1109,7 @@ type GuildThread struct {
 	Member *ThreadMember
 }
 
-// UnmarshalJSON unmarshals the GuildThread from JSON.
+// UnmarshalJSON unmarshals the [GuildThread] from JSON.
 func (c *GuildThread) UnmarshalJSON(data []byte) error {
 	var v guildThread
 	if err := json.Unmarshal(data, &v); err != nil {
@@ -1135,7 +1135,7 @@ func (c *GuildThread) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
-// MarshalJSON marshals the GuildThread to JSON.
+// MarshalJSON marshals the [GuildThread] to JSON.
 func (c GuildThread) MarshalJSON() ([]byte, error) {
 	return json.Marshal(guildThread{
 		ID:               c.id,
@@ -1157,27 +1157,27 @@ func (c GuildThread) MarshalJSON() ([]byte, error) {
 	})
 }
 
-// String returns a string representation of the GuildThread.
+// String returns a string representation of the [GuildThread].
 func (c GuildThread) String() string {
 	return channelString(c)
 }
 
-// Mention returns the string used to mention the GuildThread in a [Message].
+// Mention returns the string used to mention the [GuildThread] in a [Message].
 func (c GuildThread) Mention() string {
 	return ChannelMention(c.ID())
 }
 
-// IsPinned returns whether the GuildThread is pinned to the top of its parent [ChannelTypeGuildForum] or [ChannelTypeGuildMedia] channel.
+// IsPinned returns whether the [GuildThread] is pinned to the top of its parent [ChannelTypeGuildForum] or [ChannelTypeGuildMedia] channel.
 func (c GuildThread) IsPinned() bool {
 	return c.flags.Has(ChannelFlagPinned)
 }
 
-// Type returns the [ChannelType] of the GuildThread.
+// Type returns the [ChannelType] of the [GuildThread].
 func (c GuildThread) Type() ChannelType {
 	return c.channelType
 }
 
-// ID returns the [snowflake.ID] of the GuildThread.
+// ID returns the [snowflake.ID] of the [GuildThread].
 func (c GuildThread) ID() snowflake.ID {
 	return c.id
 }
@@ -1197,17 +1197,17 @@ func (c GuildThread) NSFW() bool {
 	return false
 }
 
-// Name returns the name of the GuildThread.
+// Name returns the name of the [GuildThread].
 func (c GuildThread) Name() string {
 	return c.name
 }
 
-// GuildID returns the ID of the [Guild] the GuildThread belongs to.
+// GuildID returns the ID of the [Guild] the [GuildThread] belongs to.
 func (c GuildThread) GuildID() snowflake.ID {
 	return c.guildID
 }
 
-// LastMessageID returns the ID of the last [Message] sent in the GuildThread. It may not point to an existing or valid message.
+// LastMessageID returns the ID of the last [Message] sent in the [GuildThread]. It may not point to an existing or valid message.
 func (c GuildThread) LastMessageID() *snowflake.ID {
 	return c.lastMessageID
 }
@@ -1217,7 +1217,7 @@ func (c GuildThread) RateLimitPerUser() int {
 	return 0
 }
 
-// LastPinTimestamp returns when the last pinned [Message] in the GuildThread was pinned.
+// LastPinTimestamp returns when the last pinned [Message] in the [GuildThread] was pinned.
 func (c GuildThread) LastPinTimestamp() *time.Time {
 	return c.lastPinTimestamp
 }
@@ -1237,12 +1237,12 @@ func (c GuildThread) DefaultAutoArchiveDuration() AutoArchiveDuration {
 	return 0
 }
 
-// CreatedAt returns the creation time of the GuildThread derived from its ID.
+// CreatedAt returns the creation time of the [GuildThread] derived from its ID.
 func (c GuildThread) CreatedAt() time.Time {
 	return c.id.Time()
 }
 
-// Flags returns the [ChannelFlags] of the GuildThread.
+// Flags returns the [ChannelFlags] of the [GuildThread].
 func (c GuildThread) Flags() ChannelFlags {
 	return c.flags
 }
@@ -1279,7 +1279,7 @@ type GuildStageVoiceChannel struct {
 	flags            ChannelFlags
 }
 
-// UnmarshalJSON unmarshals the GuildStageVoiceChannel from JSON.
+// UnmarshalJSON unmarshals the [GuildStageVoiceChannel] from JSON.
 func (c *GuildStageVoiceChannel) UnmarshalJSON(data []byte) error {
 	var v guildStageVoiceChannel
 	if err := json.Unmarshal(data, &v); err != nil {
@@ -1302,7 +1302,7 @@ func (c *GuildStageVoiceChannel) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
-// MarshalJSON marshals the GuildStageVoiceChannel to JSON.
+// MarshalJSON marshals the [GuildStageVoiceChannel] to JSON.
 func (c GuildStageVoiceChannel) MarshalJSON() ([]byte, error) {
 	return json.Marshal(guildStageVoiceChannel{
 		ID:                   c.id,
@@ -1322,62 +1322,62 @@ func (c GuildStageVoiceChannel) MarshalJSON() ([]byte, error) {
 	})
 }
 
-// String returns a string representation of the GuildStageVoiceChannel.
+// String returns a string representation of the [GuildStageVoiceChannel].
 func (c GuildStageVoiceChannel) String() string {
 	return channelString(c)
 }
 
-// Mention returns the string used to mention the GuildStageVoiceChannel in a [Message].
+// Mention returns the string used to mention the [GuildStageVoiceChannel] in a [Message].
 func (c GuildStageVoiceChannel) Mention() string {
 	return ChannelMention(c.ID())
 }
 
-// Type returns the [ChannelType] of the GuildStageVoiceChannel.
+// Type returns the [ChannelType] of the [GuildStageVoiceChannel].
 func (GuildStageVoiceChannel) Type() ChannelType {
 	return ChannelTypeGuildStageVoice
 }
 
-// ID returns the [snowflake.ID] of the GuildStageVoiceChannel.
+// ID returns the [snowflake.ID] of the [GuildStageVoiceChannel].
 func (c GuildStageVoiceChannel) ID() snowflake.ID {
 	return c.id
 }
 
-// Name returns the name of the GuildStageVoiceChannel.
+// Name returns the name of the [GuildStageVoiceChannel].
 func (c GuildStageVoiceChannel) Name() string {
 	return c.name
 }
 
-// GuildID returns the ID of the [Guild] the GuildStageVoiceChannel belongs to.
+// GuildID returns the ID of the [Guild] the [GuildStageVoiceChannel] belongs to.
 func (c GuildStageVoiceChannel) GuildID() snowflake.ID {
 	return c.guildID
 }
 
-// PermissionOverwrites returns the explicit [PermissionOverwrite] values for members ([Member]) and roles ([Role]) of the GuildStageVoiceChannel.
+// PermissionOverwrites returns the explicit [PermissionOverwrite] values for members ([Member]) and roles ([Role]) of the [GuildStageVoiceChannel].
 func (c GuildStageVoiceChannel) PermissionOverwrites() PermissionOverwrites {
 	return c.permissionOverwrites
 }
 
-// Bitrate returns the bitrate (in bits per second) of the GuildStageVoiceChannel.
+// Bitrate returns the bitrate (in bits per second) of the [GuildStageVoiceChannel].
 func (c GuildStageVoiceChannel) Bitrate() int {
 	return c.bitrate
 }
 
-// RTCRegion returns the [VoiceRegion] id of the GuildStageVoiceChannel.
+// RTCRegion returns the [VoiceRegion] id of the [GuildStageVoiceChannel].
 func (c GuildStageVoiceChannel) RTCRegion() string {
 	return c.rtcRegion
 }
 
-// Position returns the sorting position of the GuildStageVoiceChannel (channels with the same position are sorted by id).
+// Position returns the sorting position of the [GuildStageVoiceChannel] (channels with the same position are sorted by id).
 func (c GuildStageVoiceChannel) Position() int {
 	return c.position
 }
 
-// ParentID returns the ID of the parent [GuildCategoryChannel] of the GuildStageVoiceChannel.
+// ParentID returns the ID of the parent [GuildCategoryChannel] of the [GuildStageVoiceChannel].
 func (c GuildStageVoiceChannel) ParentID() *snowflake.ID {
 	return c.parentID
 }
 
-// LastMessageID returns the ID of the last [Message] sent in the GuildStageVoiceChannel. It may not point to an existing or valid message.
+// LastMessageID returns the ID of the last [Message] sent in the [GuildStageVoiceChannel]. It may not point to an existing or valid message.
 func (c GuildStageVoiceChannel) LastMessageID() *snowflake.ID {
 	return c.lastMessageID
 }
@@ -1392,7 +1392,7 @@ func (c GuildStageVoiceChannel) Topic() *string {
 	return nil
 }
 
-// NSFW returns whether the GuildStageVoiceChannel is age-restricted.
+// NSFW returns whether the [GuildStageVoiceChannel] is age-restricted.
 func (c GuildStageVoiceChannel) NSFW() bool {
 	return c.nsfw
 }
@@ -1402,17 +1402,17 @@ func (c GuildStageVoiceChannel) DefaultAutoArchiveDuration() AutoArchiveDuration
 	return 0
 }
 
-// RateLimitPerUser returns the amount of seconds a [User] has to wait before sending another [Message] in the GuildStageVoiceChannel.
+// RateLimitPerUser returns the amount of seconds a [User] has to wait before sending another [Message] in the [GuildStageVoiceChannel].
 func (c GuildStageVoiceChannel) RateLimitPerUser() int {
 	return c.rateLimitPerUser
 }
 
-// CreatedAt returns the creation time of the GuildStageVoiceChannel derived from its ID.
+// CreatedAt returns the creation time of the [GuildStageVoiceChannel] derived from its ID.
 func (c GuildStageVoiceChannel) CreatedAt() time.Time {
 	return c.id.Time()
 }
 
-// Flags returns the [ChannelFlags] of the GuildStageVoiceChannel.
+// Flags returns the [ChannelFlags] of the [GuildStageVoiceChannel].
 func (c GuildStageVoiceChannel) Flags() ChannelFlags {
 	return c.flags
 }
@@ -1463,7 +1463,7 @@ type GuildForumChannel struct {
 	DefaultForumLayout DefaultForumLayout
 }
 
-// UnmarshalJSON unmarshals the GuildForumChannel from JSON.
+// UnmarshalJSON unmarshals the [GuildForumChannel] from JSON.
 func (c *GuildForumChannel) UnmarshalJSON(data []byte) error {
 	var v guildForumChannel
 	if err := json.Unmarshal(data, &v); err != nil {
@@ -1489,7 +1489,7 @@ func (c *GuildForumChannel) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
-// MarshalJSON marshals the GuildForumChannel to JSON.
+// MarshalJSON marshals the [GuildForumChannel] to JSON.
 func (c GuildForumChannel) MarshalJSON() ([]byte, error) {
 	return json.Marshal(guildForumChannel{
 		ID:                            c.id,
@@ -1512,57 +1512,57 @@ func (c GuildForumChannel) MarshalJSON() ([]byte, error) {
 	})
 }
 
-// String returns a string representation of the GuildForumChannel.
+// String returns a string representation of the [GuildForumChannel].
 func (c GuildForumChannel) String() string {
 	return channelString(c)
 }
 
-// Mention returns the string used to mention the GuildForumChannel in a [Message].
+// Mention returns the string used to mention the [GuildForumChannel] in a [Message].
 func (c GuildForumChannel) Mention() string {
 	return ChannelMention(c.ID())
 }
 
-// Type returns the [ChannelType] of the GuildForumChannel.
+// Type returns the [ChannelType] of the [GuildForumChannel].
 func (GuildForumChannel) Type() ChannelType {
 	return ChannelTypeGuildForum
 }
 
-// ID returns the [snowflake.ID] of the GuildForumChannel.
+// ID returns the [snowflake.ID] of the [GuildForumChannel].
 func (c GuildForumChannel) ID() snowflake.ID {
 	return c.id
 }
 
-// Name returns the name of the GuildForumChannel.
+// Name returns the name of the [GuildForumChannel].
 func (c GuildForumChannel) Name() string {
 	return c.name
 }
 
-// GuildID returns the ID of the [Guild] the GuildForumChannel belongs to.
+// GuildID returns the ID of the [Guild] the [GuildForumChannel] belongs to.
 func (c GuildForumChannel) GuildID() snowflake.ID {
 	return c.guildID
 }
 
-// PermissionOverwrites returns the explicit [PermissionOverwrite] values for members ([Member]) and roles ([Role]) of the GuildForumChannel.
+// PermissionOverwrites returns the explicit [PermissionOverwrite] values for members ([Member]) and roles ([Role]) of the [GuildForumChannel].
 func (c GuildForumChannel) PermissionOverwrites() PermissionOverwrites {
 	return c.permissionOverwrites
 }
 
-// Position returns the sorting position of the GuildForumChannel (channels with the same position are sorted by id).
+// Position returns the sorting position of the [GuildForumChannel] (channels with the same position are sorted by id).
 func (c GuildForumChannel) Position() int {
 	return c.position
 }
 
-// ParentID returns the ID of the parent [GuildCategoryChannel] of the GuildForumChannel.
+// ParentID returns the ID of the parent [GuildCategoryChannel] of the [GuildForumChannel].
 func (c GuildForumChannel) ParentID() *snowflake.ID {
 	return c.parentID
 }
 
-// CreatedAt returns the creation time of the GuildForumChannel derived from its ID.
+// CreatedAt returns the creation time of the [GuildForumChannel] derived from its ID.
 func (c GuildForumChannel) CreatedAt() time.Time {
 	return c.id.Time()
 }
 
-// Flags returns the [ChannelFlags] of the GuildForumChannel.
+// Flags returns the [ChannelFlags] of the [GuildForumChannel].
 func (c GuildForumChannel) Flags() ChannelFlags {
 	return c.flags
 }
@@ -1607,7 +1607,7 @@ type GuildMediaChannel struct {
 	DefaultSortOrder *DefaultSortOrder
 }
 
-// UnmarshalJSON unmarshals the GuildMediaChannel from JSON.
+// UnmarshalJSON unmarshals the [GuildMediaChannel] from JSON.
 func (c *GuildMediaChannel) UnmarshalJSON(data []byte) error {
 	var v guildMediaChannel
 	if err := json.Unmarshal(data, &v); err != nil {
@@ -1632,7 +1632,7 @@ func (c *GuildMediaChannel) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
-// MarshalJSON marshals the GuildMediaChannel to JSON.
+// MarshalJSON marshals the [GuildMediaChannel] to JSON.
 func (c GuildMediaChannel) MarshalJSON() ([]byte, error) {
 	return json.Marshal(guildMediaChannel{
 		ID:                            c.id,
@@ -1654,57 +1654,57 @@ func (c GuildMediaChannel) MarshalJSON() ([]byte, error) {
 	})
 }
 
-// String returns a string representation of the GuildMediaChannel.
+// String returns a string representation of the [GuildMediaChannel].
 func (c GuildMediaChannel) String() string {
 	return channelString(c)
 }
 
-// Mention returns the string used to mention the GuildMediaChannel in a [Message].
+// Mention returns the string used to mention the [GuildMediaChannel] in a [Message].
 func (c GuildMediaChannel) Mention() string {
 	return ChannelMention(c.ID())
 }
 
-// Type returns the [ChannelType] of the GuildMediaChannel.
+// Type returns the [ChannelType] of the [GuildMediaChannel].
 func (GuildMediaChannel) Type() ChannelType {
 	return ChannelTypeGuildMedia
 }
 
-// ID returns the [snowflake.ID] of the GuildMediaChannel.
+// ID returns the [snowflake.ID] of the [GuildMediaChannel].
 func (c GuildMediaChannel) ID() snowflake.ID {
 	return c.id
 }
 
-// Name returns the name of the GuildMediaChannel.
+// Name returns the name of the [GuildMediaChannel].
 func (c GuildMediaChannel) Name() string {
 	return c.name
 }
 
-// GuildID returns the ID of the [Guild] the GuildMediaChannel belongs to.
+// GuildID returns the ID of the [Guild] the [GuildMediaChannel] belongs to.
 func (c GuildMediaChannel) GuildID() snowflake.ID {
 	return c.guildID
 }
 
-// PermissionOverwrites returns the explicit [PermissionOverwrite] values for members ([Member]) and roles ([Role]) of the GuildMediaChannel.
+// PermissionOverwrites returns the explicit [PermissionOverwrite] values for members ([Member]) and roles ([Role]) of the [GuildMediaChannel].
 func (c GuildMediaChannel) PermissionOverwrites() PermissionOverwrites {
 	return c.permissionOverwrites
 }
 
-// Position returns the sorting position of the GuildMediaChannel (channels with the same position are sorted by id).
+// Position returns the sorting position of the [GuildMediaChannel] (channels with the same position are sorted by id).
 func (c GuildMediaChannel) Position() int {
 	return c.position
 }
 
-// ParentID returns the ID of the parent [GuildCategoryChannel] of the GuildMediaChannel.
+// ParentID returns the ID of the parent [GuildCategoryChannel] of the [GuildMediaChannel].
 func (c GuildMediaChannel) ParentID() *snowflake.ID {
 	return c.parentID
 }
 
-// CreatedAt returns the creation time of the GuildMediaChannel derived from its ID.
+// CreatedAt returns the creation time of the [GuildMediaChannel] derived from its ID.
 func (c GuildMediaChannel) CreatedAt() time.Time {
 	return c.id.Time()
 }
 
-// Flags returns the [ChannelFlags] of the GuildMediaChannel.
+// Flags returns the [ChannelFlags] of the [GuildMediaChannel].
 func (c GuildMediaChannel) Flags() ChannelFlags {
 	return c.flags
 }
@@ -1737,7 +1737,7 @@ type UnknownChannel struct {
 	Data json.RawMessage
 }
 
-// UnmarshalJSON unmarshals the UnknownChannel from JSON.
+// UnmarshalJSON unmarshals the [UnknownChannel] from JSON.
 func (c *UnknownChannel) UnmarshalJSON(data []byte) error {
 	var v struct {
 		ID                   snowflake.ID                   `json:"id"`
@@ -1800,67 +1800,67 @@ func (c UnknownChannel) MarshalJSON() ([]byte, error) {
 	return json.Marshal(fields)
 }
 
-// String returns a string representation of the UnknownChannel.
+// String returns a string representation of the [UnknownChannel].
 func (c UnknownChannel) String() string {
 	return channelString(c)
 }
 
-// Mention returns the string used to mention the UnknownChannel in a [Message].
+// Mention returns the string used to mention the [UnknownChannel] in a [Message].
 func (c UnknownChannel) Mention() string {
 	return ChannelMention(c.ID())
 }
 
-// Type returns the [ChannelType] of the UnknownChannel.
+// Type returns the [ChannelType] of the [UnknownChannel].
 func (c UnknownChannel) Type() ChannelType {
 	return c.channelType
 }
 
-// ID returns the [snowflake.ID] of the UnknownChannel.
+// ID returns the [snowflake.ID] of the [UnknownChannel].
 func (c UnknownChannel) ID() snowflake.ID {
 	return c.id
 }
 
-// Name returns the name of the UnknownChannel.
+// Name returns the name of the [UnknownChannel].
 func (c UnknownChannel) Name() string {
 	return c.name
 }
 
-// GuildID returns the ID of the [Guild] the UnknownChannel belongs to.
+// GuildID returns the ID of the [Guild] the [UnknownChannel] belongs to.
 func (c UnknownChannel) GuildID() snowflake.ID {
 	return c.guildID
 }
 
-// Position returns the sorting position of the UnknownChannel (channels with the same position are sorted by id).
+// Position returns the sorting position of the [UnknownChannel] (channels with the same position are sorted by id).
 func (c UnknownChannel) Position() int {
 	return c.position
 }
 
-// ParentID returns the ID of the parent [GuildCategoryChannel] of the UnknownChannel.
+// ParentID returns the ID of the parent [GuildCategoryChannel] of the [UnknownChannel].
 func (c UnknownChannel) ParentID() *snowflake.ID {
 	return c.parentID
 }
 
-// PermissionOverwrites returns the explicit [PermissionOverwrite] values for members ([Member]) and roles ([Role]) of the UnknownChannel.
+// PermissionOverwrites returns the explicit [PermissionOverwrite] values for members ([Member]) and roles ([Role]) of the [UnknownChannel].
 func (c UnknownChannel) PermissionOverwrites() PermissionOverwrites {
 	return c.permissionOverwrites
 }
 
-// LastMessageID returns the ID of the last [Message] sent in the UnknownChannel. It may not point to an existing or valid message.
+// LastMessageID returns the ID of the last [Message] sent in the [UnknownChannel]. It may not point to an existing or valid message.
 func (c UnknownChannel) LastMessageID() *snowflake.ID {
 	return c.lastMessageID
 }
 
-// LastPinTimestamp returns when the last pinned [Message] in the UnknownChannel was pinned.
+// LastPinTimestamp returns when the last pinned [Message] in the [UnknownChannel] was pinned.
 func (c UnknownChannel) LastPinTimestamp() *time.Time {
 	return c.lastPinTimestamp
 }
 
-// CreatedAt returns the creation time of the UnknownChannel derived from its ID.
+// CreatedAt returns the creation time of the [UnknownChannel] derived from its ID.
 func (c UnknownChannel) CreatedAt() time.Time {
 	return c.id.Time()
 }
 
-// Flags returns the [ChannelFlags] of the UnknownChannel.
+// Flags returns the [ChannelFlags] of the [UnknownChannel].
 func (c UnknownChannel) Flags() ChannelFlags {
 	return c.flags
 }
@@ -1902,7 +1902,7 @@ type PartialChannel struct {
 // See: https://discord.com/developers/docs/resources/channel#channel-object-video-quality-modes
 type VideoQualityMode int
 
-// Constants for VideoQualityMode.
+// Constants for [VideoQualityMode].
 const (
 	// VideoQualityModeAuto means Discord chooses the quality for optimal performance.
 	VideoQualityModeAuto VideoQualityMode = iota + 1
@@ -1961,7 +1961,7 @@ type DefaultReactionEmoji struct {
 // See: https://discord.com/developers/docs/resources/channel#channel-object-sort-order-types
 type DefaultSortOrder int
 
-// Constants for DefaultSortOrder.
+// Constants for [DefaultSortOrder].
 const (
 	// DefaultSortOrderLatestActivity sorts forum posts by activity.
 	DefaultSortOrderLatestActivity DefaultSortOrder = iota
@@ -1974,7 +1974,7 @@ const (
 // See: https://discord.com/developers/docs/resources/channel#channel-object-forum-layout-types
 type DefaultForumLayout int
 
-// Constants for DefaultForumLayout.
+// Constants for [DefaultForumLayout].
 const (
 	// DefaultForumLayoutNotSet means no default has been set for forum channel.
 	DefaultForumLayoutNotSet DefaultForumLayout = iota

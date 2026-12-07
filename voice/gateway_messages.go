@@ -23,7 +23,7 @@ type GatewayMessage struct {
 	Seq int `json:"s,omitempty"`
 }
 
-// UnmarshalJSON unmarshals the GatewayMessage from JSON.
+// UnmarshalJSON unmarshals the [GatewayMessage] from JSON.
 func (m *GatewayMessage) UnmarshalJSON(data []byte) error {
 	var v struct {
 		Op  Opcode          `json:"op"`

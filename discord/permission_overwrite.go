@@ -120,7 +120,7 @@ func (o RolePermissionOverwrite) ID() snowflake.ID {
 	return o.RoleID
 }
 
-// MarshalJSON marshals the RolePermissionOverwrite including its type.
+// MarshalJSON marshals the [RolePermissionOverwrite] including its type.
 func (o RolePermissionOverwrite) MarshalJSON() ([]byte, error) {
 	type rolePermissionOverwrite RolePermissionOverwrite
 	return json.Marshal(struct {
@@ -154,7 +154,7 @@ func (o MemberPermissionOverwrite) ID() snowflake.ID {
 	return o.UserID
 }
 
-// MarshalJSON marshals the MemberPermissionOverwrite including its type.
+// MarshalJSON marshals the [MemberPermissionOverwrite] including its type.
 func (o MemberPermissionOverwrite) MarshalJSON() ([]byte, error) {
 	type memberPermissionOverwrite MemberPermissionOverwrite
 	return json.Marshal(struct {
@@ -212,7 +212,7 @@ type RolePermissionOverwriteUpdate struct {
 	Deny *Permissions `json:"deny,omitempty"`
 }
 
-// MarshalJSON marshals the RolePermissionOverwriteUpdate including its type.
+// MarshalJSON marshals the [RolePermissionOverwriteUpdate] including its type.
 func (u RolePermissionOverwriteUpdate) MarshalJSON() ([]byte, error) {
 	type rolePermissionOverwriteUpdate RolePermissionOverwriteUpdate
 	return json.Marshal(struct {
@@ -239,7 +239,7 @@ type MemberPermissionOverwriteUpdate struct {
 	Deny *Permissions `json:"deny,omitempty"`
 }
 
-// MarshalJSON marshals the MemberPermissionOverwriteUpdate including its type.
+// MarshalJSON marshals the [MemberPermissionOverwriteUpdate] including its type.
 func (u MemberPermissionOverwriteUpdate) MarshalJSON() ([]byte, error) {
 	type memberPermissionOverwriteUpdate MemberPermissionOverwriteUpdate
 	return json.Marshal(struct {

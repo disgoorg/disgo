@@ -612,12 +612,12 @@ const (
 	GatewayCapabilitiesNone GatewayCapabilities = 0
 )
 
-// Add returns a new GatewayCapabilities with the given bits added.
+// Add returns a new [GatewayCapabilities] with the given bits added.
 func (c GatewayCapabilities) Add(bits ...GatewayCapabilities) GatewayCapabilities {
 	return flags.Add(c, bits...)
 }
 
-// Remove returns a new GatewayCapabilities with the given bits removed.
+// Remove returns a new [GatewayCapabilities] with the given bits removed.
 func (c GatewayCapabilities) Remove(bits ...GatewayCapabilities) GatewayCapabilities {
 	return flags.Remove(c, bits...)
 }

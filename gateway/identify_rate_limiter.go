@@ -20,7 +20,7 @@ const DefaultMaxConcurrency = 1
 //
 // See: https://discord.com/developers/docs/events/gateway#sharding-max-concurrency
 type IdentifyRateLimiter interface {
-	// Close marks the RateLimiter closed and waits for identifies already admitted by [IdentifyRateLimiter.Wait] to finish.
+	// Close marks the [RateLimiter] closed and waits for identifies already admitted by [IdentifyRateLimiter.Wait] to finish.
 	// Wait calls that have not been admitted fail with [ErrIdentifyRateLimiterClosed].
 	// If the context deadline is exceeded, Close returns immediately; new Wait calls are still rejected.
 	Close(ctx context.Context)

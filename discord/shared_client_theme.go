@@ -40,13 +40,13 @@ type SharedClientTheme struct {
 	BaseTheme *BaseThemeType `json:"base_theme,omitempty"`
 }
 
-// WithColors returns a new SharedClientTheme with the provided colors set (max 5 hex-encoded strings, e.g. "5865F2").
+// WithColors returns a new [SharedClientTheme] with the provided colors set (max 5 hex-encoded strings, e.g. "5865F2").
 func (t SharedClientTheme) WithColors(colors ...string) SharedClientTheme {
 	t.Colors = colors
 	return t
 }
 
-// WithColor returns a new SharedClientTheme with the color at the provided index set.
+// WithColor returns a new [SharedClientTheme] with the color at the provided index set.
 func (t SharedClientTheme) WithColor(i int, color string) SharedClientTheme {
 	if len(t.Colors) > i {
 		t.Colors = slices.Insert(t.Colors, i, color)
@@ -54,13 +54,13 @@ func (t SharedClientTheme) WithColor(i int, color string) SharedClientTheme {
 	return t
 }
 
-// AddColors returns a new SharedClientTheme with the provided colors added.
+// AddColors returns a new [SharedClientTheme] with the provided colors added.
 func (t SharedClientTheme) AddColors(colors ...string) SharedClientTheme {
 	t.Colors = append(t.Colors, colors...)
 	return t
 }
 
-// RemoveColor returns a new SharedClientTheme with the color at the provided index removed.
+// RemoveColor returns a new [SharedClientTheme] with the color at the provided index removed.
 func (t SharedClientTheme) RemoveColor(i int) SharedClientTheme {
 	if len(t.Colors) > i {
 		t.Colors = slices.Delete(slices.Clone(t.Colors), i, i+1)
@@ -68,31 +68,31 @@ func (t SharedClientTheme) RemoveColor(i int) SharedClientTheme {
 	return t
 }
 
-// ClearColors returns a new SharedClientTheme with no colors.
+// ClearColors returns a new [SharedClientTheme] with no colors.
 func (t SharedClientTheme) ClearColors() SharedClientTheme {
 	t.Colors = []string{}
 	return t
 }
 
-// WithGradientAngle returns a new SharedClientTheme with the gradient angle set (0–360).
+// WithGradientAngle returns a new [SharedClientTheme] with the gradient angle set (0–360).
 func (t SharedClientTheme) WithGradientAngle(angle int) SharedClientTheme {
 	t.GradientAngle = angle
 	return t
 }
 
-// WithBaseMix returns a new SharedClientTheme with the base mix set (0–100).
+// WithBaseMix returns a new [SharedClientTheme] with the base mix set (0–100).
 func (t SharedClientTheme) WithBaseMix(mix int) SharedClientTheme {
 	t.BaseMix = mix
 	return t
 }
 
-// WithBaseTheme returns a new SharedClientTheme with the base theme ([BaseThemeType]) set.
+// WithBaseTheme returns a new [SharedClientTheme] with the base theme ([BaseThemeType]) set.
 func (t SharedClientTheme) WithBaseTheme(baseTheme BaseThemeType) SharedClientTheme {
 	t.BaseTheme = &baseTheme
 	return t
 }
 
-// ClearBaseTheme returns a new SharedClientTheme with no base theme.
+// ClearBaseTheme returns a new [SharedClientTheme] with no base theme.
 func (t SharedClientTheme) ClearBaseTheme() SharedClientTheme {
 	t.BaseTheme = nil
 	return t

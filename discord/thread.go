@@ -36,7 +36,7 @@ type ThreadChannelPostCreate struct {
 	AppliedTags []snowflake.ID `json:"applied_tags,omitempty"`
 }
 
-// ToBody returns the ThreadChannelPostCreate ready for body.
+// ToBody returns the [ThreadChannelPostCreate] ready for body.
 func (c ThreadChannelPostCreate) ToBody() (any, error) {
 	if len(c.Message.Files) > 0 {
 		c.Message.Attachments = parseAttachments(c.Message.Files)
@@ -54,7 +54,7 @@ type ThreadChannelPost struct {
 	Message Message `json:"message"`
 }
 
-// UnmarshalJSON unmarshals the ThreadChannelPost into its [GuildThread] and [Message].
+// UnmarshalJSON unmarshals the [ThreadChannelPost] into its [GuildThread] and [Message].
 func (c *ThreadChannelPost) UnmarshalJSON(data []byte) error {
 	var thread GuildThread
 	if err := json.Unmarshal(data, &thread); err != nil {
@@ -75,7 +75,7 @@ func (c *ThreadChannelPost) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
-// MarshalJSON marshals the ThreadChannelPost by merging its [GuildThread] and [Message].
+// MarshalJSON marshals the [ThreadChannelPost] by merging its [GuildThread] and [Message].
 func (c ThreadChannelPost) MarshalJSON() ([]byte, error) {
 	data1, err := json.Marshal(c.GuildThread)
 	if err != nil {
@@ -117,7 +117,7 @@ type GuildNewsThreadCreate struct {
 	RateLimitPerUser int `json:"rate_limit_per_user,omitempty"`
 }
 
-// MarshalJSON marshals the GuildNewsThreadCreate including its type.
+// MarshalJSON marshals the [GuildNewsThreadCreate] including its type.
 func (c GuildNewsThreadCreate) MarshalJSON() ([]byte, error) {
 	type guildNewsThreadCreate GuildNewsThreadCreate
 	return json.Marshal(struct {
@@ -147,7 +147,7 @@ type GuildPublicThreadCreate struct {
 	RateLimitPerUser int `json:"rate_limit_per_user,omitempty"`
 }
 
-// MarshalJSON marshals the GuildPublicThreadCreate including its type.
+// MarshalJSON marshals the [GuildPublicThreadCreate] including its type.
 func (c GuildPublicThreadCreate) MarshalJSON() ([]byte, error) {
 	type guildPublicThreadCreate GuildPublicThreadCreate
 	return json.Marshal(struct {
@@ -179,7 +179,7 @@ type GuildPrivateThreadCreate struct {
 	RateLimitPerUser int `json:"rate_limit_per_user,omitempty"`
 }
 
-// MarshalJSON marshals the GuildPrivateThreadCreate including its type.
+// MarshalJSON marshals the [GuildPrivateThreadCreate] including its type.
 func (c GuildPrivateThreadCreate) MarshalJSON() ([]byte, error) {
 	type guildPrivateThreadCreate GuildPrivateThreadCreate
 	return json.Marshal(struct {
