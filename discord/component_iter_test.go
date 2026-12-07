@@ -51,6 +51,7 @@ func TestComponentIter(t *testing.T) {
 				),
 			).WithID(24),
 		).WithID(23),
+		NewLabel("label2", NewColorPicker("color1").WithID(27)).WithID(26),
 	}
 
 	var i int
@@ -60,7 +61,7 @@ func TestComponentIter(t *testing.T) {
 			t.Errorf("expected component with ID %d, got %d", i, c.GetID())
 		}
 	}
-	if i != 25 {
-		t.Errorf("expected 25 components, got %d", i)
+	if i != 27 {
+		t.Errorf("expected 27 components, got %d", i)
 	}
 }
