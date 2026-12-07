@@ -27,7 +27,7 @@ const (
 	ComponentTypeUserSelectMenu
 	// ComponentTypeRoleSelectMenu is a select menu for roles.
 	ComponentTypeRoleSelectMenu
-	// ComponentTypeMentionableSelectMenu is a select menu for mentionables (users and roles).
+	// ComponentTypeMentionableSelectMenu is a select menu for mentionable (users and roles).
 	ComponentTypeMentionableSelectMenu
 	// ComponentTypeChannelSelectMenu is a select menu for channels.
 	ComponentTypeChannelSelectMenu
@@ -59,6 +59,12 @@ const (
 	ComponentTypeCheckboxGroup
 	// ComponentTypeCheckbox is a single checkbox for a yes/no choice.
 	ComponentTypeCheckbox
+	_
+	_
+	_
+	_
+	// ComponentTypeColorPicker is a color selection input.
+	ComponentTypeColorPicker
 )
 
 // Component is an interface for all components.
@@ -82,6 +88,7 @@ const (
 //   - [RadioGroupComponent] (only supported in modals)
 //   - [CheckboxGroupComponent] (only supported in modals)
 //   - [CheckboxComponent] (only supported in modals)
+//   - [ColorPickerComponent] (only supported in modals)
 //   - [UnknownComponent]
 //
 // See: https://discord.com/developers/docs/components/reference#component-object
@@ -328,6 +335,12 @@ func (u *UnmarshalComponent) UnmarshalJSON(data []byte) error {
 		var v CheckboxComponent
 		err = json.Unmarshal(data, &v)
 		component = v
+
+	case ComponentTypeColorPicker:
+		var v ColorPickerComponent
+		err = json.Unmarshal(data, &v)
+		component = v
+
 	default:
 		var v UnknownComponent
 		err = json.Unmarshal(data, &v)
@@ -2165,6 +2178,92 @@ func NewCheckbox(customID string) CheckboxComponent {
 	return CheckboxComponent{
 		CustomID: customID,
 	}
+}
+
+var (
+	_ Component            = (*ColorPickerComponent)(nil)
+	_ InteractiveComponent = (*ColorPickerComponent)(nil)
+	_ LabelSubComponent    = (*ColorPickerComponent)(nil)
+)
+
+// NewColorPicker creates a new [ColorPickerComponent] with the provided customID.
+func NewColorPicker(customID string) ColorPickerComponent {
+	return ColorPickerComponent{
+		CustomID: customID,
+	}
+}
+
+// ColorPickerComponent is an interactive component that lets users select a color.
+// Color Pickers are available in modals and must be placed inside a [LabelComponent].
+//
+// See: https://discord.com/developers/docs/components/reference#color-picker
+type ColorPickerComponent struct {
+	// ID is an optional identifier for the component.
+	ID int `json:"id,omitempty"`
+	// CustomID is a developer-defined identifier for the input; 1-100 characters.
+	CustomID string `json:"custom_id"`
+	// Required is whether a color is required to submit the modal (defaults to false).
+	Required bool `json:"required,omitempty"`
+	// Default is the color selected by default as a 24-bit RGB integer.
+	Default int `json:"default,omitempty"`
+	// Value is the selected color as a 24-bit RGB integer, or nil if no color was selected.
+	// Only set when the [ColorPickerComponent] is received from an [InteractionTypeModalSubmit].
+	Value *int `json:"value,omitempty"`
+}
+
+func (c ColorPickerComponent) component()            {}
+func (c ColorPickerComponent) interactiveComponent() {}
+func (c ColorPickerComponent) labelSubComponent()    {}
+
+// MarshalJSON implements [json.Marshaler].
+func (c ColorPickerComponent) MarshalJSON() ([]byte, error) {
+	type colorPickerComponent ColorPickerComponent
+	return json.Marshal(struct {
+		Type ComponentType `json:"type"`
+		colorPickerComponent
+	}{
+		Type:                 c.Type(),
+		colorPickerComponent: colorPickerComponent(c),
+	})
+}
+
+// Type returns the [ComponentType] of the [ColorPickerComponent].
+func (ColorPickerComponent) Type() ComponentType {
+	return ComponentTypeColorPicker
+}
+
+// GetID returns the id of the [ColorPickerComponent].
+func (c ColorPickerComponent) GetID() int {
+	return c.ID
+}
+
+// GetCustomID returns the custom id of the [ColorPickerComponent].
+func (c ColorPickerComponent) GetCustomID() string {
+	return c.CustomID
+}
+
+// WithID returns a new [ColorPickerComponent] with the provided id.
+func (c ColorPickerComponent) WithID(id int) ColorPickerComponent {
+	c.ID = id
+	return c
+}
+
+// WithCustomID returns a new [ColorPickerComponent] with the provided customID.
+func (c ColorPickerComponent) WithCustomID(customID string) ColorPickerComponent {
+	c.CustomID = customID
+	return c
+}
+
+// WithRequired returns a new [ColorPickerComponent] with the provided required.
+func (c ColorPickerComponent) WithRequired(required bool) ColorPickerComponent {
+	c.Required = required
+	return c
+}
+
+// WithDefault returns a new [ColorPickerComponent] with the provided default color as a 24-bit RGB integer.
+func (c ColorPickerComponent) WithDefault(defaultColor int) ColorPickerComponent {
+	c.Default = defaultColor
+	return c
 }
 
 // NewUnknownComponent creates a new [UnknownComponent] with the provided type and data.

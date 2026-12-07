@@ -33,6 +33,7 @@ func TestComponentIter(t *testing.T) {
 			NewStringSelectMenuOption("option2", "option2"),
 		).WithID(17),
 		).WithID(16),
+		NewLabel("label2", NewColorPicker("color1").WithID(19)).WithID(18),
 	}
 
 	var i int
@@ -42,7 +43,7 @@ func TestComponentIter(t *testing.T) {
 			t.Errorf("expected component with ID %d, got %d", i, c.GetID())
 		}
 	}
-	if i != 17 {
-		t.Errorf("expected 17 components, got %d", i)
+	if i != 19 {
+		t.Errorf("expected 19 components, got %d", i)
 	}
 }
