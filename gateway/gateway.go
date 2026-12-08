@@ -102,10 +102,14 @@ type (
 	EventHandlerFunc func(gateway Gateway, eventType EventType, sequenceNumber int, event EventData)
 
 	// CreateFunc is a type that is used to create new [Gateway] instances.
-	CreateFunc func(token string, eventHandlerFunc EventHandlerFunc, opts ...ConfigOpt) Gateway
+	CreateFunc func(token string, eventHandlerFunc EventHandlerFunc, closeHandlerFunc CloseHandlerFunc, opts ...ConfigOpt) Gateway
 
 	// CloseHandlerFunc is a function that is called when the [Gateway] is closed.
-	CloseHandlerFunc func(gateway Gateway, err error, reconnect bool)
+	CloseHandlerFunc func(gateway Gateway, err error)
+
+	// CloseObserver is a function that observes the close of the [Gateway] and can be used for monitoring.
+	// It is called with the error that caused the close and is called in its own goroutine.
+	CloseObserver func(gateway Gateway, err error)
 )
 
 // Gateway is a single connection to the Discord Gateway, which is used to receive events and send gateway commands.
@@ -163,14 +167,15 @@ type Gateway interface {
 
 var _ Gateway = (*gatewayImpl)(nil)
 
-// New creates a new [Gateway] instance with the provided token, eventHandlerFunc and [ConfigOpt] options.
-func New(token string, eventHandlerFunc EventHandlerFunc, opts ...ConfigOpt) Gateway {
+// New creates a new [Gateway] instance with the provided token, eventHandlerFunc, closeHandlerFunc and [ConfigOpt] options.
+func New(token string, eventHandlerFunc EventHandlerFunc, closeHandlerFunc CloseHandlerFunc, opts ...ConfigOpt) Gateway {
 	cfg := defaultConfig()
 	cfg.apply(opts)
 
 	g := &gatewayImpl{
 		config:           cfg,
 		eventHandlerFunc: eventHandlerFunc,
+		closeHandlerFunc: closeHandlerFunc,
 		token:            token,
 		status:           StatusUnconnected,
 		session: session{
@@ -199,6 +204,7 @@ func (s session) canResume() bool {
 type gatewayImpl struct {
 	config           config
 	eventHandlerFunc EventHandlerFunc
+	closeHandlerFunc CloseHandlerFunc
 	token            string
 
 	conn            transport
@@ -582,8 +588,8 @@ func (g *gatewayImpl) reconnect() {
 		}
 		g.config.Logger.Error("failed to reopen gateway", slog.Any("err", err))
 
-		if g.config.CloseHandler != nil {
-			g.config.CloseHandler(g, err, false)
+		if g.closeHandlerFunc != nil {
+			g.closeHandlerFunc(g, err)
 		}
 	}
 }
@@ -718,6 +724,10 @@ func (g *gatewayImpl) listen(conn transport, ready func(error)) {
 				return
 			}
 
+			if g.config.CloseObserver != nil {
+				go g.config.CloseObserver(g, err)
+			}
+
 			reconnect := true
 			var closeError *websocket.CloseError
 			if errors.As(err, &closeError) {
@@ -749,10 +759,12 @@ func (g *gatewayImpl) listen(conn transport, ready func(error)) {
 			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 			g.closeWithCode(ctx, websocket.CloseServiceRestart, "reconnecting")
 			cancel()
-			if g.config.AutoReconnect && reconnect {
+			if reconnect {
 				go g.reconnect()
-			} else if g.config.CloseHandler != nil {
-				go g.config.CloseHandler(g, err, reconnect)
+				return
+			}
+			if g.closeHandlerFunc != nil {
+				go g.closeHandlerFunc(g, err)
 			}
 
 			return

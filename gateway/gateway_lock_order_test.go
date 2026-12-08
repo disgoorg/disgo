@@ -33,7 +33,7 @@ func (r *lockCheckRateLimiter) Wait(context.Context, RateLimiterCommandType) err
 // statusMu while it waits for connMu, or it deadlocks against them.
 func TestSendDoesNotHoldStatusMuWithConnMu(t *testing.T) {
 	rl := &lockCheckRateLimiter{}
-	g := New("token", nil).(*gatewayImpl)
+	g := New("token", nil, nil).(*gatewayImpl)
 	rl.g = g
 	g.status = StatusReady
 	g.conn = lockCheckTransport{}

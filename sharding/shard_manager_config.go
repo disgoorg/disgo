@@ -42,8 +42,6 @@ type config struct {
 	IdentifyRateLimiter gateway.IdentifyRateLimiter
 	// IdentifyRateLimiterConfigOpts are the gateway.IdentifyRateLimiterConfigOpt values which are applied to the gateway.IdentifyRateLimiter.
 	IdentifyRateLimiterConfigOpts []gateway.IdentifyRateLimiterConfigOpt
-	// CloseHandler is called when a shard is closed and could not reconnect.
-	CloseHandler gateway.CloseHandlerFunc
 }
 
 // ConfigOpt is a type alias for a function that takes a config and is used to configure your [ShardManager].
@@ -151,10 +149,9 @@ func WithDefaultIdentifyRateLimiterConfigOpt(opts ...gateway.IdentifyRateLimiter
 	}
 }
 
-// WithCloseHandler sets the function which is called when a [gateway.Gateway] is closed and could not reconnect (or auto reconnecting is disabled).
-// If auto-scaling is enabled and the shard was closed due to [gateway.CloseEventCodeShardingRequired], the closeHandler will not be called.
-func WithCloseHandler(closeHandler gateway.CloseHandlerFunc) ConfigOpt {
+// WithCloseObserver sets the gateway.CloseObserver used by every shard of the [ShardManager].
+func WithCloseObserver(observer gateway.CloseObserver) ConfigOpt {
 	return func(config *config) {
-		config.CloseHandler = closeHandler
+		config.GatewayConfigOpts = append(config.GatewayConfigOpts, gateway.WithCloseObserver(observer))
 	}
 }
