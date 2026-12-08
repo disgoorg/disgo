@@ -213,7 +213,7 @@ func (m *shardManagerImpl) openShard(ctx context.Context, shardID int, shardCoun
 		slog.String("resume_url", state.ResumeURL),
 	)
 
-	// this looks funny, but basically we want to first pass in the close handler so it can be overwritten by the user config options,
+	// this looks funny, but basically we want to first pass in the identify rate limiter so it can be overwritten by the user config options,
 	// and then we should apply the user config options.
 	// After that we pass in the shardID, shardCount, sessionID, sequence and resumeURL so they can't be overwritten by the user config options.
 	opts := append([]gateway.ConfigOpt{gateway.WithIdentifyRateLimiter(m.config.IdentifyRateLimiter)},
