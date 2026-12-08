@@ -66,9 +66,8 @@ type config struct {
 	Device string
 	// Capabilities are the [GatewayCapabilities] it should send on login. Defaults to none.
 	Capabilities GatewayCapabilities
-	// CloseInterceptor is a [CloseHandlerFunc] that is called when the [Gateway] receives a close event.
-	// It allows you to intercept the close events. Defaults to nil.
-	CloseInterceptor CloseHandlerFunc
+	// CloseObserver is the [CloseObserver] called when the [Gateway] connection closes. Defaults to nil.
+	CloseObserver CloseObserver
 }
 
 // ConfigOpt is a function that takes a config and is used to configure the [Gateway].
@@ -286,10 +285,10 @@ func WithDevice(device string) ConfigOpt {
 	}
 }
 
-// WithCloseInterceptor sets the CloseInterceptor for the [Gateway].
-func WithCloseInterceptor(closeInterceptor CloseHandlerFunc) ConfigOpt {
+// WithCloseObserver sets the [CloseObserver] used by the [Gateway].
+func WithCloseObserver(observer CloseObserver) ConfigOpt {
 	return func(config *config) {
-		config.CloseInterceptor = closeInterceptor
+		config.CloseObserver = observer
 	}
 }
 

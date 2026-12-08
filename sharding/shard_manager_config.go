@@ -149,9 +149,9 @@ func WithDefaultIdentifyRateLimiterConfigOpt(opts ...gateway.IdentifyRateLimiter
 	}
 }
 
-// WithCloseInterceptor lets you inject a close interceptor into every shard of the [ShardManager] which is called when a shard is closed.
-func WithCloseInterceptor(closeHandler gateway.CloseHandlerFunc) ConfigOpt {
+// WithCloseObserver sets the gateway.CloseObserver used by every shard of the [ShardManager].
+func WithCloseObserver(observer gateway.CloseObserver) ConfigOpt {
 	return func(config *config) {
-		config.GatewayConfigOpts = append(config.GatewayConfigOpts, gateway.WithCloseInterceptor(closeHandler))
+		config.GatewayConfigOpts = append(config.GatewayConfigOpts, gateway.WithCloseObserver(observer))
 	}
 }

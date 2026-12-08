@@ -106,6 +106,10 @@ type (
 
 	// CloseHandlerFunc is a function that is called when the [Gateway] is closed.
 	CloseHandlerFunc func(gateway Gateway, err error)
+
+	// CloseObserver is a function that observes the close of the [Gateway] and can be used for monitoring.
+	// It is called with the error that caused the close and is called in its own goroutine.
+	CloseObserver func(gateway Gateway, err error)
 )
 
 // Gateway is a single connection to the Discord Gateway, which is used to receive events and send gateway commands.
@@ -720,8 +724,8 @@ func (g *gatewayImpl) listen(conn transport, ready func(error)) {
 				return
 			}
 
-			if g.config.CloseInterceptor != nil {
-				g.config.CloseInterceptor(g, err)
+			if g.config.CloseObserver != nil {
+				go g.config.CloseObserver(g, err)
 			}
 
 			reconnect := true
