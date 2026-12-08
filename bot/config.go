@@ -64,7 +64,7 @@ func (c *config) apply(opts []ConfigOpt) {
 	if c.MemberChunkingFilter == nil {
 		c.MemberChunkingFilter = MemberChunkingFilterNone
 	}
-	if c.GatewayCloseHandler != nil {
+	if c.GatewayCloseHandler == nil {
 		c.GatewayCloseHandler = func(g gateway.Gateway, err error) {
 			c.Logger.Error("gateway closed unexpectedly and can't reconnect", slog.Int("shard_id", g.ShardID()), slog.Int("shard_count", g.ShardCount()), slog.Any("err", err))
 		}
