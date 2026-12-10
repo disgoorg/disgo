@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"sync"
 	"testing"
 	"time"
 )
@@ -54,7 +55,7 @@ func TestRateLimiterUnlockRetryAfter(t *testing.T) {
 			reset := limiter.getBucket(endpoint, false).Reset
 			waitEndpoint := endpoint
 			if test.global || test.cloudflare {
-				reset = limiter.global
+				reset = limiter.globalReset()
 				waitEndpoint = GetChannel.Compile(nil, 456)
 			}
 			if reset.Before(before.Add(delay)) || reset.After(after.Add(delay)) {
@@ -102,5 +103,56 @@ func TestRateLimiterUnlockResetAfter(t *testing.T) {
 				t.Fatalf("reset = %v, want between %v and %v", reset, before.Add(test.delay), after.Add(test.delay))
 			}
 		})
+	}
+}
+
+// TestRateLimiterGlobalRace sends global 429s on one route while another route is admitted; run it with -race.
+func TestRateLimiterGlobalRace(t *testing.T) {
+	limiter := &rateLimiterImpl{config: testRateLimiterConfig(), buckets: map[string]*bucket{}}
+
+	request := func(endpoint *CompiledEndpoint, rs *http.Response) {
+		for range 200 {
+			if err := limiter.Wait(context.Background(), endpoint); err != nil {
+				t.Error(err)
+				return
+			}
+			if err := limiter.Unlock(endpoint, rs); err != nil {
+				t.Error(err)
+				return
+			}
+		}
+	}
+
+	var wg sync.WaitGroup
+	wg.Add(2)
+	go func() {
+		defer wg.Done()
+		request(GetUser.Compile(nil, 1), &http.Response{StatusCode: http.StatusTooManyRequests, Header: http.Header{
+			"X-Ratelimit-Global": {"true"},
+			"Retry-After":        {"0"},
+			"Via":                {"1.1 google"},
+		}})
+	}()
+	go func() {
+		defer wg.Done()
+		request(GetChannel.Compile(nil, 2), &http.Response{StatusCode: http.StatusOK, Header: http.Header{
+			"Via": {"1.1 google"},
+		}})
+	}()
+	wg.Wait()
+}
+
+func TestRateLimiterWaitHonoursGlobalWhenBucketExhausted(t *testing.T) {
+	limiter := &rateLimiterImpl{config: testRateLimiterConfig(), buckets: map[string]*bucket{}}
+	endpoint := GetChannel.Compile(nil, 123)
+	now := time.Now()
+	limiter.buckets[limiter.getRouteHash(endpoint)] = &bucket{Remaining: 0, Reset: now.Add(10 * time.Millisecond)}
+	limiter.global = now.Add(50 * time.Millisecond)
+
+	if err := limiter.Wait(context.Background(), endpoint); err != nil {
+		t.Fatal(err)
+	}
+	if returned := time.Now(); returned.Before(limiter.global) {
+		t.Fatalf("Wait returned at %v, before the global reset %v", returned, limiter.global)
 	}
 }
