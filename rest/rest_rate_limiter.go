@@ -65,7 +65,7 @@ func NewRateLimiter(opts ...RateLimiterConfigOpt) RateLimiter {
 type rateLimiterImpl struct {
 	config rateLimiterConfig
 
-	// global Rate Limit
+	// global is when the global rate limit resets. It is shared by every bucket and guarded by bucketsMu.
 	global time.Time
 
 	// Hash + Major Parameter -> bucket
@@ -137,6 +137,21 @@ func (l *rateLimiterImpl) admit() error {
 	return nil
 }
 
+func (l *rateLimiterImpl) globalReset() time.Time {
+	l.bucketsMu.Lock()
+	defer l.bucketsMu.Unlock()
+	return l.global
+}
+
+// extendGlobalReset moves the global reset to t unless it is already later, so a shorter Retry-After never shortens it.
+func (l *rateLimiterImpl) extendGlobalReset(t time.Time) {
+	l.bucketsMu.Lock()
+	defer l.bucketsMu.Unlock()
+	if t.After(l.global) {
+		l.global = t
+	}
+}
+
 func (l *rateLimiterImpl) getRouteHash(endpoint *CompiledEndpoint) string {
 	hash := endpoint.Endpoint.Method + "+" + endpoint.Endpoint.Route
 
@@ -187,30 +202,32 @@ func (l *rateLimiterImpl) Wait(ctx context.Context, endpoint *CompiledEndpoint) 
 		return err
 	}
 
-	var until time.Time
-	now := time.Now()
+	// Wait for both the bucket and the global reset, checking again after each sleep
+	// because a global 429 on another route can extend the global reset meanwhile.
+	for {
+		now := time.Now()
+		until := l.globalReset()
+		if b.Remaining == 0 && b.Reset.After(until) {
+			until = b.Reset
+		}
+		if !until.After(now) {
+			return nil
+		}
 
-	if b.Remaining == 0 && b.Reset.After(now) {
-		until = b.Reset
-	} else {
-		until = l.global
-	}
-
-	if until.After(now) {
-		// TODO: do we want to return early when we know the rate limit bigger than ctx deadline?
 		if deadline, ok := ctx.Deadline(); ok && until.After(deadline) {
 			b.mu.Unlock()
 			return context.DeadlineExceeded
 		}
 
+		timer := time.NewTimer(until.Sub(now))
 		select {
 		case <-ctx.Done():
+			timer.Stop()
 			b.mu.Unlock()
 			return ctx.Err()
-		case <-time.After(until.Sub(now)):
+		case <-timer.C:
 		}
 	}
-	return nil
 }
 
 func (l *rateLimiterImpl) Unlock(endpoint *CompiledEndpoint, rs *http.Response) error {
@@ -252,10 +269,10 @@ func (l *rateLimiterImpl) Unlock(endpoint *CompiledEndpoint, rs *http.Response) 
 		}
 		reset := time.Now().Add(time.Second * time.Duration(retryAfter))
 		if global {
-			l.global = reset
+			l.extendGlobalReset(reset)
 			l.config.Logger.Warn("global rate limit exceeded", slog.Int("retry_after", retryAfter))
 		} else if cloudflare {
-			l.global = reset
+			l.extendGlobalReset(reset)
 			l.config.Logger.Warn("cloudflare rate limit exceeded", slog.Int("retry_after", retryAfter))
 		} else {
 			b.Remaining = 0
