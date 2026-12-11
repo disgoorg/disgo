@@ -59,6 +59,8 @@ const (
 	ComponentTypeCheckboxGroup
 	// ComponentTypeCheckbox is a single checkbox for a yes/no choice.
 	ComponentTypeCheckbox
+	// ComponentTypeCollapsible is a layout component that lets users expand or collapse groups of components.
+	ComponentTypeCollapsible
 )
 
 // Component is an interface for all components.
@@ -82,6 +84,7 @@ const (
 //   - [RadioGroupComponent] (only supported in modals)
 //   - [CheckboxGroupComponent] (only supported in modals)
 //   - [CheckboxComponent] (only supported in modals)
+//   - [CollapsibleComponent]
 //   - [UnknownComponent]
 //
 // See: https://discord.com/developers/docs/components/reference#component-object
@@ -137,6 +140,7 @@ type InteractiveComponent interface {
 //   - [SeparatorComponent]
 //   - [ContainerComponent]
 //   - [LabelComponent] (only supported in modals)
+//   - [CollapsibleComponent]
 //   - [UnknownComponent]
 type LayoutComponent interface {
 	Component
@@ -184,6 +188,23 @@ type ContainerSubComponent interface {
 	Component
 	// containerSubComponent is a marker to simulate unions.
 	containerSubComponent()
+}
+
+// CollapsibleSubComponent is an interface for all components that can be present in a [CollapsibleItem].
+//
+//   - [ActionRowComponent]
+//   - [SectionComponent]
+//   - [TextDisplayComponent]
+//   - [MediaGalleryComponent]
+//   - [FileComponent]
+//   - [SeparatorComponent]
+//   - [UnknownComponent]
+//
+// TODO: See https://link-to-docs
+type CollapsibleSubComponent interface {
+	Component
+	// collapsibleSubComponent is a marker to simulate unions.
+	collapsibleSubComponent()
 }
 
 // LabelSubComponent is an interface for all components that can be present in a [LabelComponent].
@@ -328,6 +349,11 @@ func (u *UnmarshalComponent) UnmarshalJSON(data []byte) error {
 		var v CheckboxComponent
 		err = json.Unmarshal(data, &v)
 		component = v
+
+	case ComponentTypeCollapsible:
+		var v CollapsibleComponent
+		err = json.Unmarshal(data, &v)
+		component = v
 	default:
 		var v UnknownComponent
 		err = json.Unmarshal(data, &v)
@@ -381,10 +407,11 @@ func NewActionRow(components ...InteractiveComponent) ActionRowComponent {
 }
 
 var (
-	_ Component             = (*ActionRowComponent)(nil)
-	_ LayoutComponent       = (*ActionRowComponent)(nil)
-	_ ContainerSubComponent = (*ActionRowComponent)(nil)
-	_ ComponentIter         = (*ActionRowComponent)(nil)
+	_ Component               = (*ActionRowComponent)(nil)
+	_ LayoutComponent         = (*ActionRowComponent)(nil)
+	_ ContainerSubComponent   = (*ActionRowComponent)(nil)
+	_ CollapsibleSubComponent = (*ActionRowComponent)(nil)
+	_ ComponentIter           = (*ActionRowComponent)(nil)
 )
 
 // ActionRowComponent is a top-level layout component used to display a row of [InteractiveComponent] values.
@@ -440,9 +467,10 @@ func (c ActionRowComponent) GetID() int {
 	return c.ID
 }
 
-func (ActionRowComponent) component()             {}
-func (ActionRowComponent) layoutComponent()       {}
-func (ActionRowComponent) containerSubComponent() {}
+func (ActionRowComponent) component()               {}
+func (ActionRowComponent) layoutComponent()         {}
+func (ActionRowComponent) containerSubComponent()   {}
+func (ActionRowComponent) collapsibleSubComponent() {}
 
 // SubComponents returns an [iter.Seq] over the sub [Component] values of the [ActionRowComponent].
 func (c ActionRowComponent) SubComponents() iter.Seq[Component] {
@@ -936,9 +964,10 @@ func NewSection(components ...SectionSubComponent) SectionComponent {
 }
 
 var (
-	_ Component             = (*SectionComponent)(nil)
-	_ LayoutComponent       = (*SectionComponent)(nil)
-	_ ContainerSubComponent = (*SectionComponent)(nil)
+	_ Component               = (*SectionComponent)(nil)
+	_ LayoutComponent         = (*SectionComponent)(nil)
+	_ ContainerSubComponent   = (*SectionComponent)(nil)
+	_ CollapsibleSubComponent = (*SectionComponent)(nil)
 )
 
 // SectionComponent is a top-level layout component that allows you to contextually associate content with an accessory component.
@@ -1008,9 +1037,10 @@ func (c SectionComponent) GetID() int {
 	return c.ID
 }
 
-func (SectionComponent) component()             {}
-func (SectionComponent) layoutComponent()       {}
-func (SectionComponent) containerSubComponent() {}
+func (SectionComponent) component()               {}
+func (SectionComponent) layoutComponent()         {}
+func (SectionComponent) containerSubComponent()   {}
+func (SectionComponent) collapsibleSubComponent() {}
 
 // SubComponents returns an [iter.Seq] over the sub [Component] values and [SectionComponent.Accessory] of the [SectionComponent].
 func (c SectionComponent) SubComponents() iter.Seq[Component] {
@@ -1088,10 +1118,11 @@ func NewTextDisplay(content string) TextDisplayComponent {
 }
 
 var (
-	_ Component             = (*TextDisplayComponent)(nil)
-	_ ContainerSubComponent = (*TextDisplayComponent)(nil)
-	_ SectionSubComponent   = (*TextDisplayComponent)(nil)
-	_ LayoutComponent       = (*TextDisplayComponent)(nil)
+	_ Component               = (*TextDisplayComponent)(nil)
+	_ ContainerSubComponent   = (*TextDisplayComponent)(nil)
+	_ SectionSubComponent     = (*TextDisplayComponent)(nil)
+	_ LayoutComponent         = (*TextDisplayComponent)(nil)
+	_ CollapsibleSubComponent = (*TextDisplayComponent)(nil)
 )
 
 // TextDisplayComponent is a top-level content component that allows you to add markdown formatted text, including mentions (users, roles, etc) and emojis.
@@ -1126,10 +1157,11 @@ func (c TextDisplayComponent) GetID() int {
 	return c.ID
 }
 
-func (TextDisplayComponent) component()             {}
-func (TextDisplayComponent) sectionSubComponent()   {}
-func (TextDisplayComponent) containerSubComponent() {}
-func (TextDisplayComponent) layoutComponent()       {}
+func (TextDisplayComponent) component()               {}
+func (TextDisplayComponent) sectionSubComponent()     {}
+func (TextDisplayComponent) containerSubComponent()   {}
+func (TextDisplayComponent) layoutComponent()         {}
+func (TextDisplayComponent) collapsibleSubComponent() {}
 
 // WithID returns a new [TextDisplayComponent] with the provided id as a [SectionSubComponent].
 func (c TextDisplayComponent) WithID(i int) SectionSubComponent {
@@ -1241,9 +1273,10 @@ func NewMediaGallery(items ...MediaGalleryItem) MediaGalleryComponent {
 }
 
 var (
-	_ Component             = (*MediaGalleryComponent)(nil)
-	_ LayoutComponent       = (*MediaGalleryComponent)(nil)
-	_ ContainerSubComponent = (*MediaGalleryComponent)(nil)
+	_ Component               = (*MediaGalleryComponent)(nil)
+	_ LayoutComponent         = (*MediaGalleryComponent)(nil)
+	_ ContainerSubComponent   = (*MediaGalleryComponent)(nil)
+	_ CollapsibleSubComponent = (*MediaGalleryComponent)(nil)
 )
 
 // MediaGalleryComponent is a top-level content component that allows you to display 1-10 media attachments in an organized gallery format.
@@ -1279,9 +1312,10 @@ func (c MediaGalleryComponent) GetID() int {
 	return c.ID
 }
 
-func (MediaGalleryComponent) component()             {}
-func (MediaGalleryComponent) layoutComponent()       {}
-func (MediaGalleryComponent) containerSubComponent() {}
+func (MediaGalleryComponent) component()               {}
+func (MediaGalleryComponent) layoutComponent()         {}
+func (MediaGalleryComponent) containerSubComponent()   {}
+func (MediaGalleryComponent) collapsibleSubComponent() {}
 
 // WithID returns a new [MediaGalleryComponent] with the provided id.
 func (c MediaGalleryComponent) WithID(id int) MediaGalleryComponent {
@@ -1326,9 +1360,10 @@ func NewSeparator(spacing SeparatorSpacingSize) SeparatorComponent {
 }
 
 var (
-	_ Component             = (*SeparatorComponent)(nil)
-	_ LayoutComponent       = (*MediaGalleryComponent)(nil)
-	_ ContainerSubComponent = (*MediaGalleryComponent)(nil)
+	_ Component               = (*SeparatorComponent)(nil)
+	_ LayoutComponent         = (*MediaGalleryComponent)(nil)
+	_ ContainerSubComponent   = (*MediaGalleryComponent)(nil)
+	_ CollapsibleSubComponent = (*SeparatorComponent)(nil)
 )
 
 // SeparatorComponent is a top-level layout component that adds vertical padding and visual division between other components.
@@ -1365,9 +1400,10 @@ func (c SeparatorComponent) GetID() int {
 	return c.ID
 }
 
-func (SeparatorComponent) component()             {}
-func (SeparatorComponent) layoutComponent()       {}
-func (SeparatorComponent) containerSubComponent() {}
+func (SeparatorComponent) component()               {}
+func (SeparatorComponent) layoutComponent()         {}
+func (SeparatorComponent) containerSubComponent()   {}
+func (SeparatorComponent) collapsibleSubComponent() {}
 
 // WithID returns a new [SeparatorComponent] with the provided id as a [LayoutComponent].
 func (c SeparatorComponent) WithID(i int) LayoutComponent {
@@ -1397,9 +1433,10 @@ func NewFileComponent(url string) FileComponent {
 }
 
 var (
-	_ Component             = (*FileComponent)(nil)
-	_ ContainerSubComponent = (*FileComponent)(nil)
-	_ LayoutComponent       = (*FileComponent)(nil)
+	_ Component               = (*FileComponent)(nil)
+	_ ContainerSubComponent   = (*FileComponent)(nil)
+	_ LayoutComponent         = (*FileComponent)(nil)
+	_ CollapsibleSubComponent = (*FileComponent)(nil)
 )
 
 // FileComponent is a top-level content component that allows you to display an uploaded file as an [Attachment] to the [Message] and reference it in the component.
@@ -1441,9 +1478,10 @@ func (c FileComponent) GetID() int {
 	return c.ID
 }
 
-func (FileComponent) component()             {}
-func (FileComponent) layoutComponent()       {}
-func (FileComponent) containerSubComponent() {}
+func (FileComponent) component()               {}
+func (FileComponent) layoutComponent()         {}
+func (FileComponent) containerSubComponent()   {}
+func (FileComponent) collapsibleSubComponent() {}
 
 // WithID returns a new [FileComponent] with the provided id.
 func (c FileComponent) WithID(id int) FileComponent {
@@ -1611,6 +1649,166 @@ func (c ContainerComponent) RemoveComponent(id int) ContainerComponent {
 		}
 	}
 	return c
+}
+
+// NewCollapsible creates a new [CollapsibleComponent] with the provided [CollapsibleItem] values.
+func NewCollapsible(items ...CollapsibleItem) CollapsibleComponent {
+	return CollapsibleComponent{
+		Items: items,
+	}
+}
+
+var (
+	_ Component       = (*CollapsibleComponent)(nil)
+	_ LayoutComponent = (*CollapsibleComponent)(nil)
+	_ ComponentIter   = (*CollapsibleComponent)(nil)
+)
+
+// CollapsibleComponent is a top-level layout component that lets users expand or collapse groups of components in a message.
+// It can contain one to ten [CollapsibleItem] values.
+//
+// TODO: See https://link-to-docs
+type CollapsibleComponent struct {
+	// ID is an optional identifier for the component.
+	ID int `json:"id,omitempty"`
+	// Items are one to ten [CollapsibleItem] values.
+	Items []CollapsibleItem `json:"items"`
+}
+
+// MarshalJSON implements [json.Marshaler].
+func (c CollapsibleComponent) MarshalJSON() ([]byte, error) {
+	type collapsibleComponent CollapsibleComponent
+	return json.Marshal(struct {
+		Type ComponentType `json:"type"`
+		collapsibleComponent
+	}{
+		Type:                 c.Type(),
+		collapsibleComponent: collapsibleComponent(c),
+	})
+}
+
+// Type returns the [ComponentType] of the CollapsibleComponent.
+func (CollapsibleComponent) Type() ComponentType {
+	return ComponentTypeCollapsible
+}
+
+// GetID returns the id of the CollapsibleComponent.
+func (c CollapsibleComponent) GetID() int {
+	return c.ID
+}
+
+func (CollapsibleComponent) component()       {}
+func (CollapsibleComponent) layoutComponent() {}
+
+// SubComponents returns an [iter.Seq] over the sub [Component] values of the CollapsibleComponent,
+// including the sub components of nested components implementing [ComponentIter].
+func (c CollapsibleComponent) SubComponents() iter.Seq[Component] {
+	return func(yield func(Component) bool) {
+		for _, item := range c.Items {
+			for _, cc := range item.Components {
+				if !yield(cc) {
+					return
+				}
+				if ic, ok := cc.(ComponentIter); ok {
+					for cc := range ic.SubComponents() {
+						if !yield(cc) {
+							return
+						}
+					}
+				}
+			}
+		}
+	}
+}
+
+// WithID returns a new CollapsibleComponent with the provided id.
+func (c CollapsibleComponent) WithID(id int) CollapsibleComponent {
+	c.ID = id
+	return c
+}
+
+// WithItems returns a new CollapsibleComponent with the provided [CollapsibleItem] values.
+func (c CollapsibleComponent) WithItems(items ...CollapsibleItem) CollapsibleComponent {
+	c.Items = items
+	return c
+}
+
+// NewCollapsibleItem creates a new [CollapsibleItem] with the provided label and [CollapsibleSubComponent] values.
+func NewCollapsibleItem(label string, components ...CollapsibleSubComponent) CollapsibleItem {
+	return CollapsibleItem{
+		Label:      label,
+		Components: components,
+	}
+}
+
+// CollapsibleItem is an item in a [CollapsibleComponent].
+//
+// TODO: See https://link-to-docs
+type CollapsibleItem struct {
+	// Label is the user-facing label of the item; 1-100 characters.
+	Label string `json:"label"`
+	// Description is an optional description of the item; 1-100 characters.
+	Description string `json:"description,omitempty"`
+	// Components are the child [CollapsibleSubComponent] values shown when the item is expanded.
+	Components []CollapsibleSubComponent `json:"components"`
+	// Expanded is whether the item is expanded by default. Defaults to false.
+	Expanded bool `json:"expanded,omitempty"`
+}
+
+// UnmarshalJSON implements [json.Unmarshaler].
+func (i *CollapsibleItem) UnmarshalJSON(data []byte) error {
+	var item struct {
+		Label       string               `json:"label"`
+		Description string               `json:"description,omitempty"`
+		Components  []UnmarshalComponent `json:"components"`
+		Expanded    bool                 `json:"expanded,omitempty"`
+	}
+	if err := json.Unmarshal(data, &item); err != nil {
+		return err
+	}
+
+	i.Label = item.Label
+	i.Description = item.Description
+	i.Expanded = item.Expanded
+
+	components := make([]CollapsibleSubComponent, 0, len(item.Components))
+	for _, component := range item.Components {
+		if sub, ok := component.Component.(CollapsibleSubComponent); ok {
+			components = append(components, sub)
+		}
+	}
+	i.Components = components
+	return nil
+}
+
+// WithLabel returns a new CollapsibleItem with the provided label.
+func (i CollapsibleItem) WithLabel(label string) CollapsibleItem {
+	i.Label = label
+	return i
+}
+
+// WithDescription returns a new CollapsibleItem with the provided description.
+func (i CollapsibleItem) WithDescription(description string) CollapsibleItem {
+	i.Description = description
+	return i
+}
+
+// WithComponents returns a new CollapsibleItem with the provided [CollapsibleSubComponent] values.
+func (i CollapsibleItem) WithComponents(components ...CollapsibleSubComponent) CollapsibleItem {
+	i.Components = components
+	return i
+}
+
+// AddComponents returns a new CollapsibleItem with the provided [CollapsibleSubComponent] values added.
+func (i CollapsibleItem) AddComponents(components ...CollapsibleSubComponent) CollapsibleItem {
+	i.Components = append(i.Components, components...)
+	return i
+}
+
+// WithExpanded returns a new CollapsibleItem with the provided expanded state.
+func (i CollapsibleItem) WithExpanded(expanded bool) CollapsibleItem {
+	i.Expanded = expanded
+	return i
 }
 
 // NewLabel creates a new [LabelComponent] with the provided label and subcomponent.
@@ -2184,6 +2382,7 @@ var (
 	_ SectionSubComponent       = (*UnknownComponent)(nil)
 	_ SectionAccessoryComponent = (*UnknownComponent)(nil)
 	_ ContainerSubComponent     = (*UnknownComponent)(nil)
+	_ CollapsibleSubComponent   = (*UnknownComponent)(nil)
 	_ LabelSubComponent         = (*UnknownComponent)(nil)
 )
 
@@ -2257,6 +2456,7 @@ func (UnknownComponent) interactiveComponent()      {}
 func (UnknownComponent) layoutComponent()           {}
 func (UnknownComponent) selectMenuComponent()       {}
 func (UnknownComponent) containerSubComponent()     {}
+func (UnknownComponent) collapsibleSubComponent()   {}
 func (UnknownComponent) sectionSubComponent()       {}
 func (UnknownComponent) sectionAccessoryComponent() {}
 func (UnknownComponent) labelSubComponent()         {}
