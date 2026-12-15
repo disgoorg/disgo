@@ -3,6 +3,7 @@ package discord
 import (
 	"time"
 
+	"github.com/disgoorg/disgo/internal/flags"
 	"github.com/disgoorg/snowflake/v2"
 )
 
@@ -87,6 +88,26 @@ const (
 	// AttachmentFlagsNone is the zero value of [AttachmentFlags].
 	AttachmentFlagsNone AttachmentFlags = 0
 )
+
+// Add allows you to add multiple bits together, producing a new bit.
+func (f AttachmentFlags) Add(bits ...AttachmentFlags) AttachmentFlags {
+	return flags.Add(f, bits...)
+}
+
+// Remove allows you to subtract multiple bits from the first, producing a new bit.
+func (f AttachmentFlags) Remove(bits ...AttachmentFlags) AttachmentFlags {
+	return flags.Remove(f, bits...)
+}
+
+// Has will ensure that the bit includes all the bits entered.
+func (f AttachmentFlags) Has(bits ...AttachmentFlags) bool {
+	return flags.Has(f, bits...)
+}
+
+// Missing will check whether the bit is missing any one of the bits.
+func (f AttachmentFlags) Missing(bits ...AttachmentFlags) bool {
+	return flags.Missing(f, bits...)
+}
 
 // AttachmentUpdate is used in Message Create ([MessageCreate]) and Edit ([MessageUpdate]) requests to set which attachments ([Attachment]) are in the message and provide their metadata.
 //
