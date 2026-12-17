@@ -9,6 +9,8 @@ var (
 	ErrNoGatewayOrShardManager = errors.New("no gateway or shard manager configured")
 	// ErrNoGuildMembersIntent is returned when an operation requires the GUILD_MEMBERS gateway intent ([github.com/disgoorg/disgo/gateway.IntentGuildMembers]) but it is not enabled.
 	ErrNoGuildMembersIntent = errors.New("this operation requires the GUILD_MEMBERS intent")
+	// ErrNoGuildPresencesIntent is returned when an operation requires the GUILD_PRESENCES gateway intent ([github.com/disgoorg/disgo/gateway.IntentGuildPresences]) but it is not enabled.
+	ErrNoGuildPresencesIntent = errors.New("this operation requires the GUILD_PRESENCES intent")
 	// ErrNoShardManager is returned when an operation requires a shard manager but none is configured.
 	ErrNoShardManager = errors.New("no shard manager configured")
 	// ErrNoGateway is returned when an operation requires a gateway but none is configured.
