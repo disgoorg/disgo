@@ -38,16 +38,16 @@ func PolicyMembersInVoice(caches Caches) Policy[discord.Member] {
 	}
 }
 
-// PolicyChannelInclude returns a [Policy] that will only cache channels ([discord.Channel]) of the given [discord.ChannelType] values.
-func PolicyChannelInclude(channelTypes ...discord.ChannelType) Policy[discord.Channel] {
-	return func(channel discord.Channel) bool {
+// PolicyChannelInclude returns a [Policy] that will only cache channels ([discord.GuildChannel]) of the given [discord.ChannelType] values.
+func PolicyChannelInclude(channelTypes ...discord.ChannelType) Policy[discord.GuildChannel] {
+	return func(channel discord.GuildChannel) bool {
 		return slices.Contains(channelTypes, channel.Type())
 	}
 }
 
-// PolicyChannelExclude returns a [Policy] that will not cache channels ([discord.Channel]) of the given [discord.ChannelType] values.
-func PolicyChannelExclude(channelTypes ...discord.ChannelType) Policy[discord.Channel] {
-	return func(channel discord.Channel) bool {
+// PolicyChannelExclude returns a [Policy] that will not cache channels ([discord.GuildChannel]) of the given [discord.ChannelType] values.
+func PolicyChannelExclude(channelTypes ...discord.ChannelType) Policy[discord.GuildChannel] {
+	return func(channel discord.GuildChannel) bool {
 		return !slices.Contains(channelTypes, channel.Type())
 	}
 }
