@@ -264,7 +264,7 @@ type MenuActionItemInteractionData struct {
 	customID string
 }
 
-// UnmarshalJSON unmarshals the MenuActionItemInteractionData.
+// UnmarshalJSON unmarshals the [MenuActionItemInteractionData].
 func (d *MenuActionItemInteractionData) UnmarshalJSON(data []byte) error {
 	var v rawMenuActionItemInteractionData
 	if err := json.Unmarshal(data, &v); err != nil {
@@ -274,7 +274,7 @@ func (d *MenuActionItemInteractionData) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
-// MarshalJSON marshals the MenuActionItemInteractionData.
+// MarshalJSON marshals the [MenuActionItemInteractionData].
 func (d MenuActionItemInteractionData) MarshalJSON() ([]byte, error) {
 	return json.Marshal(rawMenuActionItemInteractionData{
 		ComponentType: d.Type(),
@@ -282,7 +282,7 @@ func (d MenuActionItemInteractionData) MarshalJSON() ([]byte, error) {
 	})
 }
 
-// Type returns the [ComponentType] of the MenuActionItemInteractionData.
+// Type returns the [ComponentType] of the [MenuActionItemInteractionData].
 func (MenuActionItemInteractionData) Type() ComponentType {
 	return ComponentTypeMenuActionItem
 }
