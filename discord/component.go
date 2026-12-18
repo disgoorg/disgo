@@ -181,6 +181,7 @@ type SectionAccessoryComponent interface {
 //   - [MediaGalleryComponent]
 //   - [FileComponent]
 //   - [SeparatorComponent]
+//   - [CollapsibleComponent]
 //   - [UnknownComponent]
 //
 // See: https://discord.com/developers/docs/components/reference#container-container-child-components
@@ -200,7 +201,7 @@ type ContainerSubComponent interface {
 //   - [SeparatorComponent]
 //   - [UnknownComponent]
 //
-// TODO: See https://link-to-docs
+// See: https://discord.com/developers/docs/components/reference#collapsible-collapsible-item-child-components
 type CollapsibleSubComponent interface {
 	Component
 	// collapsibleSubComponent is a marker to simulate unions.
@@ -1659,15 +1660,16 @@ func NewCollapsible(items ...CollapsibleItem) CollapsibleComponent {
 }
 
 var (
-	_ Component       = (*CollapsibleComponent)(nil)
-	_ LayoutComponent = (*CollapsibleComponent)(nil)
-	_ ComponentIter   = (*CollapsibleComponent)(nil)
+	_ Component             = (*CollapsibleComponent)(nil)
+	_ LayoutComponent       = (*CollapsibleComponent)(nil)
+	_ ContainerSubComponent = (*CollapsibleComponent)(nil)
+	_ ComponentIter         = (*CollapsibleComponent)(nil)
 )
 
 // CollapsibleComponent is a top-level layout component that lets users expand or collapse groups of components in a message.
-// It can contain one to ten [CollapsibleItem] values.
+// It can contain one to ten [CollapsibleItem] values and can be placed at the top level or inside a [ContainerComponent].
 //
-// TODO: See https://link-to-docs
+// See: https://discord.com/developers/docs/components/reference#collapsible
 type CollapsibleComponent struct {
 	// ID is an optional identifier for the component.
 	ID int `json:"id,omitempty"`
@@ -1697,8 +1699,9 @@ func (c CollapsibleComponent) GetID() int {
 	return c.ID
 }
 
-func (CollapsibleComponent) component()       {}
-func (CollapsibleComponent) layoutComponent() {}
+func (CollapsibleComponent) component()             {}
+func (CollapsibleComponent) layoutComponent()       {}
+func (CollapsibleComponent) containerSubComponent() {}
 
 // SubComponents returns an [iter.Seq] over the sub [Component] values of the CollapsibleComponent,
 // including the sub components of nested components implementing [ComponentIter].
@@ -1743,7 +1746,7 @@ func NewCollapsibleItem(label string, components ...CollapsibleSubComponent) Col
 
 // CollapsibleItem is an item in a [CollapsibleComponent].
 //
-// TODO: See https://link-to-docs
+// See: https://discord.com/developers/docs/components/reference#collapsible-collapsible-item-structure
 type CollapsibleItem struct {
 	// Label is the user-facing label of the item; 1-100 characters.
 	Label string `json:"label"`

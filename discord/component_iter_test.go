@@ -44,6 +44,13 @@ func TestComponentIter(t *testing.T) {
 				TextDisplayComponent{ID: 22, Content: "text5"},
 			),
 		).WithID(18),
+		NewContainer(
+			NewCollapsible(
+				NewCollapsibleItem("item3",
+					TextDisplayComponent{ID: 25, Content: "text6"},
+				),
+			).WithID(24),
+		).WithID(23),
 	}
 
 	var i int
@@ -53,7 +60,7 @@ func TestComponentIter(t *testing.T) {
 			t.Errorf("expected component with ID %d, got %d", i, c.GetID())
 		}
 	}
-	if i != 22 {
-		t.Errorf("expected 22 components, got %d", i)
+	if i != 25 {
+		t.Errorf("expected 25 components, got %d", i)
 	}
 }
