@@ -308,6 +308,11 @@ func (c *connImpl) handleMessage(gateway Gateway, op Opcode, sequenceNumber int,
 		c.stopDisconnectTimerLocked()
 		c.stateMu.Unlock()
 
+		// a new connection assigns new SSRCs, so the ones from the previous connection (e.g. the previous channel) are stale
+		c.ssrcsMu.Lock()
+		clear(c.ssrcs)
+		c.ssrcsMu.Unlock()
+
 		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 		defer cancel()
 		ourAddress, ourPort, err := c.udp.Open(ctx, d.IP, d.Port, d.SSRC)
