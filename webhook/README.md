@@ -89,4 +89,4 @@ err := client.DeleteMessage("message_id")
 
 ### Full Example
 
-a full example can be found [here](https://github.com/disgoorg/disgo/tree/master/_examples/webhook/example.go)
+a full example can be found [here](https://github.com/disgoorg/disgo/blob/master/_examples/rest/webhook/main.go)

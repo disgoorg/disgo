@@ -3,7 +3,7 @@ package main
 import (
 	"bytes"
 	"context"
-	_ "embed"
+	"encoding/binary"
 	"errors"
 	"io"
 	"log/slog"
@@ -22,6 +22,8 @@ import (
 	"github.com/disgoorg/disgo/events"
 	"github.com/disgoorg/disgo/gateway"
 	"github.com/disgoorg/disgo/voice"
+
+	"github.com/disgoorg/disgo/_examples/voice/assets"
 )
 
 const (
@@ -33,15 +35,14 @@ var (
 	token     = os.Getenv("disgo_token")
 	guildID   = snowflake.GetEnv("disgo_guild_id")
 	channelID = snowflake.GetEnv("disgo_channel_id")
-
-	// 48kHz stereo mp3 data
-	//go:embed test.mp3
-	testDataMP3 []byte
 )
 
 func main() {
-	slog.Info("starting up")
+	slog.Info("starting example...")
 	slog.Info("disgo version", slog.String("version", disgo.Version))
+
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	defer stop()
 
 	client, err := disgo.New(token,
 		bot.WithGatewayConfigOpts(gateway.WithIntents(gateway.IntentGuildVoiceStates)),
@@ -58,38 +59,39 @@ func main() {
 	}
 
 	defer func() {
-		ctx, cancel := context.WithTimeout(context.Background(), time.Second*10)
+		closeCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cancel()
-		client.Close(ctx)
+		client.Close(closeCtx)
 	}()
 
-	if err = client.OpenGateway(context.TODO()); err != nil {
-		slog.Error("error connecting to gateway", slog.Any("error", err))
+	if err = client.OpenGateway(ctx); err != nil {
+		slog.Error("error while connecting to gateway", slog.Any("err", err))
 		return
 	}
 
-	slog.Info("ExampleBot is now running. Press CTRL-C to exit.")
-	s := make(chan os.Signal, 1)
-	signal.Notify(s, syscall.SIGINT, syscall.SIGTERM, os.Interrupt)
-	<-s
+	slog.Info("example is now running. Press CTRL-C to exit.")
+	<-ctx.Done()
 }
 
 func play(client *bot.Client) {
 	conn := client.VoiceManager.CreateConn(guildID)
 
-	ctx, cancel := context.WithTimeout(context.Background(), time.Second*10)
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	if err := conn.Open(ctx, channelID, false, false); err != nil {
-		panic("error connecting to voice channel: " + err.Error())
+		slog.Error("error while connecting to voice channel", slog.Any("err", err))
+		return
 	}
 
 	if err := conn.SetSpeaking(ctx, voice.SpeakingFlagMicrophone); err != nil {
-		panic("error setting speaking flag: " + err.Error())
+		slog.Error("error while setting speaking flag", slog.Any("err", err))
+		return
 	}
 
-	provider, err := newOpusFrameProvider(bytes.NewReader(testDataMP3))
+	provider, err := newOpusFrameProvider(bytes.NewReader(assets.TestMP3))
 	if err != nil {
-		panic("error creating opus frame provider: " + err.Error())
+		slog.Error("error while creating opus frame provider", slog.Any("err", err))
+		return
 	}
 
 	conn.SetOpusFrameProvider(provider)
@@ -109,10 +111,9 @@ func newOpusFrameProvider(r io.Reader) (voice.OpusFrameProvider, error) {
 	}
 
 	return &mp3Reader{
+		rc:      rc,
 		decoder: decoder,
 		encoder: encoder,
-		// 16bit pcm stereo = 4 bytes per sample
-		buf:     make([]byte, 4096),
 		opusBuf: make([]byte, 4000),
 	}, nil
 }
@@ -120,11 +121,10 @@ func newOpusFrameProvider(r io.Reader) (voice.OpusFrameProvider, error) {
 var _ voice.OpusFrameProvider = (*mp3Reader)(nil)
 
 type mp3Reader struct {
-	rc      io.ReadCloser
+	rc      *readCanceller
 	decoder *mp3.Decoder
 	encoder *opus.Encoder
 	eof     bool
-	buf     []byte
 	opusBuf []byte
 }
 
@@ -137,16 +137,14 @@ func (m *mp3Reader) ProvideOpusFrame() ([]byte, error) {
 
 	pcmBytes := make([]byte, neededBytes)
 	n, err := io.ReadFull(m.decoder, pcmBytes)
-	if err == io.EOF || errors.Is(err, io.ErrUnexpectedEOF) {
+	if errors.Is(err, io.EOF) || errors.Is(err, io.ErrUnexpectedEOF) {
 		if n == 0 {
 			slog.Info("reached end of mp3 data")
 			m.eof = true
 			return nil, io.EOF
 		}
 		// zero-pad remainder
-		for i := n; i < neededBytes; i++ {
-			pcmBytes[i] = 0
-		}
+		clear(pcmBytes[n:])
 		m.eof = true
 	} else if err != nil {
 		return nil, err
@@ -169,8 +167,8 @@ func (m *mp3Reader) Close() {
 
 func bytesToInt16LE(b []byte) []int16 {
 	ints := make([]int16, len(b)/2)
-	for i := 0; i < len(ints); i++ {
-		ints[i] = int16(b[i*2]) | int16(b[i*2+1])<<8
+	for i := range ints {
+		ints[i] = int16(binary.LittleEndian.Uint16(b[i*2:]))
 	}
 	return ints
 }

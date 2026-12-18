@@ -1,9 +1,11 @@
 package main
 
-import "C"
 import (
+	"bytes"
 	"context"
 	"encoding/binary"
+	"errors"
+	"fmt"
 	"io"
 	"log/slog"
 	"os"
@@ -19,6 +21,8 @@ import (
 	"github.com/disgoorg/disgo/events"
 	"github.com/disgoorg/disgo/gateway"
 	"github.com/disgoorg/disgo/voice"
+
+	"github.com/disgoorg/disgo/_examples/voice/assets"
 )
 
 var (
@@ -28,8 +32,11 @@ var (
 )
 
 func main() {
-	slog.Info("starting up")
+	slog.Info("starting example...")
 	slog.Info("disgo version", slog.String("version", disgo.Version))
+
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	defer stop()
 
 	client, err := disgo.New(token,
 		bot.WithGatewayConfigOpts(gateway.WithIntents(gateway.IntentGuildVoiceStates)),
@@ -46,38 +53,38 @@ func main() {
 	}
 
 	defer func() {
-		ctx, cancel := context.WithTimeout(context.Background(), time.Second*10)
+		closeCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cancel()
-		client.Close(ctx)
+		client.Close(closeCtx)
 	}()
 
-	if err = client.OpenGateway(context.TODO()); err != nil {
-		slog.Error("error connecting to gateway", slog.Any("error", err))
+	if err = client.OpenGateway(ctx); err != nil {
+		slog.Error("error while connecting to gateway", slog.Any("err", err))
 		return
 	}
 
-	slog.Info("ExampleBot is now running. Press CTRL-C to exit.")
-	s := make(chan os.Signal, 1)
-	signal.Notify(s, syscall.SIGINT, syscall.SIGTERM, os.Interrupt)
-	<-s
+	slog.Info("example is now running. Press CTRL-C to exit.")
+	<-ctx.Done()
 }
 
 func play(client *bot.Client) {
 	conn := client.VoiceManager.CreateConn(guildID)
 
-	ctx, cancel := context.WithTimeout(context.Background(), time.Second*10)
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	if err := conn.Open(ctx, channelID, false, false); err != nil {
-		panic("error connecting to voice channel: " + err.Error())
+		slog.Error("error while connecting to voice channel", slog.Any("err", err))
+		return
 	}
 	defer func() {
-		closeCtx, closeCancel := context.WithTimeout(context.Background(), time.Second*10)
+		closeCtx, closeCancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer closeCancel()
 		conn.Close(closeCtx)
 	}()
 
 	if err := conn.SetSpeaking(ctx, voice.SpeakingFlagMicrophone); err != nil {
-		panic("error setting speaking flag: " + err.Error())
+		slog.Error("error while setting speaking flag", slog.Any("err", err))
+		return
 	}
 	go func() {
 		for {
@@ -86,28 +93,29 @@ func play(client *bot.Client) {
 			}
 
 			if _, err := conn.UDP().ReadPacket(); err != nil {
-				slog.Error("error reading udp packet", slog.Any("err", err))
+				slog.Error("error while reading udp packet", slog.Any("err", err))
 				return
 			}
 		}
 	}()
 	for {
-		writeOpus(conn)
+		if err := writeOpus(conn); err != nil {
+			slog.Error("error while writing opus frames", slog.Any("err", err))
+			return
+		}
 	}
 }
 
-// writeOpus reads from the included `nico.dca` file in the [DCA0] file format
-// and writes its Opus frames to the io.Writer.
+// writeOpus reads the embedded [assets.NicoDCA] file in the [DCA0] file format
+// and writes its Opus frames to the voice connection. It returns nil once the whole file was written.
 //
 // [DCA0]: https://github.com/bwmarrin/dca/wiki/DCA0-specification
-func writeOpus(conn voice.Conn) {
+func writeOpus(conn voice.Conn) error {
 	w := conn.UDP()
 
-	file, err := os.Open("nico.dca")
-	if err != nil {
-		panic("error opening file: " + err.Error())
-	}
-	ticker := time.NewTicker(time.Millisecond * 20)
+	file := bytes.NewReader(assets.NicoDCA)
+
+	ticker := time.NewTicker(20 * time.Millisecond)
 	defer ticker.Stop()
 
 	var frameLen int16
@@ -117,22 +125,17 @@ func writeOpus(conn voice.Conn) {
 			continue
 		}
 
-		err = binary.Read(file, binary.LittleEndian, &frameLen)
-		if err != nil {
-			if err == io.EOF {
-				_ = file.Close()
-				return
+		if err := binary.Read(file, binary.LittleEndian, &frameLen); err != nil {
+			if errors.Is(err, io.EOF) {
+				return nil
 			}
-			panic("error reading file: " + err.Error())
-			return
+			return fmt.Errorf("error reading file: %w", err)
 		}
 
 		// Copy the frame.
-		_, err = io.CopyN(w, file, int64(frameLen))
-		if err != nil && err != io.EOF {
-			_ = file.Close()
-			slog.Error("error copying frame", slog.Any("err", err))
-			return
+		if _, err := io.CopyN(w, file, int64(frameLen)); err != nil && !errors.Is(err, io.EOF) {
+			return fmt.Errorf("error copying frame: %w", err)
 		}
 	}
+	return nil
 }
