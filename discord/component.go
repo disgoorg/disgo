@@ -1158,14 +1158,17 @@ var (
 )
 
 // ThumbnailSize is the size of a [ThumbnailComponent].
+// Thumbnails are square. Responsive sizes switch to a smaller size when the message has less room to display.
+//
+// See: https://discord.com/developers/docs/components/reference#thumbnail-thumbnail-sizes
 type ThumbnailSize int
 
 const (
-	// ThumbnailSizeLargeResponsive is a large thumbnail that is responsive to the size of the container.
+	// ThumbnailSizeLargeResponsive is a large thumbnail that switches to a smaller size when the message has less room to display.
 	ThumbnailSizeLargeResponsive ThumbnailSize = iota
 	// ThumbnailSizeLarge is a large thumbnail.
 	ThumbnailSizeLarge
-	// ThumbnailSizeMediumResponsive is a medium thumbnail that is responsive to the size of the container.
+	// ThumbnailSizeMediumResponsive is a medium thumbnail that switches to a smaller size when the message has less room to display.
 	ThumbnailSizeMediumResponsive
 	// ThumbnailSizeMedium is a medium thumbnail.
 	ThumbnailSizeMedium
