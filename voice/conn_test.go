@@ -140,6 +140,8 @@ type gatewayStub struct {
 
 func (*gatewayStub) SSRC() uint32 { return 0 }
 
+func (*gatewayStub) DaveProtocolVersion() int { return -1 }
+
 func (g *gatewayStub) Open(_ context.Context, state State) error {
 	if g.opened != nil {
 		g.opened <- state

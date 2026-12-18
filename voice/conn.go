@@ -94,7 +94,7 @@ func NewConn(guildID snowflake.ID, userID snowflake.ID, voiceStateUpdateFunc Sta
 	daveSession := cfg.DaveSessionCreate(cfg.DaveSessionLogger, godave.UserID(userID.String()), conn)
 	conn.dave = daveSession
 	conn.gateway = cfg.GatewayCreateFunc(daveSession, conn.handleMessage, conn.handleGatewayClose, append([]GatewayConfigOpt{WithGatewayLogger(cfg.Logger)}, cfg.GatewayConfigOpts...)...)
-	conn.udp = cfg.UDPConnCreateFunc(daveSession, conn.UserIDBySSRC, append([]UDPConnConfigOpt{WithUDPConnLogger(cfg.Logger)}, cfg.UDPConnConfigOpts...)...)
+	conn.udp = cfg.UDPConnCreateFunc(daveSession, conn.UserIDBySSRC, append([]UDPConnConfigOpt{WithUDPConnLogger(cfg.Logger), withUDPConnCanSendFunc(conn.canSend)}, cfg.UDPConnConfigOpts...)...)
 
 	return conn
 }
@@ -120,6 +120,10 @@ type connImpl struct {
 	// Only open after receiving a fresh pair so old state is never reused.
 	voiceStateReceived  bool
 	voiceServerReceived bool
+
+	// speakingFlags are the flags last set with SetSpeaking, they are sent again on every new voice gateway connection.
+	speakingFlags SpeakingFlags
+	speakingSet   bool
 
 	ssrcs   map[uint32]snowflake.ID
 	ssrcsMu sync.Mutex
@@ -166,10 +170,35 @@ func (c *connImpl) Gateway() Gateway {
 }
 
 func (c *connImpl) SetSpeaking(ctx context.Context, flags SpeakingFlags) error {
+	c.stateMu.Lock()
+	c.speakingFlags = flags
+	c.speakingSet = true
+	c.stateMu.Unlock()
+
 	return c.gateway.Send(ctx, OpcodeSpeaking, GatewayMessageDataSpeaking{
 		SSRC:     c.Gateway().SSRC(),
 		Speaking: flags,
 	})
+}
+
+// canSend reports whether audio can be sent without leaking it unencrypted, see [canSendAudio].
+func (c *connImpl) canSend() bool {
+	return canSendAudio(c.gateway, c.dave)
+}
+
+// canSendAudio reports whether audio can be sent without leaking it unencrypted:
+// either the channel doesn't use end-to-end encryption (DAVE protocol version 0) or the DAVE session is ready.
+// It's false until the session description of the current connection arrived, as the DAVE session and the transport key
+// may still be from the previous connection, and while the DAVE handshake is running, e.g. right after joining or moving channels.
+func canSendAudio(gateway Gateway, dave godave.Session) bool {
+	switch gateway.DaveProtocolVersion() {
+	case -1:
+		return false
+	case 0:
+		return true
+	default:
+		return dave.Ready()
+	}
 }
 
 func (c *connImpl) UDP() UDPConn {
@@ -247,6 +276,14 @@ func (c *connImpl) tryOpenGateway() {
 	state := c.state
 	c.resetVoiceEventsLocked()
 	go func() {
+		// When the bot is moved to another channel, Discord hands out a new voice server while the old voice gateway is still open.
+		// Close the old connection first, so we can connect to the new one.
+		if status := c.gateway.Status(); status != StatusUnconnected && status != StatusDisconnected {
+			c.config.Logger.Debug("closing old voice gateway connection to connect to the new voice server")
+			c.gateway.Close()
+			_ = c.udp.Close()
+		}
+
 		ctx, cancel := context.WithTimeout(context.Background(), voiceReconnectTimeout)
 		defer cancel()
 		if err := c.gateway.Open(ctx, state); err != nil {
@@ -258,6 +295,11 @@ func (c *connImpl) tryOpenGateway() {
 func (c *connImpl) handleMessage(gateway Gateway, op Opcode, sequenceNumber int, data GatewayMessageData) {
 	switch d := data.(type) {
 	case GatewayMessageDataReady:
+		// a new connection assigns new SSRCs, so the ones from the previous connection (e.g. the previous channel) are stale
+		c.ssrcsMu.Lock()
+		clear(c.ssrcs)
+		c.ssrcsMu.Unlock()
+
 		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 		defer cancel()
 		ourAddress, ourPort, err := c.udp.Open(ctx, d.IP, d.Port, d.SSRC)
@@ -286,6 +328,21 @@ func (c *connImpl) handleMessage(gateway Gateway, op Opcode, sequenceNumber int,
 	case GatewayMessageDataSessionDescription:
 		if err := c.udp.SetSecretKey(d.Mode, d.SecretKey); err != nil {
 			c.config.Logger.Error("voice: failed to set secret key", slog.Any("err", err))
+		}
+
+		// a new connection has a new SSRC, so the speaking state has to be sent again, e.g. after being moved to another channel
+		c.stateMu.Lock()
+		speakingFlags, speakingSet := c.speakingFlags, c.speakingSet
+		c.stateMu.Unlock()
+		if speakingSet {
+			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+			if err := gateway.Send(ctx, OpcodeSpeaking, GatewayMessageDataSpeaking{
+				SSRC:     gateway.SSRC(),
+				Speaking: speakingFlags,
+			}); err != nil {
+				c.config.Logger.Error("voice: failed to restore speaking state", slog.Any("err", err))
+			}
+			cancel()
 		}
 		if openedFunc := c.openedFunc; openedFunc != nil {
 			openedFunc()
@@ -318,6 +375,11 @@ func (c *connImpl) handleGatewayClose(_ Gateway, err error) {
 	newConnection := true
 	var closeError *websocket.CloseError
 	if errors.As(err, &closeError) {
+		// Discord sends these when the bot is moved to another channel, see handleDisconnected
+		if closeError.Code == GatewayCloseEventCodeDisconnected.Code || closeError.Code == GatewayCloseEventCodeCallTerminated.Code {
+			c.handleDisconnected()
+			return
+		}
 		closeCode := GatewayCloseEventCodeByCode(closeError.Code)
 		newConnection = closeCode.NewConnection
 	}
@@ -349,6 +411,15 @@ func (c *connImpl) handleGatewayClose(_ Gateway, err error) {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 	c.Close(ctx)
+}
+
+// handleDisconnected handles the voice gateway being closed with [GatewayCloseEventCodeDisconnected] or [GatewayCloseEventCodeCallTerminated].
+// Discord also sends these when the bot is moved to another channel, so the conn is kept and waits for what follows:
+//   - moved: a voice state update with the new channel and a voice server update connect to the new voice server
+//   - kicked or channel deleted: a voice state update without a channel closes the conn
+//   - main gateway session dropped: the bot client closes the conns of that shard when it gets a new session
+func (c *connImpl) handleDisconnected() {
+	_ = c.udp.Close()
 }
 
 func (c *connImpl) Open(ctx context.Context, channelID snowflake.ID, selfMute bool, selfDeaf bool) error {
