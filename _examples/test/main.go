@@ -2,11 +2,11 @@ package main
 
 import (
 	"context"
-	_ "embed"
 	"log/slog"
 	"os"
 	"os/signal"
 	"syscall"
+	"time"
 
 	"github.com/disgoorg/snowflake/v2"
 
@@ -23,13 +23,14 @@ var (
 )
 
 func main() {
-	slog.SetLogLoggerLevel(slog.LevelDebug)
-	logger := slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{
+	slog.SetDefault(slog.New(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{
 		Level: slog.LevelDebug,
-	})
-	slog.SetDefault(slog.New(logger))
+	})))
 	slog.Info("starting example...")
-	slog.Info("disgo version", slog.Any("version", disgo.Version))
+	slog.Info("disgo version", slog.String("version", disgo.Version))
+
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	defer stop()
 
 	r := handler.New()
 	r.SlashCommand("/test", handleTestCommand)
@@ -45,18 +46,22 @@ func main() {
 		return
 	}
 
+	defer func() {
+		closeCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+		client.Close(closeCtx)
+	}()
+
 	if err = handler.SyncCommands(client, commands, []snowflake.ID{guildID}); err != nil {
 		slog.Error("error while syncing commands", slog.Any("err", err))
+		return
 	}
 
-	if err = client.OpenGateway(context.TODO()); err != nil {
-		slog.Error("error while connecting to discord", slog.Any("err", err))
+	if err = client.OpenGateway(ctx); err != nil {
+		slog.Error("error while connecting to gateway", slog.Any("err", err))
+		return
 	}
 
-	defer client.Close(context.TODO())
-
-	slog.Info("ExampleBot is now running. Press CTRL-C to exit.")
-	s := make(chan os.Signal, 1)
-	signal.Notify(s, syscall.SIGINT, syscall.SIGTERM, os.Interrupt)
-	<-s
+	slog.Info("example is now running. Press CTRL-C to exit.")
+	<-ctx.Done()
 }

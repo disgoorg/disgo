@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/signal"
 	"syscall"
+	"time"
 
 	"github.com/disgoorg/snowflake/v2"
 
@@ -24,6 +25,9 @@ func main() {
 	slog.Info("starting example...")
 	slog.Info("disgo version", slog.String("version", disgo.Version))
 
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	defer stop()
+
 	client, err := disgo.New(token,
 		bot.WithDefaultGateway(),
 		bot.WithEventListenerFunc(eventListenerFunc),
@@ -35,16 +39,19 @@ func main() {
 		return
 	}
 
-	defer client.Close(context.TODO())
+	defer func() {
+		closeCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+		client.Close(closeCtx)
+	}()
 
-	if err = client.OpenGateway(context.TODO()); err != nil {
+	if err = client.OpenGateway(ctx); err != nil {
 		slog.Error("error while connecting to gateway", slog.Any("err", err))
+		return
 	}
 
 	slog.Info("example is now running. Press CTRL-C to exit.")
-	s := make(chan os.Signal, 1)
-	signal.Notify(s, syscall.SIGINT, syscall.SIGTERM, os.Interrupt)
-	<-s
+	<-ctx.Done()
 }
 
 func eventListenerFunc(event *events.MessageCreate) {

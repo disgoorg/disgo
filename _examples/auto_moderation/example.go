@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"fmt"
 	"log/slog"
 	"os"
 	"os/signal"
@@ -29,22 +28,25 @@ func main() {
 	slog.Info("starting example...")
 	slog.Info("disgo version", slog.String("version", disgo.Version))
 
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	defer stop()
+
 	client, err := disgo.New(token,
 		bot.WithGatewayConfigOpts(gateway.WithIntents(gateway.IntentAutoModerationConfiguration, gateway.IntentAutoModerationExecution)),
 		bot.WithEventListenerFunc(func(event *events.Ready) {
 			go showCaseAutoMod(event.Client())
 		}),
 		bot.WithEventListenerFunc(func(event *events.AutoModerationRuleCreate) {
-			fmt.Printf("rule created: %#v\n", event.AutoModerationRule)
+			slog.Info("rule created", slog.Any("rule", event.AutoModerationRule))
 		}),
 		bot.WithEventListenerFunc(func(event *events.AutoModerationRuleUpdate) {
-			fmt.Printf("rule updated: %#v\n", event.AutoModerationRule)
+			slog.Info("rule updated", slog.Any("rule", event.AutoModerationRule))
 		}),
 		bot.WithEventListenerFunc(func(event *events.AutoModerationRuleDelete) {
-			fmt.Printf("rule deleted: %#v\n", event.AutoModerationRule)
+			slog.Info("rule deleted", slog.Any("rule", event.AutoModerationRule))
 		}),
 		bot.WithEventListenerFunc(func(event *events.AutoModerationActionExecution) {
-			fmt.Printf("action executed: %#v\n", event.EventAutoModerationActionExecution)
+			slog.Info("action executed", slog.Any("execution", event.EventAutoModerationActionExecution))
 		}),
 	)
 	if err != nil {
@@ -52,17 +54,19 @@ func main() {
 		return
 	}
 
-	defer client.Close(context.TODO())
+	defer func() {
+		closeCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+		client.Close(closeCtx)
+	}()
 
-	if err = client.OpenGateway(context.TODO()); err != nil {
+	if err = client.OpenGateway(ctx); err != nil {
 		slog.Error("error while connecting to gateway", slog.Any("err", err))
 		return
 	}
 
 	slog.Info("example is now running. Press CTRL-C to exit.")
-	s := make(chan os.Signal, 1)
-	signal.Notify(s, syscall.SIGINT, syscall.SIGTERM, os.Interrupt)
-	<-s
+	<-ctx.Done()
 }
 
 func showCaseAutoMod(client *bot.Client) {
@@ -91,7 +95,7 @@ func showCaseAutoMod(client *bot.Client) {
 		return
 	}
 
-	time.Sleep(time.Second * 10)
+	time.Sleep(10 * time.Second)
 
 	rule, err = client.Rest.UpdateAutoModerationRule(guildID, rule.ID, discord.AutoModerationRuleUpdate{
 		Name: omit.Ptr("test-rule-updated"),
@@ -112,11 +116,9 @@ func showCaseAutoMod(client *bot.Client) {
 		return
 	}
 
-	time.Sleep(time.Second * 10)
+	time.Sleep(10 * time.Second)
 
-	err = client.Rest.DeleteAutoModerationRule(guildID, rule.ID)
-	if err != nil {
+	if err = client.Rest.DeleteAutoModerationRule(guildID, rule.ID); err != nil {
 		slog.Error("error while deleting rule", slog.Any("err", err))
-		return
 	}
 }

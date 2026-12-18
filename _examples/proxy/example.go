@@ -6,14 +6,15 @@ import (
 	"os"
 	"os/signal"
 	"syscall"
+	"time"
 
 	"github.com/disgoorg/snowflake/v2"
 
 	"github.com/disgoorg/disgo"
 	"github.com/disgoorg/disgo/bot"
 	"github.com/disgoorg/disgo/discord"
-	"github.com/disgoorg/disgo/events"
 	"github.com/disgoorg/disgo/gateway"
+	"github.com/disgoorg/disgo/handler"
 	"github.com/disgoorg/disgo/rest"
 	"github.com/disgoorg/disgo/sharding"
 )
@@ -48,6 +49,12 @@ func main() {
 	slog.Info("starting example...")
 	slog.Info("disgo version", slog.String("version", disgo.Version))
 
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	defer stop()
+
+	r := handler.New()
+	r.SlashCommand("/say", onSay)
+
 	client, err := disgo.New(token,
 		bot.WithShardManagerConfigOpts(
 			sharding.WithGatewayConfigOpts( // gateway intents are set in the proxy not here
@@ -60,40 +67,36 @@ func main() {
 			rest.WithURL(restURL),                           // set the custom rest url
 			rest.WithRateLimiter(rest.NewNoopRateLimiter()), // disable rest rate limiter as the proxy handles it
 		),
-		bot.WithEventListenerFunc(commandListener),
+		bot.WithEventListeners(r),
 	)
 	if err != nil {
 		slog.Error("error while building disgo instance", slog.Any("err", err))
 		return
 	}
 
-	defer client.Close(context.TODO())
+	defer func() {
+		closeCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+		client.Close(closeCtx)
+	}()
 
-	if _, err = client.Rest.SetGuildCommands(client.ApplicationID, guildID, commands); err != nil {
-		slog.Error("error while registering commands", slog.Any("err", err))
+	if err = handler.SyncCommands(client, commands, []snowflake.ID{guildID}); err != nil {
+		slog.Error("error while syncing commands", slog.Any("err", err))
 		return
 	}
 
-	if err = client.OpenShardManager(context.TODO()); err != nil {
+	if err = client.OpenShardManager(ctx); err != nil {
 		slog.Error("error while connecting to gateway", slog.Any("err", err))
 		return
 	}
 
 	slog.Info("example is now running. Press CTRL-C to exit.")
-	s := make(chan os.Signal, 1)
-	signal.Notify(s, syscall.SIGINT, syscall.SIGTERM, os.Interrupt)
-	<-s
+	<-ctx.Done()
 }
 
-func commandListener(event *events.ApplicationCommandInteractionCreate) {
-	data := event.SlashCommandInteractionData()
-	if data.CommandName() == "say" {
-		err := event.CreateMessage(discord.NewMessageCreate().
-			WithContent(data.String("message")).
-			WithEphemeral(data.Bool("ephemeral")),
-		)
-		if err != nil {
-			slog.Error("error on sending response", slog.Any("err", err))
-		}
-	}
+func onSay(data discord.SlashCommandInteractionData, e *handler.CommandEvent) error {
+	return e.CreateMessage(discord.NewMessageCreate().
+		WithContent(data.String("message")).
+		WithEphemeral(data.Bool("ephemeral")),
+	)
 }

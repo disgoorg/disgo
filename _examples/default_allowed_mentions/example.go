@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/signal"
 	"syscall"
+	"time"
 
 	"github.com/disgoorg/disgo"
 	"github.com/disgoorg/disgo/bot"
@@ -18,6 +19,9 @@ import (
 func main() {
 	slog.Info("starting example...")
 	slog.Info("disgo version", slog.String("version", disgo.Version))
+
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	defer stop()
 
 	client, err := disgo.New(os.Getenv("disgo_token"),
 		bot.WithGatewayConfigOpts(
@@ -36,17 +40,19 @@ func main() {
 		return
 	}
 
-	defer client.Close(context.TODO())
+	defer func() {
+		closeCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+		client.Close(closeCtx)
+	}()
 
-	if err = client.OpenGateway(context.TODO()); err != nil {
-		slog.Error("errors while connecting to gateway", slog.Any("err", err))
+	if err = client.OpenGateway(ctx); err != nil {
+		slog.Error("error while connecting to gateway", slog.Any("err", err))
 		return
 	}
 
 	slog.Info("example is now running. Press CTRL-C to exit.")
-	s := make(chan os.Signal, 1)
-	signal.Notify(s, syscall.SIGINT, syscall.SIGTERM, os.Interrupt)
-	<-s
+	<-ctx.Done()
 }
 
 func onMessageCreate(event *events.MessageCreate) {
@@ -56,7 +62,7 @@ func onMessageCreate(event *events.MessageCreate) {
 	if event.Message.Content == "!ping" {
 		_, err := event.Client().Rest.CreateMessage(event.ChannelID, discord.MessageCreate{Content: "@everyone"})
 		if err != nil {
-			slog.Error("error", slog.Any("err", err))
+			slog.Error("error while sending message", slog.Any("err", err))
 		}
 	}
 }

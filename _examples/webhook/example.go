@@ -26,15 +26,19 @@ func main() {
 
 	// construct new webhook client
 	client := webhook.New(webhookID, webhookToken)
-	defer client.Close(context.TODO())
+	defer func() {
+		closeCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+		client.Close(closeCtx)
+	}()
 
 	// new sync.WaitGroup to await all messages to be sent before shutting down
 	var wg sync.WaitGroup
 
 	// send 10 messages with the webhook
-	for i := 1; i <= 10; i++ {
+	for i := range 10 {
 		wg.Add(1)
-		go send(&wg, client, i)
+		go send(&wg, client, i+1)
 	}
 
 	// wait for all messages to be sent
@@ -52,6 +56,6 @@ func send(wg *sync.WaitGroup, client *webhook.Client, i int) {
 		// delay each request by 2 seconds
 		rest.WithDelay(2*time.Second),
 	); err != nil {
-		slog.Error("error sending message to webhook", slog.Any("error", err), slog.Int("i", i))
+		slog.Error("error while sending message to webhook", slog.Any("err", err), slog.Int("i", i))
 	}
 }

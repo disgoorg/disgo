@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/signal"
 	"syscall"
+	"time"
 
 	"github.com/disgoorg/disgo"
 	"github.com/disgoorg/disgo/bot"
@@ -15,11 +16,14 @@ import (
 	"github.com/disgoorg/disgo/gateway"
 )
 
-var token = os.Getenv("token")
+var token = os.Getenv("disgo_token")
 
 func main() {
 	slog.Info("starting example...")
-	slog.Info("bot version", slog.String("version", disgo.Version))
+	slog.Info("disgo version", slog.String("version", disgo.Version))
+
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	defer stop()
 
 	client, err := disgo.New(token,
 		bot.WithGatewayConfigOpts(
@@ -38,7 +42,7 @@ func main() {
 				}
 			},
 			OnThreadCreate: func(event *events.ThreadCreate) {
-				slog.Info("ThreadCreateEvent", slog.Any("newly_created", event.NewlyCreated))
+				slog.Info("ThreadCreateEvent", slog.Bool("newly_created", event.NewlyCreated))
 			},
 			OnThreadUpdate: func(event *events.ThreadUpdate) {
 				slog.Info("ThreadUpdateEvent")
@@ -68,13 +72,17 @@ func main() {
 		return
 	}
 
-	defer client.Close(context.TODO())
+	defer func() {
+		closeCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+		client.Close(closeCtx)
+	}()
 
-	if err = client.OpenGateway(context.TODO()); err != nil {
-		slog.Error("error while connecting to discord", slog.Any("err", err))
+	if err = client.OpenGateway(ctx); err != nil {
+		slog.Error("error while connecting to gateway", slog.Any("err", err))
+		return
 	}
 
-	s := make(chan os.Signal, 1)
-	signal.Notify(s, syscall.SIGINT, syscall.SIGTERM, os.Interrupt)
-	<-s
+	slog.Info("example is now running. Press CTRL-C to exit.")
+	<-ctx.Done()
 }

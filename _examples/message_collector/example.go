@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/signal"
 	"strconv"
+	"strings"
 	"syscall"
 	"time"
 
@@ -22,6 +23,9 @@ func main() {
 	slog.Info("starting example...")
 	slog.Info("disgo version", slog.String("version", disgo.Version))
 
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	defer stop()
+
 	client, err := disgo.New(token,
 		bot.WithGatewayConfigOpts(gateway.WithIntents(gateway.IntentGuilds, gateway.IntentGuildMessages, gateway.IntentDirectMessages, gateway.IntentMessageContent)),
 		bot.WithEventListenerFunc(onMessageCreate),
@@ -31,17 +35,19 @@ func main() {
 		return
 	}
 
-	defer client.Close(context.TODO())
+	defer func() {
+		closeCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+		client.Close(closeCtx)
+	}()
 
-	if err = client.OpenGateway(context.TODO()); err != nil {
+	if err = client.OpenGateway(ctx); err != nil {
 		slog.Error("error while connecting to gateway", slog.Any("err", err))
 		return
 	}
 
 	slog.Info("example is now running. Press CTRL-C to exit.")
-	s := make(chan os.Signal, 1)
-	signal.Notify(s, syscall.SIGINT, syscall.SIGTERM, os.Interrupt)
-	<-s
+	<-ctx.Done()
 }
 
 func onMessageCreate(event *events.MessageCreate) {
@@ -49,31 +55,32 @@ func onMessageCreate(event *events.MessageCreate) {
 		return
 	}
 	if event.Message.Content == "start" {
-		go func() {
-			ch, cls := bot.NewEventCollector(event.Client(), func(event2 *events.MessageCreate) bool {
-				return event.ChannelID == event2.ChannelID && event.Message.Author.ID == event2.Message.Author.ID && event2.Message.Content != ""
-			})
-			defer cls()
-			i := 1
-			str := ">>> "
-			ctx, clsCtx := context.WithTimeout(context.Background(), 20*time.Second)
-			defer clsCtx()
-			for {
-				select {
-				case <-ctx.Done():
-					_, _ = event.Client().Rest.CreateMessage(event.ChannelID, discord.NewMessageCreate().WithContent("cancelled"))
-					return
-
-				case messageEvent := <-ch:
-					str += strconv.Itoa(i) + ". " + messageEvent.Message.Content + "\n\n"
-
-					if i == 3 {
-						_, _ = event.Client().Rest.CreateMessage(messageEvent.ChannelID, discord.NewMessageCreate().WithContent(str))
-						return
-					}
-					i++
-				}
-			}
-		}()
+		go collectMessages(event)
 	}
+}
+
+// collectMessages collects the next 3 messages of the author in the same channel and sends them back as a list.
+// It gives up after 20 seconds.
+func collectMessages(event *events.MessageCreate) {
+	ch, cls := bot.NewEventCollector(event.Client(), func(event2 *events.MessageCreate) bool {
+		return event.ChannelID == event2.ChannelID && event.Message.Author.ID == event2.Message.Author.ID && event2.Message.Content != ""
+	})
+	defer cls()
+
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	defer cancel()
+
+	var content strings.Builder
+	content.WriteString(">>> ")
+	for i := 1; i <= 3; i++ {
+		select {
+		case <-ctx.Done():
+			_, _ = event.Client().Rest.CreateMessage(event.ChannelID, discord.NewMessageCreate().WithContent("cancelled"))
+			return
+
+		case messageEvent := <-ch:
+			content.WriteString(strconv.Itoa(i) + ". " + messageEvent.Message.Content + "\n\n")
+		}
+	}
+	_, _ = event.Client().Rest.CreateMessage(event.ChannelID, discord.NewMessageCreate().WithContent(content.String()))
 }

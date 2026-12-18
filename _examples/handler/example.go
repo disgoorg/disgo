@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/signal"
 	"syscall"
+	"time"
 
 	"github.com/disgoorg/snowflake/v2"
 
@@ -66,6 +67,9 @@ func main() {
 	slog.Info("starting example...")
 	slog.Info("disgo version", slog.String("version", disgo.Version))
 
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	defer stop()
+
 	r := handler.New()
 	r.Use(middleware.Go)
 	r.Use(middleware.Logger)
@@ -95,21 +99,24 @@ func main() {
 		return
 	}
 
+	defer func() {
+		closeCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+		client.Close(closeCtx)
+	}()
+
 	if err = handler.SyncCommands(client, commands, []snowflake.ID{guildID}); err != nil {
 		slog.Error("error while syncing commands", slog.Any("err", err))
 		return
 	}
 
-	defer client.Close(context.TODO())
-
-	if err = client.OpenGateway(context.TODO()); err != nil {
+	if err = client.OpenGateway(ctx); err != nil {
 		slog.Error("error while connecting to gateway", slog.Any("err", err))
+		return
 	}
 
 	slog.Info("example is now running. Press CTRL-C to exit.")
-	s := make(chan os.Signal, 1)
-	signal.Notify(s, syscall.SIGINT, syscall.SIGTERM, os.Interrupt)
-	<-s
+	<-ctx.Done()
 }
 
 func handleContent(content string) handler.CommandHandler {

@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/signal"
 	"syscall"
+	"time"
 
 	"github.com/disgoorg/disgo"
 	"github.com/disgoorg/disgo/bot"
@@ -19,7 +20,10 @@ var token = os.Getenv("disgo_token")
 
 func main() {
 	slog.Info("starting example...")
-	slog.Info("disgo version", slog.Any("version", disgo.Version))
+	slog.Info("disgo version", slog.String("version", disgo.Version))
+
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	defer stop()
 
 	client, err := disgo.New(token,
 		bot.WithShardManagerConfigOpts(
@@ -34,10 +38,10 @@ func main() {
 		bot.WithEventListeners(&events.ListenerAdapter{
 			OnMessageCreate: onMessageCreate,
 			OnGuildReady: func(event *events.GuildReady) {
-				slog.Info("guild %s ready", event.GuildID)
+				slog.Info("guild ready", slog.Any("guild_id", event.GuildID))
 			},
 			OnGuildsReady: func(event *events.GuildsReady) {
-				slog.Info("guilds on shard %d ready", event.ShardID)
+				slog.Info("guilds on shard ready", slog.Int("shard_id", event.ShardID()))
 			},
 		}),
 	)
@@ -46,17 +50,19 @@ func main() {
 		return
 	}
 
-	defer client.Close(context.TODO())
+	defer func() {
+		closeCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+		client.Close(closeCtx)
+	}()
 
-	if err = client.OpenShardManager(context.TODO()); err != nil {
+	if err = client.OpenShardManager(ctx); err != nil {
 		slog.Error("error while connecting to gateway", slog.Any("err", err))
 		return
 	}
 
 	slog.Info("example is now running. Press CTRL-C to exit.")
-	s := make(chan os.Signal, 1)
-	signal.Notify(s, syscall.SIGINT, syscall.SIGTERM, os.Interrupt)
-	<-s
+	<-ctx.Done()
 }
 
 func onMessageCreate(event *events.MessageCreate) {

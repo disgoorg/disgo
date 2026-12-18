@@ -27,7 +27,11 @@ var (
 )
 
 func main() {
-	slog.Info("starting up")
+	slog.Info("starting example...")
+	slog.Info("disgo version", slog.String("version", disgo.Version))
+
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	defer stop()
 
 	client, err := disgo.New(token,
 		bot.WithGatewayConfigOpts(gateway.WithIntents(gateway.IntentGuildVoiceStates)),
@@ -40,42 +44,47 @@ func main() {
 		return
 	}
 
-	defer client.Close(context.TODO())
+	defer func() {
+		closeCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+		client.Close(closeCtx)
+	}()
 
-	if err = client.OpenGateway(context.TODO()); err != nil {
-		slog.Error("error connecting to voice gateway", slog.Any("err", err))
+	if err = client.OpenGateway(ctx); err != nil {
+		slog.Error("error while connecting to gateway", slog.Any("err", err))
 		return
 	}
 
-	slog.Info("ExampleBot is now running. Press CTRL-C to exit.")
-	s := make(chan os.Signal, 1)
-	signal.Notify(s, syscall.SIGINT, syscall.SIGTERM, os.Interrupt, os.Kill)
-	<-s
+	slog.Info("example is now running. Press CTRL-C to exit.")
+	<-ctx.Done()
 }
 
 func play(client *bot.Client) {
 	conn := client.VoiceManager.CreateConn(guildID)
 
-	ctx, cancel := context.WithTimeout(context.Background(), time.Second*5)
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	if err := conn.Open(ctx, channelID, false, false); err != nil {
-		panic("error connecting to voice channel: " + err.Error())
+		slog.Error("error while connecting to voice channel", slog.Any("err", err))
+		return
 	}
 
 	defer func() {
-		ctx2, cancel2 := context.WithTimeout(context.Background(), time.Second*10)
-		defer cancel2()
-		conn.Close(ctx2)
+		closeCtx, closeCancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer closeCancel()
+		conn.Close(closeCtx)
 	}()
 
 	slog.Info("starting playback")
 
 	if err := conn.SetSpeaking(ctx, voice.SpeakingFlagMicrophone); err != nil {
-		panic("error setting speaking flag: " + err.Error())
+		slog.Error("error while setting speaking flag", slog.Any("err", err))
+		return
 	}
 
 	if _, err := conn.UDP().Write(voice.SilenceAudioFrame); err != nil {
-		panic("error sending silence: " + err.Error())
+		slog.Error("error while sending silence", slog.Any("err", err))
+		return
 	}
 
 	for {
@@ -85,7 +94,7 @@ func play(client *bot.Client) {
 				slog.Info("connection closed")
 				return
 			}
-			slog.Info("error while reading from reader", slog.Any("err", err))
+			slog.Error("error while reading from UDPConn", slog.Any("err", err))
 			continue
 		}
 		if voiceUserID := conn.UserIDBySSRC(packet.SSRC); voiceUserID != userID {
@@ -96,7 +105,7 @@ func play(client *bot.Client) {
 				slog.Info("connection closed")
 				return
 			}
-			slog.Info("error while writing to UDPConn", slog.Any("err", err))
+			slog.Error("error while writing to UDPConn", slog.Any("err", err))
 			continue
 		}
 	}
