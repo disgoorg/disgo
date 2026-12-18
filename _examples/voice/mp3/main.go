@@ -3,7 +3,6 @@ package main
 import (
 	"bytes"
 	"context"
-	_ "embed"
 	"encoding/binary"
 	"errors"
 	"io"
@@ -23,6 +22,8 @@ import (
 	"github.com/disgoorg/disgo/events"
 	"github.com/disgoorg/disgo/gateway"
 	"github.com/disgoorg/disgo/voice"
+
+	"github.com/disgoorg/disgo/_examples/voice/assets"
 )
 
 const (
@@ -34,10 +35,6 @@ var (
 	token     = os.Getenv("disgo_token")
 	guildID   = snowflake.GetEnv("disgo_guild_id")
 	channelID = snowflake.GetEnv("disgo_channel_id")
-
-	// 48kHz stereo mp3 data
-	//go:embed test.mp3
-	testDataMP3 []byte
 )
 
 func main() {
@@ -91,7 +88,7 @@ func play(client *bot.Client) {
 		return
 	}
 
-	provider, err := newOpusFrameProvider(bytes.NewReader(testDataMP3))
+	provider, err := newOpusFrameProvider(bytes.NewReader(assets.TestMP3))
 	if err != nil {
 		slog.Error("error while creating opus frame provider", slog.Any("err", err))
 		return

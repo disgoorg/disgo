@@ -112,7 +112,7 @@ func main() {
 
 ### Full Ping Pong Example
 
-A full Ping Pong example can also be found [here](https://github.com/disgoorg/disgo/blob/master/_examples/ping_pong/example.go)
+A full Ping Pong example can also be found [here](https://github.com/disgoorg/disgo/blob/master/_examples/basics/ping_pong/main.go)
 
 ### Logging
 

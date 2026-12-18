@@ -1,7 +1,7 @@
 package main
 
-import "C"
 import (
+	"bytes"
 	"context"
 	"encoding/binary"
 	"errors"
@@ -21,6 +21,8 @@ import (
 	"github.com/disgoorg/disgo/events"
 	"github.com/disgoorg/disgo/gateway"
 	"github.com/disgoorg/disgo/voice"
+
+	"github.com/disgoorg/disgo/_examples/voice/assets"
 )
 
 var (
@@ -104,18 +106,14 @@ func play(client *bot.Client) {
 	}
 }
 
-// writeOpus reads from the included `nico.dca` file in the [DCA0] file format
+// writeOpus reads the embedded [assets.NicoDCA] file in the [DCA0] file format
 // and writes its Opus frames to the voice connection. It returns nil once the whole file was written.
 //
 // [DCA0]: https://github.com/bwmarrin/dca/wiki/DCA0-specification
 func writeOpus(conn voice.Conn) error {
 	w := conn.UDP()
 
-	file, err := os.Open("nico.dca")
-	if err != nil {
-		return fmt.Errorf("error opening file: %w", err)
-	}
-	defer file.Close()
+	file := bytes.NewReader(assets.NicoDCA)
 
 	ticker := time.NewTicker(20 * time.Millisecond)
 	defer ticker.Stop()
@@ -127,7 +125,7 @@ func writeOpus(conn voice.Conn) error {
 			continue
 		}
 
-		if err = binary.Read(file, binary.LittleEndian, &frameLen); err != nil {
+		if err := binary.Read(file, binary.LittleEndian, &frameLen); err != nil {
 			if errors.Is(err, io.EOF) {
 				return nil
 			}
@@ -135,7 +133,7 @@ func writeOpus(conn voice.Conn) error {
 		}
 
 		// Copy the frame.
-		if _, err = io.CopyN(w, file, int64(frameLen)); err != nil && !errors.Is(err, io.EOF) {
+		if _, err := io.CopyN(w, file, int64(frameLen)); err != nil && !errors.Is(err, io.EOF) {
 			return fmt.Errorf("error copying frame: %w", err)
 		}
 	}
