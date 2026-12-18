@@ -939,18 +939,6 @@ func (c MenuActionItemComponent) WithURL(url string) MenuActionItemComponent {
 	return c
 }
 
-// AsEnabled returns a new [MenuActionItemComponent] but enabled.
-func (c MenuActionItemComponent) AsEnabled() MenuActionItemComponent {
-	c.Disabled = false
-	return c
-}
-
-// AsDisabled returns a new [MenuActionItemComponent] but disabled.
-func (c MenuActionItemComponent) AsDisabled() MenuActionItemComponent {
-	c.Disabled = true
-	return c
-}
-
 // WithDisabled returns a new [MenuActionItemComponent] but disabled/enabled.
 func (c MenuActionItemComponent) WithDisabled(disabled bool) MenuActionItemComponent {
 	c.Disabled = disabled
