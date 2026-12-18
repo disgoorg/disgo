@@ -88,7 +88,7 @@ func play(client *bot.Client) {
 		return
 	}
 
-	provider, err := newOpusFrameProvider(bytes.NewReader(assets.TestMP3))
+	provider, err := newOpusFrameProvider(assets.TestMP3)
 	if err != nil {
 		slog.Error("error while creating opus frame provider", slog.Any("err", err))
 		return
@@ -97,8 +97,9 @@ func play(client *bot.Client) {
 	conn.SetOpusFrameProvider(provider)
 }
 
-func newOpusFrameProvider(r io.Reader) (voice.OpusFrameProvider, error) {
-	rc := newReadCanceller(r)
+// newOpusFrameProvider returns a [voice.OpusFrameProvider] which plays the mp3 data on repeat.
+func newOpusFrameProvider(data []byte) (voice.OpusFrameProvider, error) {
+	rc := newReadCanceller(bytes.NewReader(data))
 
 	decoder, err := mp3.NewDecoder(rc)
 	if err != nil {
@@ -111,6 +112,7 @@ func newOpusFrameProvider(r io.Reader) (voice.OpusFrameProvider, error) {
 	}
 
 	return &mp3Reader{
+		data:    data,
 		rc:      rc,
 		decoder: decoder,
 		encoder: encoder,
@@ -121,31 +123,31 @@ func newOpusFrameProvider(r io.Reader) (voice.OpusFrameProvider, error) {
 var _ voice.OpusFrameProvider = (*mp3Reader)(nil)
 
 type mp3Reader struct {
+	data    []byte
 	rc      *readCanceller
 	decoder *mp3.Decoder
 	encoder *opus.Encoder
-	eof     bool
 	opusBuf []byte
 }
 
 func (m *mp3Reader) ProvideOpusFrame() ([]byte, error) {
-	if m.eof {
-		return nil, io.EOF
-	}
-
 	neededBytes := voice.OpusFrameSize * Channels * 2
 
 	pcmBytes := make([]byte, neededBytes)
 	n, err := io.ReadFull(m.decoder, pcmBytes)
+	if n == 0 && errors.Is(err, io.EOF) {
+		slog.Info("reached end of mp3 data, starting over")
+		if err = m.restart(); err != nil {
+			return nil, err
+		}
+		n, err = io.ReadFull(m.decoder, pcmBytes)
+	}
 	if errors.Is(err, io.EOF) || errors.Is(err, io.ErrUnexpectedEOF) {
 		if n == 0 {
-			slog.Info("reached end of mp3 data")
-			m.eof = true
 			return nil, io.EOF
 		}
-		// zero-pad remainder
+		// zero-pad the last frame, the next call starts over
 		clear(pcmBytes[n:])
-		m.eof = true
 	} else if err != nil {
 		return nil, err
 	}
@@ -158,6 +160,17 @@ func (m *mp3Reader) ProvideOpusFrame() ([]byte, error) {
 	}
 
 	return m.opusBuf[:nn], nil
+}
+
+// restart decodes the mp3 data from the beginning again.
+func (m *mp3Reader) restart() error {
+	m.rc.r = bytes.NewReader(m.data)
+	decoder, err := mp3.NewDecoder(m.rc)
+	if err != nil {
+		return err
+	}
+	m.decoder = decoder
+	return nil
 }
 
 func (m *mp3Reader) Close() {
