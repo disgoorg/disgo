@@ -121,12 +121,6 @@ type connImpl struct {
 	voiceStateReceived  bool
 	voiceServerReceived bool
 
-	// closed is set once Close was called, so delayed cleanup doesn't act on a conn which is already gone.
-	closed bool
-
-	// disconnectTimer closes the conn when it doesn't reconnect after being disconnected, see handleDisconnected.
-	disconnectTimer *time.Timer
-
 	// speakingFlags are the flags last set with SetSpeaking, they are sent again on every new voice gateway connection.
 	speakingFlags SpeakingFlags
 	speakingSet   bool
@@ -241,8 +235,6 @@ func (c *connImpl) HandleVoiceStateUpdate(update botgateway.EventVoiceStateUpdat
 
 	if update.ChannelID == nil {
 		c.state.ChannelID = 0
-		c.closed = true
-		c.stopDisconnectTimerLocked()
 		c.resetVoiceEventsLocked()
 		c.closeAudioLocked()
 		_ = c.udp.Close()
@@ -303,11 +295,6 @@ func (c *connImpl) tryOpenGateway() {
 func (c *connImpl) handleMessage(gateway Gateway, op Opcode, sequenceNumber int, data GatewayMessageData) {
 	switch d := data.(type) {
 	case GatewayMessageDataReady:
-		// reconnected, so a pending disconnect timer must not close the conn anymore
-		c.stateMu.Lock()
-		c.stopDisconnectTimerLocked()
-		c.stateMu.Unlock()
-
 		// a new connection assigns new SSRCs, so the ones from the previous connection (e.g. the previous channel) are stale
 		c.ssrcsMu.Lock()
 		clear(c.ssrcs)
@@ -427,36 +414,12 @@ func (c *connImpl) handleGatewayClose(_ Gateway, err error) {
 }
 
 // handleDisconnected handles the voice gateway being closed with [GatewayCloseEventCodeDisconnected] or [GatewayCloseEventCodeCallTerminated].
-// Discord also sends this when the bot is moved to another channel, in which case the following voice state & server update connect us to the new voice server.
-// When the bot was actually removed from the channel, the voice state update without a channel cleans up the conn.
-// If neither happens in time, the conn is closed.
+// Discord also sends these when the bot is moved to another channel, so the conn is kept and waits for what follows:
+//   - moved: a voice state update with the new channel and a voice server update connect to the new voice server
+//   - kicked or channel deleted: a voice state update without a channel closes the conn
+//   - main gateway session dropped: the bot client closes the conns of that shard when it gets a new session
 func (c *connImpl) handleDisconnected() {
 	_ = c.udp.Close()
-
-	c.stateMu.Lock()
-	defer c.stateMu.Unlock()
-	c.stopDisconnectTimerLocked()
-	c.disconnectTimer = time.AfterFunc(voiceReconnectTimeout, func() {
-		c.stateMu.Lock()
-		gone := c.closed || c.state.ChannelID == 0
-		c.stateMu.Unlock()
-		if gone || c.gateway.Status() == StatusReady {
-			return
-		}
-
-		c.config.Logger.Debug("voice gateway did not reconnect after being disconnected, closing voice conn")
-		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-		defer cancel()
-		c.Close(ctx)
-	})
-}
-
-// stopDisconnectTimerLocked stops the timer started by handleDisconnected. c.stateMu must be held.
-func (c *connImpl) stopDisconnectTimerLocked() {
-	if c.disconnectTimer != nil {
-		c.disconnectTimer.Stop()
-		c.disconnectTimer = nil
-	}
 }
 
 func (c *connImpl) Open(ctx context.Context, channelID snowflake.ID, selfMute bool, selfDeaf bool) error {
@@ -487,8 +450,6 @@ func (c *connImpl) Close(ctx context.Context) {
 	_ = c.voiceStateUpdateFunc(ctx, c.state.GuildID, nil, false, false)
 
 	c.stateMu.Lock()
-	c.closed = true
-	c.stopDisconnectTimerLocked()
 	c.closeAudioLocked()
 	c.stateMu.Unlock()
 
