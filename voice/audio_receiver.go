@@ -5,6 +5,7 @@ import (
 	"errors"
 	"log/slog"
 	"net"
+	"sync"
 	"time"
 
 	"github.com/disgoorg/snowflake/v2"
@@ -53,20 +54,30 @@ func NewAudioReceiver(logger *slog.Logger, opusReceiver OpusFrameReceiver, conn 
 
 type defaultAudioReceiver struct {
 	logger       *slog.Logger
-	cancelFunc   context.CancelFunc
 	opusReceiver OpusFrameReceiver
 	conn         Conn
+
+	// mu guards cancelFunc and closed, Open and Close can be called from different goroutines
+	mu         sync.Mutex
+	cancelFunc context.CancelFunc
+	closed     bool
 }
 
 func (s *defaultAudioReceiver) Open() {
-	go s.open()
-}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.closed || s.cancelFunc != nil {
+		return
+	}
 
-func (s *defaultAudioReceiver) open() {
-	defer s.logger.Debug("closing audio receiver")
+	// create the cancel func before starting the goroutine, so a Close right after Open always finds it
 	ctx, cancel := context.WithCancel(context.Background())
 	s.cancelFunc = cancel
-	defer cancel()
+	go s.open(ctx)
+}
+
+func (s *defaultAudioReceiver) open(ctx context.Context) {
+	defer s.logger.Debug("closing audio receiver")
 loop:
 	for {
 		select {
@@ -108,6 +119,19 @@ func (s *defaultAudioReceiver) receive() {
 }
 
 func (s *defaultAudioReceiver) Close() {
-	s.cancelFunc()
-	s.opusReceiver.Close()
+	s.mu.Lock()
+	if s.closed {
+		s.mu.Unlock()
+		return
+	}
+	s.closed = true
+	cancel := s.cancelFunc
+	s.mu.Unlock()
+
+	if cancel != nil {
+		cancel()
+	}
+	if s.opusReceiver != nil {
+		s.opusReceiver.Close()
+	}
 }

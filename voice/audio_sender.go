@@ -6,6 +6,7 @@ import (
 	"io"
 	"log/slog"
 	"net"
+	"sync"
 	"time"
 )
 
@@ -57,9 +58,13 @@ func NewAudioSender(logger *slog.Logger, opusProvider OpusFrameProvider, conn Co
 
 type defaultAudioSender struct {
 	logger       *slog.Logger
-	cancelFunc   context.CancelFunc
 	opusProvider OpusFrameProvider
 	conn         Conn
+
+	// mu guards cancelFunc and closed, Open and Close can be called from different goroutines
+	mu         sync.Mutex
+	cancelFunc context.CancelFunc
+	closed     bool
 
 	silentFrames      int
 	sentSpeakingStop  bool
@@ -67,15 +72,21 @@ type defaultAudioSender struct {
 }
 
 func (s *defaultAudioSender) Open() {
-	go s.open()
-}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.closed || s.cancelFunc != nil {
+		return
+	}
 
-func (s *defaultAudioSender) open() {
-	defer s.logger.Debug("closing audio sender")
-	lastFrameSent := time.Now().UnixMilli()
+	// create the cancel func before starting the goroutine, so a Close right after Open always finds it
 	ctx, cancel := context.WithCancel(context.Background())
 	s.cancelFunc = cancel
-	defer cancel()
+	go s.open(ctx)
+}
+
+func (s *defaultAudioSender) open(ctx context.Context) {
+	defer s.logger.Debug("closing audio sender")
+	lastFrameSent := time.Now().UnixMilli()
 loop:
 	for {
 		select {
@@ -160,6 +171,19 @@ func (s *defaultAudioSender) handleErr(err error) {
 }
 
 func (s *defaultAudioSender) Close() {
-	s.cancelFunc()
-	s.opusProvider.Close()
+	s.mu.Lock()
+	if s.closed {
+		s.mu.Unlock()
+		return
+	}
+	s.closed = true
+	cancel := s.cancelFunc
+	s.mu.Unlock()
+
+	if cancel != nil {
+		cancel()
+	}
+	if s.opusProvider != nil {
+		s.opusProvider.Close()
+	}
 }
