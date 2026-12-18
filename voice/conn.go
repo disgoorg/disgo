@@ -127,6 +127,10 @@ type connImpl struct {
 	// disconnectTimer closes the conn when it doesn't reconnect after being disconnected, see handleDisconnected.
 	disconnectTimer *time.Timer
 
+	// speakingFlags are the flags last set with SetSpeaking, they are sent again on every new voice gateway connection.
+	speakingFlags SpeakingFlags
+	speakingSet   bool
+
 	ssrcs   map[uint32]snowflake.ID
 	ssrcsMu sync.Mutex
 }
@@ -172,6 +176,11 @@ func (c *connImpl) Gateway() Gateway {
 }
 
 func (c *connImpl) SetSpeaking(ctx context.Context, flags SpeakingFlags) error {
+	c.stateMu.Lock()
+	c.speakingFlags = flags
+	c.speakingSet = true
+	c.stateMu.Unlock()
+
 	return c.gateway.Send(ctx, OpcodeSpeaking, GatewayMessageDataSpeaking{
 		SSRC:     c.Gateway().SSRC(),
 		Speaking: flags,
@@ -327,6 +336,21 @@ func (c *connImpl) handleMessage(gateway Gateway, op Opcode, sequenceNumber int,
 	case GatewayMessageDataSessionDescription:
 		if err := c.udp.SetSecretKey(d.Mode, d.SecretKey); err != nil {
 			c.config.Logger.Error("voice: failed to set secret key", slog.Any("err", err))
+		}
+
+		// a new connection has a new SSRC, so the speaking state has to be sent again, e.g. after being moved to another channel
+		c.stateMu.Lock()
+		speakingFlags, speakingSet := c.speakingFlags, c.speakingSet
+		c.stateMu.Unlock()
+		if speakingSet {
+			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+			if err := gateway.Send(ctx, OpcodeSpeaking, GatewayMessageDataSpeaking{
+				SSRC:     gateway.SSRC(),
+				Speaking: speakingFlags,
+			}); err != nil {
+				c.config.Logger.Error("voice: failed to restore speaking state", slog.Any("err", err))
+			}
+			cancel()
 		}
 		if openedFunc := c.openedFunc; openedFunc != nil {
 			openedFunc()
