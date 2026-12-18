@@ -156,3 +156,55 @@ func TestRateLimiterWaitHonoursGlobalWhenBucketExhausted(t *testing.T) {
 		t.Fatalf("Wait returned at %v, before the global reset %v", returned, limiter.global)
 	}
 }
+
+// TestRateLimiterCleanupKeepsUndescribedBucket checks that cleanup only expires buckets
+// whose reset has passed. A bucket that never got a response keeps the zero reset, which
+// is before now, and it must not be deleted for that.
+func TestRateLimiterCleanupKeepsUndescribedBucket(t *testing.T) {
+	limiter := &rateLimiterImpl{config: testRateLimiterConfig(), buckets: map[string]*bucket{}}
+	endpoint := GetChannel.Compile(nil, 123)
+
+	if err := limiter.Wait(context.Background(), endpoint); err != nil {
+		t.Fatal(err)
+	}
+	// the request failed, so the bucket is unlocked again and still has no reset
+	if err := limiter.Unlock(endpoint, nil); err != nil {
+		t.Fatal(err)
+	}
+
+	limiter.doCleanup()
+	if limiter.getBucket(endpoint, false) == nil {
+		t.Fatal("bucket was cleaned up before any response described it")
+	}
+
+	// a bucket that did get a reset in the past is still cleaned up
+	limiter.buckets[limiter.getRouteHash(endpoint)] = &bucket{Reset: time.Now().Add(-time.Second)}
+	limiter.doCleanup()
+	if limiter.getBucket(endpoint, false) != nil {
+		t.Fatal("bucket with a reset in the past was not cleaned up")
+	}
+}
+
+// TestRateLimiterCloseAfterBucketRemoved checks that a request whose bucket disappeared
+// still releases its admission, so Close does not wait for a request that already returned.
+func TestRateLimiterCloseAfterBucketRemoved(t *testing.T) {
+	limiter := &rateLimiterImpl{config: testRateLimiterConfig(), buckets: map[string]*bucket{}}
+	endpoint := GetChannel.Compile(nil, 123)
+
+	if err := limiter.Wait(context.Background(), endpoint); err != nil {
+		t.Fatal(err)
+	}
+	// cleanup drops the bucket between Wait and Unlock
+	delete(limiter.buckets, limiter.getRouteHash(endpoint))
+	if err := limiter.Unlock(endpoint, nil); err != nil {
+		t.Fatal(err)
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
+	defer cancel()
+	start := time.Now()
+	limiter.Close(ctx)
+	if waited := time.Since(start); waited > 500*time.Millisecond {
+		t.Fatalf("Close waited %v for a request that already returned", waited)
+	}
+}

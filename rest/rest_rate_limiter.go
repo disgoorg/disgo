@@ -98,7 +98,9 @@ func (l *rateLimiterImpl) doCleanup() {
 		if !b.mu.TryLock() {
 			continue
 		}
-		if b.Reset.Before(now) {
+		// a bucket starts with the zero reset, so Reset.Before(now) holds for every bucket
+		// no response has described yet. Only a bucket whose reset has passed is old.
+		if !b.Reset.IsZero() && b.Reset.Before(now) {
 			l.config.Logger.Debug("cleaning up bucket", slog.String("hash", hash), slog.String("id", b.ID), slog.Time("reset", b.Reset))
 			delete(l.buckets, hash)
 		}
@@ -233,6 +235,9 @@ func (l *rateLimiterImpl) Wait(ctx context.Context, endpoint *CompiledEndpoint) 
 func (l *rateLimiterImpl) Unlock(endpoint *CompiledEndpoint, rs *http.Response) error {
 	b := l.getBucket(endpoint, false)
 	if b == nil {
+		// the bucket is gone (cleanup removed it while this request was in flight); the
+		// admission has to be released here or Close waits for it forever
+		l.pending.Done()
 		return nil
 	}
 	defer l.pending.Done()
