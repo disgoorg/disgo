@@ -83,16 +83,17 @@ func (s *defaultAudioReceiver) CleanupUser(userID snowflake.ID) {
 }
 
 func (s *defaultAudioReceiver) receive() {
-	// we only pull frames when the DAVE session is ready so we can decrypt them
-	if !s.conn.DAVE().Ready() {
+	// we only pull frames when connected and we can decrypt them, see canSendAudio
+	if s.conn.Gateway().Status() != StatusReady || !canSendAudio(s.conn.Gateway(), s.conn.DAVE()) {
 		// wait a frame instead of spinning until the session is ready
 		time.Sleep(OpusFrameSizeMs * time.Millisecond)
 		return
 	}
 
 	packet, err := s.conn.UDP().ReadPacket()
+	// the connection is being reopened, the conn closes the receiver when it's closed for good
 	if errors.Is(err, net.ErrClosed) {
-		s.Close()
+		time.Sleep(OpusFrameSizeMs * time.Millisecond)
 		return
 	}
 	if err != nil {

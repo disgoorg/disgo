@@ -101,8 +101,13 @@ func (s *defaultAudioSender) send() {
 	if s.opusProvider == nil {
 		return
 	}
-	// we only pull frames when the DAVE session is ready
-	if !s.conn.DAVE().Ready() {
+	// pause while (re)connecting, e.g. after being moved to another channel. The new connection needs a new speaking event.
+	if s.conn.Gateway().Status() != StatusReady {
+		s.sentSpeakingStart = false
+		return
+	}
+	// we only pull frames when they can be sent encrypted, see canSendAudio
+	if !canSendAudio(s.conn.Gateway(), s.conn.DAVE()) {
 		return
 	}
 
@@ -146,8 +151,9 @@ func (s *defaultAudioSender) send() {
 }
 
 func (s *defaultAudioSender) handleErr(err error) {
+	// the connection is being reopened, the conn closes the sender when it's closed for good
 	if errors.Is(err, net.ErrClosed) || errors.Is(err, ErrGatewayNotConnected) {
-		s.Close()
+		s.sentSpeakingStart = false
 		return
 	}
 	s.logger.Error("failed to send audio", slog.Any("err", err))

@@ -10,6 +10,7 @@ import (
 	"log/slog"
 	"net"
 	"sync"
+	"sync/atomic"
 	"syscall"
 	"time"
 
@@ -124,6 +125,10 @@ type Gateway interface {
 
 	// Latency returns the current latency of the voice gateway connection.
 	Latency() time.Duration
+
+	// DaveProtocolVersion returns the DAVE protocol version of the current voice connection.
+	// 0 means the channel doesn't use end-to-end encryption, -1 means it isn't known yet.
+	DaveProtocolVersion() int
 }
 
 // NewGateway creates a new voice [Gateway].
@@ -137,6 +142,7 @@ func NewGateway(daveSession godave.Session, eventHandlerFunc EventHandlerFunc, c
 		eventHandlerFunc: eventHandlerFunc,
 		closeHandlerFunc: closeHandlerFunc,
 	}
+	g.daveProtocolVersion.Store(-1)
 	// the gateway isn't open yet, so its lifetime starts out done
 	g.lifetimeCtx, g.lifetimeCancel = context.WithCancel(context.Background())
 	g.lifetimeCancel()
@@ -152,6 +158,9 @@ type gatewayImpl struct {
 	ssrc  uint32
 	state State
 	seq   int
+
+	// daveProtocolVersion is announced with the session description and changes with DAVE transitions. It survives resumes.
+	daveProtocolVersion atomic.Int32
 
 	daveSession godave.Session
 	conn        *websocket.Conn
@@ -254,6 +263,12 @@ func (g *gatewayImpl) resetSeqSSRC() {
 	g.ssrc = 0
 	g.seq = 0
 	g.seqMu.Unlock()
+	// the next connection identifies and gets a new session description
+	g.daveProtocolVersion.Store(-1)
+}
+
+func (g *gatewayImpl) DaveProtocolVersion() int {
+	return int(g.daveProtocolVersion.Load())
 }
 
 func (g *gatewayImpl) ssrcAndSeq() (uint32, int) {
@@ -294,7 +309,8 @@ func (g *gatewayImpl) open(ctx context.Context, state State) error {
 		return discord.ErrGatewayAlreadyConnected
 	}
 
-	if state.SessionID != g.state.SessionID {
+	// a session can only be resumed on the same voice server, e.g. moving channels keeps the session ID but hands out a new token & endpoint
+	if state.SessionID != g.state.SessionID || state.Token != g.state.Token || state.Endpoint != g.state.Endpoint {
 		g.resetSeqSSRC()
 	}
 	g.state = state
@@ -678,9 +694,13 @@ func (g *gatewayImpl) listen(conn *websocket.Conn, ready func(error)) {
 					slog.Int("code", closeError.Code),
 					slog.String("error", closeError.Text),
 				}
-				if reconnect {
+				switch {
+				// sent when moving channels or being disconnected, the voice conn handles these
+				case closeError.Code == GatewayCloseEventCodeDisconnected.Code || closeError.Code == GatewayCloseEventCodeCallTerminated.Code:
+					g.config.Logger.Debug(msg, args...)
+				case reconnect:
 					g.config.Logger.Warn(msg, args...)
-				} else {
+				default:
 					g.config.Logger.Error(msg, args...)
 				}
 			} else if errors.Is(err, net.ErrClosed) {
@@ -765,6 +785,7 @@ func (g *gatewayImpl) listen(conn *websocket.Conn, ready func(error)) {
 
 		case OpcodeSessionDescription:
 			d := message.D.(GatewayMessageDataSessionDescription)
+			g.daveProtocolVersion.Store(int32(d.DaveProtocolVersion))
 			g.daveSession.OnSelectProtocolAck(uint16(d.DaveProtocolVersion))
 
 		case OpcodeClientsConnect:
@@ -780,6 +801,10 @@ func (g *gatewayImpl) listen(conn *websocket.Conn, ready func(error)) {
 
 		case OpcodeDavePrepareTransition:
 			d := message.D.(GatewayMessageDataDaveProtocolPrepareTransition)
+			// a downgrade to passthrough, upgrades are announced by a prepare epoch
+			if d.ProtocolVersion == 0 {
+				g.daveProtocolVersion.Store(0)
+			}
 			g.daveSession.OnDavePrepareTransition(d.TransitionID, d.ProtocolVersion)
 
 		case OpcodeDaveExecuteTransition:
@@ -788,6 +813,7 @@ func (g *gatewayImpl) listen(conn *websocket.Conn, ready func(error)) {
 
 		case OpcodeDavePrepareEpoch:
 			d := message.D.(GatewayMessageDataDaveProtocolPrepareEpoch)
+			g.daveProtocolVersion.Store(int32(d.ProtocolVersion))
 			g.daveSession.OnDavePrepareEpoch(d.Epoch, d.ProtocolVersion)
 
 		case OpcodeDaveMLSExternalSenderPackage:

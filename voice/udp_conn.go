@@ -281,6 +281,11 @@ func (u *udpConnImpl) Open(ctx context.Context, ip string, port int, ssrc uint32
 }
 
 func (u *udpConnImpl) Write(p []byte) (int, error) {
+	// end-to-end encryption is expected but not established yet, drop the frame instead of sending it unencrypted
+	if u.config.canSendFunc != nil && !u.config.canSendFunc() {
+		return len(p), nil
+	}
+
 	u.connMu.Lock()
 	conn := u.conn
 	u.connMu.Unlock()

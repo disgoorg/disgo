@@ -49,7 +49,7 @@ func (c *connConfig) apply(opts []ConnConfigOpt) {
 		c.DaveSessionCreate = godave.NewNoopSession
 	}
 	if c.DaveSessionLogger == nil {
-		c.DaveSessionLogger = slog.Default()
+		c.DaveSessionLogger = c.Logger.With(slog.String("name", "dave_session"))
 	}
 	if c.AudioSenderCreateFunc == nil {
 		c.AudioSenderCreateFunc = NewAudioSender
