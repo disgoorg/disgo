@@ -1203,6 +1203,25 @@ var (
 	_ SectionAccessoryComponent = (*ThumbnailComponent)(nil)
 )
 
+// ThumbnailSize is the size of a [ThumbnailComponent].
+// Thumbnails are square. Responsive sizes switch to a smaller size when the message has less room to display.
+//
+// See: https://discord.com/developers/docs/components/reference#thumbnail-thumbnail-sizes
+type ThumbnailSize int
+
+const (
+	// ThumbnailSizeLargeResponsive is a large thumbnail that switches to a smaller size when the message has less room to display.
+	ThumbnailSizeLargeResponsive ThumbnailSize = iota
+	// ThumbnailSizeLarge is a large thumbnail.
+	ThumbnailSizeLarge
+	// ThumbnailSizeMediumResponsive is a medium thumbnail that switches to a smaller size when the message has less room to display.
+	ThumbnailSizeMediumResponsive
+	// ThumbnailSizeMedium is a medium thumbnail.
+	ThumbnailSizeMedium
+	// ThumbnailSizeSmall is a small thumbnail.
+	ThumbnailSizeSmall
+)
+
 // ThumbnailComponent is a content component that displays visual media in a small form-factor.
 // Thumbnails are currently only available in messages as an accessory in a [SectionComponent].
 //
@@ -1216,6 +1235,8 @@ type ThumbnailComponent struct {
 	Description string `json:"description,omitempty"`
 	// Spoiler is whether the thumbnail should be a spoiler (or blurred out). Defaults to false.
 	Spoiler bool `json:"spoiler,omitempty"`
+	// Size is the size of the thumbnail. Defaults to [ThumbnailSizeLargeResponsive].
+	Size ThumbnailSize `json:"size,omitempty"`
 }
 
 // MarshalJSON implements [json.Marshaler].
@@ -1264,6 +1285,12 @@ func (c ThumbnailComponent) WithDescription(description string) ThumbnailCompone
 // WithSpoiler returns a new [ThumbnailComponent] with the provided spoiler.
 func (c ThumbnailComponent) WithSpoiler(spoiler bool) ThumbnailComponent {
 	c.Spoiler = spoiler
+	return c
+}
+
+// WithSize returns a new [ThumbnailComponent] with the provided [ThumbnailSize].
+func (c ThumbnailComponent) WithSize(size ThumbnailSize) ThumbnailComponent {
+	c.Size = size
 	return c
 }
 
