@@ -2415,6 +2415,14 @@ func (f FileUploadComponent) WithFileTypes(fileTypes ...FileType) FileUploadComp
 	return f
 }
 
+// NewRadioGroup creates a new [RadioGroupComponent] with the provided customID and [RadioGroupOption] values.
+func NewRadioGroup(customID string, options ...RadioGroupOption) RadioGroupComponent {
+	return RadioGroupComponent{
+		CustomID: customID,
+		Options:  options,
+	}
+}
+
 var (
 	_ Component            = (*RadioGroupComponent)(nil)
 	_ InteractiveComponent = (*RadioGroupComponent)(nil)
@@ -2538,6 +2546,14 @@ func (o RadioGroupOption) WithDescription(description string) RadioGroupOption {
 func (o RadioGroupOption) WithDefault(def bool) RadioGroupOption {
 	o.Default = def
 	return o
+}
+
+// NewCheckboxGroup creates a new [CheckboxGroupComponent] with the provided customID and [CheckboxGroupOption] values.
+func NewCheckboxGroup(customID string, options ...CheckboxGroupOption) CheckboxGroupComponent {
+	return CheckboxGroupComponent{
+		CustomID: customID,
+		Options:  options,
+	}
 }
 
 var (
