@@ -364,6 +364,41 @@ func (d ModalSubmitInteractionData) Attachments(customID string) []Attachment {
 	return nil
 }
 
+// RadioGroup returns the [RadioGroupComponent] with the given custom ID and whether it was found.
+func (d ModalSubmitInteractionData) RadioGroup(customID string) (RadioGroupComponent, bool) {
+	if component, ok := d.Component(customID); ok {
+		radioGroupComponent, ok := component.(RadioGroupComponent)
+		return radioGroupComponent, ok
+	}
+	return RadioGroupComponent{}, false
+}
+
+// OptRadioGroupValue returns the selected value of the [RadioGroupComponent] with the given custom ID.
+// The bool is false if the component was not found or no option was selected.
+func (d ModalSubmitInteractionData) OptRadioGroupValue(customID string) (string, bool) {
+	if radioGroup, ok := d.RadioGroup(customID); ok && radioGroup.Value != nil {
+		return *radioGroup.Value, true
+	}
+	return "", false
+}
+
+// CheckboxGroup returns the [CheckboxGroupComponent] with the given custom ID and whether it was found.
+func (d ModalSubmitInteractionData) CheckboxGroup(customID string) (CheckboxGroupComponent, bool) {
+	if component, ok := d.Component(customID); ok {
+		checkboxGroupComponent, ok := component.(CheckboxGroupComponent)
+		return checkboxGroupComponent, ok
+	}
+	return CheckboxGroupComponent{}, false
+}
+
+// OptCheckboxGroupValues returns the selected values of the [CheckboxGroupComponent] with the given custom ID and whether it was found.
+func (d ModalSubmitInteractionData) OptCheckboxGroupValues(customID string) ([]string, bool) {
+	if checkboxGroup, ok := d.CheckboxGroup(customID); ok {
+		return checkboxGroup.Values, true
+	}
+	return nil, false
+}
+
 // Checkbox returns the [CheckboxComponent] with the given custom ID and whether it was found.
 func (d ModalSubmitInteractionData) Checkbox(customID string) (CheckboxComponent, bool) {
 	if component, ok := d.Component(customID); ok {
