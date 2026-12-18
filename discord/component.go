@@ -27,7 +27,7 @@ const (
 	ComponentTypeUserSelectMenu
 	// ComponentTypeRoleSelectMenu is a select menu for roles.
 	ComponentTypeRoleSelectMenu
-	// ComponentTypeMentionableSelectMenu is a select menu for mentionable (users and roles).
+	// ComponentTypeMentionableSelectMenu is a select menu for mentionables (users and roles).
 	ComponentTypeMentionableSelectMenu
 	// ComponentTypeChannelSelectMenu is a select menu for channels.
 	ComponentTypeChannelSelectMenu
@@ -226,6 +226,7 @@ type CollapsibleSubComponent interface {
 //   - [RadioGroupComponent] (only supported in modals)
 //   - [CheckboxGroupComponent] (only supported in modals)
 //   - [CheckboxComponent] (only supported in modals)
+//   - [ColorPickerComponent] (only supported in modals)
 //   - [UnknownComponent]
 //
 // See: https://discord.com/developers/docs/components/reference#label-label-child-components
@@ -2395,6 +2396,7 @@ func NewColorPicker(customID string) ColorPickerComponent {
 
 // ColorPickerComponent is an interactive component that lets users select a color.
 // Color Pickers are available in modals and must be placed inside a [LabelComponent].
+// Colors are represented as an RGB integer from 0x000000 to 0xFFFFFF; transparency isn't supported.
 //
 // See: https://discord.com/developers/docs/components/reference#color-picker
 type ColorPickerComponent struct {
@@ -2402,12 +2404,14 @@ type ColorPickerComponent struct {
 	ID int `json:"id,omitempty"`
 	// CustomID is a developer-defined identifier for the input; 1-100 characters.
 	CustomID string `json:"custom_id"`
-	// Required is whether a color is required to submit the modal (defaults to false).
-	Required bool `json:"required,omitempty"`
-	// Default is the color selected by default as a 24-bit RGB integer.
-	Default int `json:"default,omitempty"`
-	// Value is the selected color as a 24-bit RGB integer, or nil if no color was selected.
+	// Required is whether a color is required to submit the modal (defaults to true).
+	Required bool `json:"required"`
+	// Default is the color that is pre-selected when the modal opens, from 0x000000 to 0xFFFFFF.
+	Default *int `json:"default,omitempty"`
+	// Value is the selected color as an RGB integer, or nil if Required is false and no color was selected.
 	// Only set when the [ColorPickerComponent] is received from an [InteractionTypeModalSubmit].
+	//
+	// See: https://discord.com/developers/docs/components/reference#color-picker-color-picker-interaction-response-structure
 	Value *int `json:"value,omitempty"`
 }
 
@@ -2460,9 +2464,9 @@ func (c ColorPickerComponent) WithRequired(required bool) ColorPickerComponent {
 	return c
 }
 
-// WithDefault returns a new [ColorPickerComponent] with the provided default color as a 24-bit RGB integer.
+// WithDefault returns a new [ColorPickerComponent] with the provided default color as an RGB integer from 0x000000 to 0xFFFFFF.
 func (c ColorPickerComponent) WithDefault(defaultColor int) ColorPickerComponent {
-	c.Default = defaultColor
+	c.Default = &defaultColor
 	return c
 }
 

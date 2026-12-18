@@ -390,7 +390,7 @@ func (d ModalSubmitInteractionData) ColorPicker(customID string) (ColorPickerCom
 	return ColorPickerComponent{}, false
 }
 
-// OptColor returns the selected color of the [ColorPickerComponent] with the given custom ID as a 24-bit RGB integer.
+// OptColor returns the selected color of the [ColorPickerComponent] with the given custom ID as an RGB integer.
 // The bool is false if the component was not found or no color was selected.
 func (d ModalSubmitInteractionData) OptColor(customID string) (int, bool) {
 	if colorPicker, ok := d.ColorPicker(customID); ok && colorPicker.Value != nil {
