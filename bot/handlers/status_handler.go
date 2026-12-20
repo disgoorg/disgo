@@ -1,9 +1,14 @@
 package handlers
 
 import (
+	"context"
+	"log/slog"
+	"time"
+
 	"github.com/disgoorg/disgo/bot"
 	"github.com/disgoorg/disgo/events"
 	"github.com/disgoorg/disgo/gateway"
+	"github.com/disgoorg/disgo/voice"
 )
 
 func gatewayHandlerRaw(client *bot.Client, sequenceNumber int, shardID int, event gateway.EventRaw) {
@@ -27,10 +32,39 @@ func gatewayHandlerReady(client *bot.Client, sequenceNumber int, shardID int, ev
 		client.Caches.SetGuildUnready(guild.ID, true)
 	}
 
+	closeStaleVoiceConns(client, shardID)
+
 	client.EventManager.DispatchEvent(&events.Ready{
 		GenericEvent: events.NewGenericEvent(client, sequenceNumber, shardID),
 		EventReady:   event,
 	})
+}
+
+// closeStaleVoiceConns closes the voice connections of the given shard.
+// A new gateway session drops all voice connections of the previous one without sending a voice state update for them.
+func closeStaleVoiceConns(client *bot.Client, shardID int) {
+	if client.VoiceManager == nil {
+		return
+	}
+
+	// collect first, closing removes the conn from the manager which locks it
+	var conns []voice.Conn
+	for conn := range client.VoiceManager.Conns() {
+		shard, err := client.Shard(conn.GuildID())
+		if err != nil || shard.ShardID() != shardID {
+			continue
+		}
+		conns = append(conns, conn)
+	}
+
+	for _, conn := range conns {
+		client.Logger.Debug("closing voice conn of previous gateway session", slog.Int64("guild_id", int64(conn.GuildID())))
+		go func() {
+			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+			defer cancel()
+			conn.Close(ctx)
+		}()
+	}
 }
 
 func gatewayHandlerResumed(client *bot.Client, sequenceNumber int, shardID int, _ gateway.EventData) {
