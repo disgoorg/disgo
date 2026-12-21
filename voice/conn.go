@@ -120,9 +120,9 @@ type connImpl struct {
 	// Only open after receiving a fresh pair so old state is never reused.
 	voiceStateReceived  bool
 	voiceServerReceived bool
-	// serverMoved is set when Discord ended the voice connection (4014/4022) while the bot stays in its channel.
+	// disconnected is set when Discord ended the voice connection (4014/4022), until the conn reconnects or is closed.
 	// If the channel's voice server changes (e.g. its region), only a voice server update follows, so that update alone reconnects.
-	serverMoved bool
+	disconnected bool
 
 	// speakingFlags are the flags last set with SetSpeaking, they are sent again on every new voice gateway connection.
 	speakingFlags SpeakingFlags
@@ -266,7 +266,7 @@ func (c *connImpl) HandleVoiceServerUpdate(update botgateway.EventVoiceServerUpd
 	c.state.Token = update.Token
 	c.state.Endpoint = *update.Endpoint
 	c.voiceServerReceived = true
-	if c.serverMoved && c.state.ChannelID != 0 {
+	if c.disconnected && c.state.ChannelID != 0 {
 		// The voice server changed while the bot stayed in its channel: no voice state update comes, the current one is still valid.
 		c.voiceStateReceived = true
 	}
@@ -294,6 +294,12 @@ func (c *connImpl) tryOpenGateway() {
 		ctx, cancel := context.WithTimeout(context.Background(), voiceReconnectTimeout)
 		defer cancel()
 		if err := c.gateway.Open(ctx, state); err != nil {
+			// Discord can end the call again while still connecting, e.g. when the region is changed twice.
+			var closeError *websocket.CloseError
+			if errors.As(err, &closeError) && (closeError.Code == GatewayCloseEventCodeDisconnected.Code || closeError.Code == GatewayCloseEventCodeCallTerminated.Code) {
+				c.handleDisconnected()
+				return
+			}
 			c.config.Logger.Error("error opening voice gateway", slog.Any("err", err))
 		}
 	}()
@@ -427,10 +433,16 @@ func (c *connImpl) handleGatewayClose(_ Gateway, err error) {
 //   - kicked or channel deleted: a voice state update without a channel closes the conn
 //   - main gateway session dropped: the bot client closes the conns of that shard when it gets a new session
 func (c *connImpl) handleDisconnected() {
-	c.stateMu.Lock()
-	c.serverMoved = true
-	c.stateMu.Unlock()
 	_ = c.udp.Close()
+
+	c.stateMu.Lock()
+	defer c.stateMu.Unlock()
+	c.disconnected = true
+	if c.voiceServerReceived && c.state.ChannelID != 0 {
+		// The voice server update arrived before the close, so nothing else follows.
+		c.voiceStateReceived = true
+		c.tryOpenGateway()
+	}
 }
 
 func (c *connImpl) Open(ctx context.Context, channelID snowflake.ID, selfMute bool, selfDeaf bool) error {
@@ -486,5 +498,5 @@ func (c *connImpl) closeAudioLocked() {
 func (c *connImpl) resetVoiceEventsLocked() {
 	c.voiceStateReceived = false
 	c.voiceServerReceived = false
-	c.serverMoved = false
+	c.disconnected = false
 }
