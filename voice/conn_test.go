@@ -3,10 +3,12 @@ package voice
 import (
 	"context"
 	"errors"
+	"log/slog"
 	"net"
 	"testing"
 	"time"
 
+	"github.com/disgoorg/godave"
 	"github.com/disgoorg/snowflake/v2"
 	"github.com/gorilla/websocket"
 
@@ -130,6 +132,76 @@ func TestVoiceGatewayWaitsForFreshStateAndServerUpdates(t *testing.T) {
 		}
 	case <-time.After(time.Second):
 		t.Fatal("gateway did not open after both fresh updates arrived")
+	}
+}
+
+func TestVoiceServerChangeReconnectsWithoutVoiceStateUpdate(t *testing.T) {
+	opened := make(chan State, 2)
+	conn := &connImpl{
+		config:         testConnConfig(),
+		state:          State{GuildID: 1, UserID: 2},
+		gateway:        &gatewayStub{opened: opened},
+		udp:            &udpConnStub{},
+		dave:           godave.NewNoopSession(slog.New(slog.DiscardHandler), "2", nil),
+		removeConnFunc: func() {},
+	}
+
+	channelID := snowflake.ID(3)
+	endpoint := "eze.discord.media"
+	conn.HandleVoiceStateUpdate(botgateway.EventVoiceStateUpdate{VoiceState: discord.VoiceState{
+		GuildID:   1,
+		UserID:    2,
+		ChannelID: &channelID,
+		SessionID: "session",
+	}})
+	conn.HandleVoiceServerUpdate(botgateway.EventVoiceServerUpdate{GuildID: 1, Token: "token", Endpoint: &endpoint})
+	<-opened
+
+	// Changing the channel's region: Discord ends the call with 4022 and only
+	// sends a voice server update for the new server, the voice state stays.
+	conn.handleGatewayClose(nil, &websocket.CloseError{Code: GatewayCloseEventCodeCallTerminated.Code})
+	newEndpoint := "hkg.discord.media"
+	conn.HandleVoiceServerUpdate(botgateway.EventVoiceServerUpdate{GuildID: 1, Token: "new-token", Endpoint: &newEndpoint})
+
+	select {
+	case state := <-opened:
+		if state.Endpoint != newEndpoint || state.Token != "new-token" || state.ChannelID != channelID || state.SessionID != "session" {
+			t.Fatalf("reconnected with the wrong state: %+v", state)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("did not reconnect to the new voice server")
+	}
+}
+
+func TestVoiceServerUpdateAloneDoesNotReopenWithoutDisconnect(t *testing.T) {
+	opened := make(chan State, 2)
+	conn := &connImpl{
+		config:         testConnConfig(),
+		state:          State{GuildID: 1, UserID: 2},
+		gateway:        &gatewayStub{opened: opened},
+		udp:            &udpConnStub{},
+		dave:           godave.NewNoopSession(slog.New(slog.DiscardHandler), "2", nil),
+		removeConnFunc: func() {},
+	}
+
+	channelID := snowflake.ID(3)
+	endpoint := "eze.discord.media"
+	conn.HandleVoiceStateUpdate(botgateway.EventVoiceStateUpdate{VoiceState: discord.VoiceState{
+		GuildID:   1,
+		UserID:    2,
+		ChannelID: &channelID,
+		SessionID: "session",
+	}})
+	conn.HandleVoiceServerUpdate(botgateway.EventVoiceServerUpdate{GuildID: 1, Token: "token", Endpoint: &endpoint})
+	<-opened
+
+	// The voice connection is still up, so another server update alone must not reopen it.
+	conn.HandleVoiceServerUpdate(botgateway.EventVoiceServerUpdate{GuildID: 1, Token: "token", Endpoint: &endpoint})
+
+	select {
+	case state := <-opened:
+		t.Fatalf("reopened on a repeated server update: %+v", state)
+	case <-time.After(100 * time.Millisecond):
 	}
 }
 

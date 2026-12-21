@@ -120,6 +120,9 @@ type connImpl struct {
 	// Only open after receiving a fresh pair so old state is never reused.
 	voiceStateReceived  bool
 	voiceServerReceived bool
+	// serverMoved is set when Discord ended the voice connection (4014/4022) while the bot stays in its channel.
+	// If the channel's voice server changes (e.g. its region), only a voice server update follows, so that update alone reconnects.
+	serverMoved bool
 
 	// speakingFlags are the flags last set with SetSpeaking, they are sent again on every new voice gateway connection.
 	speakingFlags SpeakingFlags
@@ -263,6 +266,10 @@ func (c *connImpl) HandleVoiceServerUpdate(update botgateway.EventVoiceServerUpd
 	c.state.Token = update.Token
 	c.state.Endpoint = *update.Endpoint
 	c.voiceServerReceived = true
+	if c.serverMoved && c.state.ChannelID != 0 {
+		// The voice server changed while the bot stayed in its channel: no voice state update comes, the current one is still valid.
+		c.voiceStateReceived = true
+	}
 	c.tryOpenGateway()
 }
 
@@ -416,9 +423,13 @@ func (c *connImpl) handleGatewayClose(_ Gateway, err error) {
 // handleDisconnected handles the voice gateway being closed with [GatewayCloseEventCodeDisconnected] or [GatewayCloseEventCodeCallTerminated].
 // Discord also sends these when the bot is moved to another channel, so the conn is kept and waits for what follows:
 //   - moved: a voice state update with the new channel and a voice server update connect to the new voice server
+//   - voice server changed (e.g. the channel's region): only a voice server update follows, the voice state stays the same
 //   - kicked or channel deleted: a voice state update without a channel closes the conn
 //   - main gateway session dropped: the bot client closes the conns of that shard when it gets a new session
 func (c *connImpl) handleDisconnected() {
+	c.stateMu.Lock()
+	c.serverMoved = true
+	c.stateMu.Unlock()
 	_ = c.udp.Close()
 }
 
@@ -475,4 +486,5 @@ func (c *connImpl) closeAudioLocked() {
 func (c *connImpl) resetVoiceEventsLocked() {
 	c.voiceStateReceived = false
 	c.voiceServerReceived = false
+	c.serverMoved = false
 }
