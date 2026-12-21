@@ -46,8 +46,9 @@ type config struct {
 	Caches          cache.Caches
 	CacheConfigOpts []cache.ConfigOpt
 
-	MemberChunkingManager MemberChunkingManager
-	MemberChunkingFilter  MemberChunkingFilter
+	MemberChunkingManager           MemberChunkingManager
+	MemberChunkingFilter            MemberChunkingFilter
+	MemberChunkingManagerConfigOpts []MemberChunkingManagerConfigOpt
 }
 
 // ConfigOpt is a type alias for a function that takes a config and is used to configure your [Client].
@@ -230,6 +231,13 @@ func WithMemberChunkingFilter(memberChunkingFilter MemberChunkingFilter) ConfigO
 	}
 }
 
+// WithMemberChunkingManagerConfigOpts lets you configure the default [MemberChunkingManager].
+func WithMemberChunkingManagerConfigOpts(opts ...MemberChunkingManagerConfigOpt) ConfigOpt {
+	return func(config *config) {
+		config.MemberChunkingManagerConfigOpts = append(config.MemberChunkingManagerConfigOpts, opts...)
+	}
+}
+
 // WithVoiceManager lets you inject your own [voice.Manager].
 func WithVoiceManager(voiceManager voice.Manager) ConfigOpt {
 	return func(config *config) {
@@ -379,7 +387,7 @@ func BuildClient(
 	client.HTTPServer = cfg.HTTPServer
 
 	if cfg.MemberChunkingManager == nil {
-		cfg.MemberChunkingManager = NewMemberChunkingManager(client, cfg.Logger, cfg.MemberChunkingFilter)
+		cfg.MemberChunkingManager = NewMemberChunkingManager(client, cfg.Logger, cfg.MemberChunkingFilter, cfg.MemberChunkingManagerConfigOpts...)
 	}
 	client.MemberChunkingManager = cfg.MemberChunkingManager
 

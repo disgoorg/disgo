@@ -1,9 +1,6 @@
 package handlers
 
 import (
-	"context"
-	"log/slog"
-
 	"github.com/disgoorg/snowflake/v2"
 
 	"github.com/disgoorg/disgo/bot"
@@ -87,19 +84,7 @@ func gatewayHandlerGuildCreate(client *bot.Client, sequenceNumber int, shardID i
 				GenericEvent: events.NewGenericEvent(client, sequenceNumber, shardID),
 			})
 		}
-		if client.MemberChunkingManager.MemberChunkingFilter()(event.ID) {
-			go func() {
-				shard, err := client.Shard(event.ID)
-				if err != nil {
-					client.Logger.Error("failed to get shard of guild on guild_create", slog.Any("err", err))
-					return
-				}
-				if _, err := client.MemberChunkingManager.RequestMembersWithQuery(context.Background(), event.ID, shard.Intents().Has(gateway.IntentGuildPresences), "", 0); err != nil {
-					client.Logger.Error("failed to chunk guild on guild_create", slog.Any("err", err))
-				}
-			}()
-		}
-
+		chunkGuildOnCreate(client, event.ID)
 		return
 	}
 	if wasUnavailable {
@@ -113,6 +98,15 @@ func gatewayHandlerGuildCreate(client *bot.Client, sequenceNumber int, shardID i
 			GenericGuild: genericGuildEvent,
 			Guild:        event.CacheGuild,
 		})
+	}
+	chunkGuildOnCreate(client, event.ID)
+}
+
+// chunkGuildOnCreate lets the [bot.MemberChunkingManager] chunk the guild.
+// Every GUILD_CREATE replaces the guild's cached members, so it runs for ready, available and joined guilds alike.
+func chunkGuildOnCreate(client *bot.Client, guildID snowflake.ID) {
+	if client.MemberChunkingManager != nil {
+		client.MemberChunkingManager.HandleGuildCreate(guildID)
 	}
 }
 
