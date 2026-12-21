@@ -1,9 +1,10 @@
 package discord
 
 import (
-	"slices"
+	"encoding/json/jsontext"
+	"encoding/json/v2"
 
-	"github.com/disgoorg/json/v2"
+	"github.com/disgoorg/disgo/internal/jsonhelper"
 )
 
 // ApplicationCommandOptionType specifies the type of an [ApplicationCommandOption].
@@ -40,9 +41,11 @@ const (
 // ApplicationCommandOption is an option (parameter, subcommand or subcommand group) of a [SlashCommand].
 // Required options must be listed before optional options.
 //
+// Unmarshalling JSON into an ApplicationCommandOption needs [UnmarshalOptions]. disgo types containing an ApplicationCommandOption apply them on their own.
+//
 // See: https://discord.com/developers/docs/interactions/application-commands#application-command-object-application-command-option-structure
 type ApplicationCommandOption interface {
-	json.Marshaler
+	json.MarshalerTo
 	// Type returns the [ApplicationCommandOptionType] of the option.
 	Type() ApplicationCommandOptionType
 	// OptionName returns the 1-32 character name of the option.
@@ -52,28 +55,21 @@ type ApplicationCommandOption interface {
 	applicationCommandOption()
 }
 
-// UnmarshalApplicationCommandOption is a helper struct to unmarshal an [ApplicationCommandOption] into its concrete type.
-type UnmarshalApplicationCommandOption struct {
-	ApplicationCommandOption
-}
-
-// UnmarshalJSON implements json.Unmarshaler.
+// unmarshalApplicationCommandOption unmarshals the next value of dec into the concrete [ApplicationCommandOption] type.
 // It unmarshals the [ApplicationCommandOption] into the concrete type depending on its [ApplicationCommandOptionType].
-func (u *UnmarshalApplicationCommandOption) UnmarshalJSON(data []byte) error {
-	var oType struct {
-		Type ApplicationCommandOptionType `json:"type"`
+func unmarshalApplicationCommandOption(dec *jsontext.Decoder) (ApplicationCommandOption, error) {
+	data, err := dec.ReadValue()
+	if err != nil {
+		return nil, err
+	}
+	var oType ApplicationCommandOptionType
+	if err := jsonhelper.UnmarshalField(data, "type", &oType); err != nil {
+		return nil, err
 	}
 
-	if err := json.Unmarshal(data, &oType); err != nil {
-		return err
-	}
+	var applicationCommandOption ApplicationCommandOption
 
-	var (
-		applicationCommandOption ApplicationCommandOption
-		err                      error
-	)
-
-	switch oType.Type {
+	switch oType {
 	case ApplicationCommandOptionTypeSubCommand:
 		var v ApplicationCommandOptionSubCommand
 		err = json.Unmarshal(data, &v)
@@ -136,11 +132,10 @@ func (u *UnmarshalApplicationCommandOption) UnmarshalJSON(data []byte) error {
 	}
 
 	if err != nil {
-		return err
+		return nil, err
 	}
 
-	u.ApplicationCommandOption = applicationCommandOption
-	return nil
+	return applicationCommandOption, nil
 }
 
 var _ ApplicationCommandOption = (*ApplicationCommandOptionSubCommand)(nil)
@@ -163,10 +158,10 @@ type ApplicationCommandOptionSubCommand struct {
 	Options []ApplicationCommandOption `json:"options,omitempty"`
 }
 
-// MarshalJSON implements json.Marshaler.
-func (o ApplicationCommandOptionSubCommand) MarshalJSON() ([]byte, error) {
+// MarshalJSONTo implements [json.MarshalerTo].
+func (o ApplicationCommandOptionSubCommand) MarshalJSONTo(enc *jsontext.Encoder) error {
 	type applicationCommandOptionSubCommand ApplicationCommandOptionSubCommand
-	return json.Marshal(struct {
+	return json.MarshalEncode(enc, struct {
 		Type ApplicationCommandOptionType `json:"type"`
 		applicationCommandOptionSubCommand
 	}{
@@ -175,27 +170,11 @@ func (o ApplicationCommandOptionSubCommand) MarshalJSON() ([]byte, error) {
 	})
 }
 
-// UnmarshalJSON implements json.Unmarshaler.
-func (o *ApplicationCommandOptionSubCommand) UnmarshalJSON(data []byte) error {
+// UnmarshalJSONFrom implements [json.UnmarshalerFrom].
+func (o *ApplicationCommandOptionSubCommand) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	type applicationCommandOptionSubCommand ApplicationCommandOptionSubCommand
-	var v struct {
-		Options []UnmarshalApplicationCommandOption `json:"options"`
-		applicationCommandOptionSubCommand
-	}
-	if err := json.Unmarshal(data, &v); err != nil {
-		return err
-	}
-
-	*o = ApplicationCommandOptionSubCommand(v.applicationCommandOptionSubCommand)
-
-	if len(v.Options) > 0 {
-		o.Options = make([]ApplicationCommandOption, len(v.Options))
-		for i := range v.Options {
-			o.Options[i] = v.Options[i].ApplicationCommandOption
-		}
-	}
-
-	return nil
+	*o = ApplicationCommandOptionSubCommand{}
+	return json.UnmarshalDecode(dec, (*applicationCommandOptionSubCommand)(o), UnmarshalOptions)
 }
 
 // OptionName returns the name of the option.
@@ -235,10 +214,10 @@ type ApplicationCommandOptionSubCommandGroup struct {
 	Options []ApplicationCommandOptionSubCommand `json:"options,omitempty"`
 }
 
-// MarshalJSON implements json.Marshaler.
-func (o ApplicationCommandOptionSubCommandGroup) MarshalJSON() ([]byte, error) {
+// MarshalJSONTo implements [json.MarshalerTo].
+func (o ApplicationCommandOptionSubCommandGroup) MarshalJSONTo(enc *jsontext.Encoder) error {
 	type applicationCommandOptionSubCommandGroup ApplicationCommandOptionSubCommandGroup
-	return json.Marshal(struct {
+	return json.MarshalEncode(enc, struct {
 		Type ApplicationCommandOptionType `json:"type"`
 		applicationCommandOptionSubCommandGroup
 	}{
@@ -281,22 +260,22 @@ type ApplicationCommandOptionString struct {
 	// Values follow the same restrictions as Description.
 	DescriptionLocalizations map[Locale]string `json:"description_localizations,omitempty"`
 	// Required is whether the parameter is required or optional, default false.
-	Required bool `json:"required,omitempty"`
+	Required bool `json:"required,omitzero"`
 	// Choices are the choices ([ApplicationCommandOptionChoiceString]) for the user to pick from, max 25.
 	Choices []ApplicationCommandOptionChoiceString `json:"choices,omitempty"`
 	// Autocomplete is whether autocomplete interactions are enabled for this option.
 	// It may not be set to true if [ApplicationCommandOptionString.Choices] are present.
-	Autocomplete bool `json:"autocomplete,omitempty"`
+	Autocomplete bool `json:"autocomplete,omitzero"`
 	// MinLength is the minimum allowed length (minimum of 0, maximum of 6000).
-	MinLength *int `json:"min_length,omitempty"`
+	MinLength *int `json:"min_length,omitzero"`
 	// MaxLength is the maximum allowed length (minimum of 1, maximum of 6000).
-	MaxLength *int `json:"max_length,omitempty"`
+	MaxLength *int `json:"max_length,omitzero"`
 }
 
-// MarshalJSON implements json.Marshaler.
-func (o ApplicationCommandOptionString) MarshalJSON() ([]byte, error) {
+// MarshalJSONTo implements [json.MarshalerTo].
+func (o ApplicationCommandOptionString) MarshalJSONTo(enc *jsontext.Encoder) error {
 	type applicationCommandOptionString ApplicationCommandOptionString
-	return json.Marshal(struct {
+	return json.MarshalEncode(enc, struct {
 		Type ApplicationCommandOptionType `json:"type"`
 		applicationCommandOptionString
 	}{
@@ -339,22 +318,22 @@ type ApplicationCommandOptionInt struct {
 	// Values follow the same restrictions as Description.
 	DescriptionLocalizations map[Locale]string `json:"description_localizations,omitempty"`
 	// Required is whether the parameter is required or optional, default false.
-	Required bool `json:"required,omitempty"`
+	Required bool `json:"required,omitzero"`
 	// Choices are the choices ([ApplicationCommandOptionChoiceInt]) for the user to pick from, max 25.
 	Choices []ApplicationCommandOptionChoiceInt `json:"choices,omitempty"`
 	// Autocomplete is whether autocomplete interactions are enabled for this option.
 	// It may not be set to true if [ApplicationCommandOptionInt.Choices] are present.
-	Autocomplete bool `json:"autocomplete,omitempty"`
+	Autocomplete bool `json:"autocomplete,omitzero"`
 	// MinValue is the minimum value permitted.
-	MinValue *int `json:"min_value,omitempty"`
+	MinValue *int `json:"min_value,omitzero"`
 	// MaxValue is the maximum value permitted.
-	MaxValue *int `json:"max_value,omitempty"`
+	MaxValue *int `json:"max_value,omitzero"`
 }
 
-// MarshalJSON implements json.Marshaler.
-func (o ApplicationCommandOptionInt) MarshalJSON() ([]byte, error) {
+// MarshalJSONTo implements [json.MarshalerTo].
+func (o ApplicationCommandOptionInt) MarshalJSONTo(enc *jsontext.Encoder) error {
 	type applicationCommandOptionInt ApplicationCommandOptionInt
-	return json.Marshal(struct {
+	return json.MarshalEncode(enc, struct {
 		Type ApplicationCommandOptionType `json:"type"`
 		applicationCommandOptionInt
 	}{
@@ -397,13 +376,13 @@ type ApplicationCommandOptionBool struct {
 	// Values follow the same restrictions as Description.
 	DescriptionLocalizations map[Locale]string `json:"description_localizations,omitempty"`
 	// Required is whether the parameter is required or optional, default false.
-	Required bool `json:"required,omitempty"`
+	Required bool `json:"required,omitzero"`
 }
 
-// MarshalJSON implements json.Marshaler.
-func (o ApplicationCommandOptionBool) MarshalJSON() ([]byte, error) {
+// MarshalJSONTo implements [json.MarshalerTo].
+func (o ApplicationCommandOptionBool) MarshalJSONTo(enc *jsontext.Encoder) error {
 	type applicationCommandOptionBool ApplicationCommandOptionBool
-	return json.Marshal(struct {
+	return json.MarshalEncode(enc, struct {
 		Type ApplicationCommandOptionType `json:"type"`
 		applicationCommandOptionBool
 	}{
@@ -446,13 +425,13 @@ type ApplicationCommandOptionUser struct {
 	// Values follow the same restrictions as Description.
 	DescriptionLocalizations map[Locale]string `json:"description_localizations,omitempty"`
 	// Required is whether the parameter is required or optional, default false.
-	Required bool `json:"required,omitempty"`
+	Required bool `json:"required,omitzero"`
 }
 
-// MarshalJSON implements json.Marshaler.
-func (o ApplicationCommandOptionUser) MarshalJSON() ([]byte, error) {
+// MarshalJSONTo implements [json.MarshalerTo].
+func (o ApplicationCommandOptionUser) MarshalJSONTo(enc *jsontext.Encoder) error {
 	type applicationCommandOptionUser ApplicationCommandOptionUser
-	return json.Marshal(struct {
+	return json.MarshalEncode(enc, struct {
 		Type ApplicationCommandOptionType `json:"type"`
 		applicationCommandOptionUser
 	}{
@@ -495,15 +474,15 @@ type ApplicationCommandOptionChannel struct {
 	// Values follow the same restrictions as Description.
 	DescriptionLocalizations map[Locale]string `json:"description_localizations,omitempty"`
 	// Required is whether the parameter is required or optional, default false.
-	Required bool `json:"required,omitempty"`
+	Required bool `json:"required,omitzero"`
 	// ChannelTypes restricts the channels shown to these channel types ([ChannelType]).
 	ChannelTypes []ChannelType `json:"channel_types,omitempty"`
 }
 
-// MarshalJSON implements json.Marshaler.
-func (o ApplicationCommandOptionChannel) MarshalJSON() ([]byte, error) {
+// MarshalJSONTo implements [json.MarshalerTo].
+func (o ApplicationCommandOptionChannel) MarshalJSONTo(enc *jsontext.Encoder) error {
 	type applicationCommandOptionChannel ApplicationCommandOptionChannel
-	return json.Marshal(struct {
+	return json.MarshalEncode(enc, struct {
 		Type ApplicationCommandOptionType `json:"type"`
 		applicationCommandOptionChannel
 	}{
@@ -546,13 +525,13 @@ type ApplicationCommandOptionRole struct {
 	// Values follow the same restrictions as Description.
 	DescriptionLocalizations map[Locale]string `json:"description_localizations,omitempty"`
 	// Required is whether the parameter is required or optional, default false.
-	Required bool `json:"required,omitempty"`
+	Required bool `json:"required,omitzero"`
 }
 
-// MarshalJSON implements json.Marshaler.
-func (o ApplicationCommandOptionRole) MarshalJSON() ([]byte, error) {
+// MarshalJSONTo implements [json.MarshalerTo].
+func (o ApplicationCommandOptionRole) MarshalJSONTo(enc *jsontext.Encoder) error {
 	type applicationCommandOptionRole ApplicationCommandOptionRole
-	return json.Marshal(struct {
+	return json.MarshalEncode(enc, struct {
 		Type ApplicationCommandOptionType `json:"type"`
 		applicationCommandOptionRole
 	}{
@@ -595,13 +574,13 @@ type ApplicationCommandOptionMentionable struct {
 	// Values follow the same restrictions as Description.
 	DescriptionLocalizations map[Locale]string `json:"description_localizations,omitempty"`
 	// Required is whether the parameter is required or optional, default false.
-	Required bool `json:"required,omitempty"`
+	Required bool `json:"required,omitzero"`
 }
 
-// MarshalJSON implements json.Marshaler.
-func (o ApplicationCommandOptionMentionable) MarshalJSON() ([]byte, error) {
+// MarshalJSONTo implements [json.MarshalerTo].
+func (o ApplicationCommandOptionMentionable) MarshalJSONTo(enc *jsontext.Encoder) error {
 	type applicationCommandOptionMentionable ApplicationCommandOptionMentionable
-	return json.Marshal(struct {
+	return json.MarshalEncode(enc, struct {
 		Type ApplicationCommandOptionType `json:"type"`
 		applicationCommandOptionMentionable
 	}{
@@ -644,22 +623,22 @@ type ApplicationCommandOptionFloat struct {
 	// Values follow the same restrictions as Description.
 	DescriptionLocalizations map[Locale]string `json:"description_localizations,omitempty"`
 	// Required is whether the parameter is required or optional, default false.
-	Required bool `json:"required,omitempty"`
+	Required bool `json:"required,omitzero"`
 	// Choices are the choices ([ApplicationCommandOptionChoiceFloat]) for the user to pick from, max 25.
 	Choices []ApplicationCommandOptionChoiceFloat `json:"choices,omitempty"`
 	// Autocomplete is whether autocomplete interactions are enabled for this option.
 	// It may not be set to true if [ApplicationCommandOptionFloat.Choices] are present.
-	Autocomplete bool `json:"autocomplete,omitempty"`
+	Autocomplete bool `json:"autocomplete,omitzero"`
 	// MinValue is the minimum value permitted.
-	MinValue *float64 `json:"min_value,omitempty"`
+	MinValue *float64 `json:"min_value,omitzero"`
 	// MaxValue is the maximum value permitted.
-	MaxValue *float64 `json:"max_value,omitempty"`
+	MaxValue *float64 `json:"max_value,omitzero"`
 }
 
-// MarshalJSON implements json.Marshaler.
-func (o ApplicationCommandOptionFloat) MarshalJSON() ([]byte, error) {
+// MarshalJSONTo implements [json.MarshalerTo].
+func (o ApplicationCommandOptionFloat) MarshalJSONTo(enc *jsontext.Encoder) error {
 	type applicationCommandOptionFloat ApplicationCommandOptionFloat
-	return json.Marshal(struct {
+	return json.MarshalEncode(enc, struct {
 		Type ApplicationCommandOptionType `json:"type"`
 		applicationCommandOptionFloat
 	}{
@@ -777,16 +756,16 @@ type ApplicationCommandOptionAttachment struct {
 	// Values follow the same restrictions as Description.
 	DescriptionLocalizations map[Locale]string `json:"description_localizations,omitempty"`
 	// Required is whether the parameter is required or optional, default false.
-	Required bool `json:"required,omitempty"`
+	Required bool `json:"required,omitzero"`
 	// FileTypes are the file types ([FileType]) to filter for; can be [FileTypeGroupImage], [FileTypeGroupVideo], [FileTypeGroupAudio],
 	// or any dot-prefixed extension such as ".pdf"; max 10. It only matches against the file extension.
 	FileTypes []FileType `json:"file_types,omitempty"`
 }
 
-// MarshalJSON implements json.Marshaler.
-func (o ApplicationCommandOptionAttachment) MarshalJSON() ([]byte, error) {
+// MarshalJSONTo implements [json.MarshalerTo].
+func (o ApplicationCommandOptionAttachment) MarshalJSONTo(enc *jsontext.Encoder) error {
 	type applicationCommandOptionAttachment ApplicationCommandOptionAttachment
-	return json.Marshal(struct {
+	return json.MarshalEncode(enc, struct {
 		Type ApplicationCommandOptionType `json:"type"`
 		applicationCommandOptionAttachment
 	}{
@@ -824,29 +803,33 @@ type UnknownApplicationCommandOption struct {
 	// Description is the description of the option.
 	Description string `json:"description"`
 	// Data is the full raw JSON payload of the option.
-	Data json.RawMessage `json:"-"`
+	Data jsontext.Value `json:"-"`
 }
 
-// UnmarshalJSON implements json.Unmarshaler.
-func (o *UnknownApplicationCommandOption) UnmarshalJSON(data []byte) error {
+// UnmarshalJSONFrom implements [json.UnmarshalerFrom].
+func (o *UnknownApplicationCommandOption) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
+	data, err := dec.ReadValue()
+	if err != nil {
+		return err
+	}
 	type unknownApplicationCommandOption UnknownApplicationCommandOption
 	var v unknownApplicationCommandOption
 	if err := json.Unmarshal(data, &v); err != nil {
 		return err
 	}
 	*o = UnknownApplicationCommandOption(v)
-	o.Data = slices.Clone(data)
+	o.Data = data.Clone()
 	return nil
 }
 
-// MarshalJSON implements json.Marshaler.
+// MarshalJSONTo implements [json.MarshalerTo].
 // It returns Data if present, otherwise the known fields are marshalled.
-func (o UnknownApplicationCommandOption) MarshalJSON() ([]byte, error) {
+func (o UnknownApplicationCommandOption) MarshalJSONTo(enc *jsontext.Encoder) error {
 	if len(o.Data) > 0 {
-		return o.Data, nil
+		return enc.WriteValue(o.Data)
 	}
 	type unknownApplicationCommandOption UnknownApplicationCommandOption
-	return json.Marshal(unknownApplicationCommandOption(o))
+	return json.MarshalEncode(enc, unknownApplicationCommandOption(o))
 }
 
 // OptionName returns the name of the option.

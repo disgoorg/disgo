@@ -2,12 +2,11 @@ package discord
 
 import (
 	"bytes"
+	"encoding/json/v2"
 	"fmt"
 	"io"
 	"mime/multipart"
 	"net/textproto"
-
-	"github.com/disgoorg/json/v2"
 
 	"github.com/disgoorg/disgo/internal/flags"
 )

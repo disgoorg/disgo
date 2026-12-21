@@ -1,13 +1,14 @@
 package discord
 
 import (
+	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"fmt"
 	"slices"
 	"strconv"
 	"strings"
 	"time"
 
-	"github.com/disgoorg/json/v2"
 	"github.com/disgoorg/omit"
 	"github.com/disgoorg/snowflake/v2"
 
@@ -39,7 +40,7 @@ type Application struct {
 	// Name is the name of the app.
 	Name string `json:"name"`
 	// Icon is the icon hash of the app.
-	Icon *string `json:"icon,omitempty"`
+	Icon *string `json:"icon,omitzero"`
 	// Description is the description of the app.
 	Description string `json:"description"`
 	// RPCOrigins is the list of RPC origin URLs, if RPC is enabled.
@@ -49,52 +50,52 @@ type Application struct {
 	// BotRequireCodeGrant is whether the app's bot will only join upon completion of the full OAuth2 code grant flow.
 	BotRequireCodeGrant bool `json:"bot_require_code_grant"`
 	// Bot is the partial [User] for the bot user associated with the app.
-	Bot *User `json:"bot,omitempty"`
+	Bot *User `json:"bot,omitzero"`
 	// TermsOfServiceURL is the URL of the app's Terms of Service.
-	TermsOfServiceURL *string `json:"terms_of_service_url,omitempty"`
+	TermsOfServiceURL *string `json:"terms_of_service_url,omitzero"`
 	// PrivacyPolicyURL is the URL of the app's Privacy Policy.
-	PrivacyPolicyURL *string `json:"privacy_policy_url,omitempty"`
+	PrivacyPolicyURL *string `json:"privacy_policy_url,omitzero"`
 	// CustomInstallURL is the default custom authorization URL for the app, if enabled.
-	CustomInstallURL *string `json:"custom_install_url,omitempty"`
+	CustomInstallURL *string `json:"custom_install_url,omitzero"`
 	// InstallParams are the [InstallParams] for the app's default in-app authorization link, if enabled.
 	InstallParams *InstallParams `json:"install_params"`
 	// Tags is the list of tags describing the content and functionality of the app. Max of 5 tags.
 	Tags []string `json:"tags"`
 	// Owner is the partial [User] for the owner of the app.
-	Owner *User `json:"owner,omitempty"`
+	Owner *User `json:"owner,omitzero"`
 	// VerifyKey is the hex encoded key for verification in interactions and the GameSDK's GetTicket.
 	VerifyKey string `json:"verify_key"`
 	// Team is the [Team] the app belongs to, if it belongs to a team.
-	Team *Team `json:"team,omitempty"`
+	Team *Team `json:"team,omitzero"`
 	// GuildID is the ID of the [Guild] associated with the app. For example, a developer support server.
-	GuildID *snowflake.ID `json:"guild_id,omitempty"`
+	GuildID *snowflake.ID `json:"guild_id,omitzero"`
 	// Guild is the partial [Guild] object of the associated guild.
-	Guild *Guild `json:"guild,omitempty"`
+	Guild *Guild `json:"guild,omitzero"`
 	// PrimarySkuID is the ID of the "Game [SKU]" that is created, if this app is a game sold on Discord and it exists.
-	PrimarySkuID *snowflake.ID `json:"primary_sku_id,omitempty"`
+	PrimarySkuID *snowflake.ID `json:"primary_sku_id,omitzero"`
 	// Slug is the URL slug that links to the store page, if this app is a game sold on Discord.
-	Slug *string `json:"slug,omitempty"`
+	Slug *string `json:"slug,omitzero"`
 	// CoverImage is the app's default rich presence invite cover image hash.
-	CoverImage *string `json:"cover_image,omitempty"`
+	CoverImage *string `json:"cover_image,omitzero"`
 	// Flags is the app's public [ApplicationFlags]. Values with bits beyond bit 30 arrive in "flags_new" and override "flags".
-	Flags ApplicationFlags `json:"flags,omitempty"`
+	Flags ApplicationFlags `json:"flags,omitzero"`
 	// ApproximateGuildCount is the approximate count of guilds ([Guild]) the app has been added to.
-	ApproximateGuildCount *int `json:"approximate_guild_count,omitempty"`
+	ApproximateGuildCount *int `json:"approximate_guild_count,omitzero"`
 	// ApproximateUserInstallCount is the approximate count of users ([User]) that have installed the app
 	// (authorized with [OAuth2ScopeApplicationsCommands] as a scope).
-	ApproximateUserInstallCount *int `json:"approximate_user_install_count,omitempty"`
+	ApproximateUserInstallCount *int `json:"approximate_user_install_count,omitzero"`
 	// ApproximateUserAuthorizationCount is the approximate count of users ([User]) that have OAuth2 authorizations for the app.
-	ApproximateUserAuthorizationCount *int `json:"approximate_user_authorization_count,omitempty"`
+	ApproximateUserAuthorizationCount *int `json:"approximate_user_authorization_count,omitzero"`
 	// RedirectURIs are the redirect URIs for the app.
 	RedirectURIs []string `json:"redirect_uris,omitempty"`
 	// InteractionsEndpointURL is the interactions endpoint URL for the app.
-	InteractionsEndpointURL *string `json:"interactions_endpoint_url,omitempty"`
+	InteractionsEndpointURL *string `json:"interactions_endpoint_url,omitzero"`
 	// RoleConnectionsVerificationURL is the role connection verification URL for the app.
 	RoleConnectionsVerificationURL *string `json:"role_connections_verification_url"`
 	// EventWebhooksURL is the event webhooks URL for the app to receive webhook events.
-	EventWebhooksURL *string `json:"event_webhooks_url,omitempty"`
+	EventWebhooksURL *string `json:"event_webhooks_url,omitzero"`
 	// EventWebhooksStatus is whether webhook events are enabled for the app. See [ApplicationEventWebhookStatus].
-	EventWebhooksStatus ApplicationEventWebhookStatus `json:"event_webhooks_status,omitempty"`
+	EventWebhooksStatus ApplicationEventWebhookStatus `json:"event_webhooks_status,omitzero"`
 	// EventWebhooksTypes is the list of webhook event types the app subscribes to.
 	EventWebhooksTypes []string `json:"event_webhooks_types,omitempty"`
 	// IntegrationTypesConfig are the default scopes and permissions for each supported installation context.
@@ -102,15 +103,21 @@ type Application struct {
 	IntegrationTypesConfig ApplicationIntegrationTypesConfig `json:"integration_types_config"`
 }
 
-// UnmarshalJSON implements json.Unmarshaler.
+// UnmarshalJSONFrom implements [json.UnmarshalerFrom].
 // It also reads "flags_new" which overrides "flags" if present.
-func (a *Application) UnmarshalJSON(data []byte) error {
+func (a *Application) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	type application Application
-	if err := json.Unmarshal(data, (*application)(a)); err != nil {
+	v := struct {
+		*application
+		FlagsNew *string `json:"flags_new"`
+	}{
+		application: (*application)(a),
+	}
+	if err := json.UnmarshalDecode(dec, &v); err != nil {
 		return err
 	}
 
-	f, err := unmarshalFlagsNew(data, a.Flags)
+	f, err := parseFlagsNew(v.FlagsNew, a.Flags)
 	if err != nil {
 		return err
 	}
@@ -118,15 +125,12 @@ func (a *Application) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
-func unmarshalFlagsNew(data any, flags ApplicationFlags) (ApplicationFlags, error) {
-	var v struct {
-		FlagsNew *string `json:"flags_new,omitempty"`
-	}
-	if err := json.Unmarshal(data.([]byte), &v); err != nil || v.FlagsNew == nil {
-		return flags, err
+func parseFlagsNew(flagsNew *string, flags ApplicationFlags) (ApplicationFlags, error) {
+	if flagsNew == nil {
+		return flags, nil
 	}
 
-	parsed, err := strconv.ParseInt(*v.FlagsNew, 10, 64)
+	parsed, err := strconv.ParseInt(*flagsNew, 10, 64)
 	if err != nil {
 		return flags, err
 	}
@@ -162,34 +166,34 @@ func (a Application) CreatedAt() time.Time {
 // See: https://discord.com/developers/docs/resources/application#edit-current-application-json-params
 type ApplicationUpdate struct {
 	// CustomInstallURL is the default custom authorization URL for the app, if enabled.
-	CustomInstallURL *string `json:"custom_install_url,omitempty"`
+	CustomInstallURL *string `json:"custom_install_url,omitzero"`
 	// Description is the description of the app.
-	Description *string `json:"description,omitempty"`
+	Description *string `json:"description,omitzero"`
 	// RoleConnectionsVerificationURL is the role connection verification URL for the app.
-	RoleConnectionsVerificationURL *string `json:"role_connections_verification_url,omitempty"`
+	RoleConnectionsVerificationURL *string `json:"role_connections_verification_url,omitzero"`
 	// InstallParams are the [InstallParams] for the app's default in-app authorization link, if enabled.
-	InstallParams *InstallParams `json:"install_params,omitempty"`
+	InstallParams *InstallParams `json:"install_params,omitzero"`
 	// Flags are the app's public [ApplicationFlags].
 	// Only limited intent flags ([ApplicationFlagGatewayPresenceLimited], [ApplicationFlagGatewayGuildMemberLimited],
 	// and [ApplicationFlagGatewayMessageContentLimited]) can be updated via the API.
-	Flags *ApplicationFlags `json:"flags,omitempty"`
+	Flags *ApplicationFlags `json:"flags,omitzero"`
 	// Icon is the [Icon] for the app.
 	Icon omit.Omit[*Icon] `json:"icon,omitzero"`
 	// CoverImage is the default rich presence invite cover image [Icon] for the app.
 	CoverImage omit.Omit[*Icon] `json:"cover_image,omitzero"`
 	// InteractionsEndpointURL is the interactions endpoint URL for the app.
 	// To update it via the API, the URL must be valid according to the Receiving an [Interaction] documentation.
-	InteractionsEndpointURL *string `json:"interactions_endpoint_url,omitempty"`
+	InteractionsEndpointURL *string `json:"interactions_endpoint_url,omitzero"`
 	// Tags is the list of tags describing the content and functionality of the app (max of 20 characters per tag). Max of 5 tags.
 	Tags []string `json:"tags,omitempty"`
 	// IntegrationTypesConfig are the default scopes and permissions for each supported installation context.
 	// See [ApplicationIntegrationTypesConfig].
-	IntegrationTypesConfig *ApplicationIntegrationTypesConfig `json:"integration_types_config,omitempty"`
+	IntegrationTypesConfig omit.Omit[ApplicationIntegrationTypesConfig] `json:"integration_types_config,omitzero"`
 	// EventWebhooksURL is the event webhooks URL for the app to receive webhook events.
-	EventWebhooksURL *string `json:"event_webhooks_url,omitempty"`
+	EventWebhooksURL *string `json:"event_webhooks_url,omitzero"`
 	// EventWebhooksStatus is whether webhook events are enabled for the app.
 	// Use [ApplicationEventWebhookStatusDisabled] to disable and [ApplicationEventWebhookStatusEnabled] to enable them.
-	EventWebhooksStatus *ApplicationEventWebhookStatus `json:"event_webhooks_status,omitempty"`
+	EventWebhooksStatus *ApplicationEventWebhookStatus `json:"event_webhooks_status,omitzero"`
 	// EventWebhooksTypes is the list of webhook event types to subscribe to.
 	EventWebhooksTypes []string `json:"event_webhooks_types,omitempty"`
 }
@@ -204,15 +208,21 @@ type PartialApplication struct {
 	Flags ApplicationFlags `json:"flags"`
 }
 
-// UnmarshalJSON implements json.Unmarshaler.
+// UnmarshalJSONFrom implements [json.UnmarshalerFrom].
 // It also reads "flags_new" which overrides "flags" if present.
-func (a *PartialApplication) UnmarshalJSON(data []byte) error {
+func (a *PartialApplication) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	type partialApplication PartialApplication
-	if err := json.Unmarshal(data, (*partialApplication)(a)); err != nil {
+	v := struct {
+		*partialApplication
+		FlagsNew *string `json:"flags_new"`
+	}{
+		partialApplication: (*partialApplication)(a),
+	}
+	if err := json.UnmarshalDecode(dec, &v); err != nil {
 		return err
 	}
 
-	f, err := unmarshalFlagsNew(data, a.Flags)
+	f, err := parseFlagsNew(v.FlagsNew, a.Flags)
 	if err != nil {
 		return err
 	}

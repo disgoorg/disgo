@@ -29,11 +29,11 @@ type Member struct {
 	// Members retrieved from [github.com/disgoorg/disgo/gateway.EventTypeVoiceStateUpdate] events have this set to nil if they were invited as a guest.
 	JoinedAt *time.Time `json:"joined_at"`
 	// PremiumSince is when the user started boosting the guild.
-	PremiumSince *time.Time `json:"premium_since,omitempty"`
+	PremiumSince *time.Time `json:"premium_since,omitzero"`
 	// Deaf is whether the user is deafened in voice channels.
-	Deaf bool `json:"deaf,omitempty"`
+	Deaf bool `json:"deaf,omitzero"`
 	// Mute is whether the user is muted in voice channels.
-	Mute bool `json:"mute,omitempty"`
+	Mute bool `json:"mute,omitzero"`
 	// Flags are the guild [MemberFlags] represented as a bit set, defaults to 0.
 	Flags MemberFlags `json:"flags"`
 	// Pending is whether the user has not yet passed the guild's Membership Screening requirements.
@@ -144,13 +144,13 @@ type MemberAdd struct {
 	// AccessToken is an oauth2 access token granted with the guilds.join scope to the bot's application for the user you want to add to the guild.
 	AccessToken string `json:"access_token"`
 	// Nick is the value to set the user's nickname to. Requires the [PermissionManageNicknames] permission.
-	Nick string `json:"nick,omitempty"`
+	Nick string `json:"nick,omitzero"`
 	// Roles is an array of [Role] ids the member is assigned. Requires the [PermissionManageRoles] permission.
 	Roles []snowflake.ID `json:"roles,omitempty"`
 	// Mute is whether the user is muted in voice channels. Requires the [PermissionMuteMembers] permission.
-	Mute bool `json:"mute,omitempty"`
+	Mute bool `json:"mute,omitzero"`
 	// Deaf is whether the user is deafened in voice channels. Requires the [PermissionDeafenMembers] permission.
-	Deaf bool `json:"deaf,omitempty"`
+	Deaf bool `json:"deaf,omitzero"`
 }
 
 // MemberUpdate is used to modify attributes of a guild [Member].
@@ -160,18 +160,18 @@ type MemberUpdate struct {
 	// ChannelID is the id of the [Channel] to move the user to (if they are connected to voice). Requires the [PermissionMoveMembers] permission.
 	ChannelID omit.Omit[*snowflake.ID] `json:"channel_id,omitzero"`
 	// Nick is the value to set the user's nickname to. Requires the [PermissionManageNicknames] permission.
-	Nick *string `json:"nick,omitempty"`
+	Nick *string `json:"nick,omitzero"`
 	// Roles is an array of [Role] ids the member is assigned. Requires the [PermissionManageRoles] permission.
-	Roles *[]snowflake.ID `json:"roles,omitempty"`
+	Roles omit.Omit[[]snowflake.ID] `json:"roles,omitzero"`
 	// Mute is whether the user is muted in voice channels. Will throw a 400 error if the user is not in a voice channel.
 	// Requires the [PermissionMuteMembers] permission.
-	Mute *bool `json:"mute,omitempty"`
+	Mute *bool `json:"mute,omitzero"`
 	// Deaf is whether the user is deafened in voice channels. Will throw a 400 error if the user is not in a voice channel.
 	// Requires the [PermissionDeafenMembers] permission.
-	Deaf *bool `json:"deaf,omitempty"`
+	Deaf *bool `json:"deaf,omitzero"`
 	// Flags are the guild [MemberFlags].
 	// Requires the [PermissionManageGuild] or [PermissionManageRoles] or ([PermissionModerateMembers] and [PermissionKickMembers] and [PermissionBanMembers]) permission.
-	Flags *MemberFlags `json:"flags,omitempty"`
+	Flags *MemberFlags `json:"flags,omitzero"`
 	// CommunicationDisabledUntil is when the user's timeout will expire and the user will be able to communicate in the guild again
 	// (up to 28 days in the future), set to null to remove the timeout. Will throw a 403 error if the user has the [PermissionAdministrator]
 	// permission or is the owner of the guild. Requires the [PermissionModerateMembers] permission.
@@ -183,13 +183,13 @@ type MemberUpdate struct {
 // See: https://discord.com/developers/docs/resources/guild#modify-current-member
 type CurrentMemberUpdate struct {
 	// Nick is the value to set the user's nickname to. Requires the [PermissionChangeNickname] permission.
-	Nick *string `json:"nick,omitempty"`
+	Nick *string `json:"nick,omitzero"`
 	// Banner is the banner image as an [Icon].
 	Banner omit.Omit[*Icon] `json:"banner,omitzero"`
 	// Avatar is the avatar image as an [Icon].
 	Avatar omit.Omit[*Icon] `json:"avatar,omitzero"`
 	// Bio is the guild member bio.
-	Bio *string `json:"bio,omitempty"`
+	Bio *string `json:"bio,omitzero"`
 }
 
 // MemberFlags are the guild member flags represented as a bit set.

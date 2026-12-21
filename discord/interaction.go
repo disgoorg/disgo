@@ -1,11 +1,13 @@
 package discord
 
 import (
-	"fmt"
+	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"time"
 
-	"github.com/disgoorg/json/v2"
 	"github.com/disgoorg/snowflake/v2"
+
+	"github.com/disgoorg/disgo/internal/jsonhelper"
 )
 
 // InteractionType is the type of [Interaction].
@@ -47,14 +49,14 @@ type rawInteraction struct {
 	ApplicationID                snowflake.ID                                `json:"application_id"`
 	Token                        string                                      `json:"token"`
 	Version                      int                                         `json:"version"`
-	Guild                        *InteractionGuild                           `json:"guild,omitempty"`
-	GuildID                      *snowflake.ID                               `json:"guild_id,omitempty"`
-	Channel                      InteractionChannel                          `json:"channel,omitempty"`
-	Locale                       Locale                                      `json:"locale,omitempty"`
-	GuildLocale                  *Locale                                     `json:"guild_locale,omitempty"`
-	Member                       *ResolvedMember                             `json:"member,omitempty"`
-	User                         *User                                       `json:"user,omitempty"`
-	AppPermissions               *Permissions                                `json:"app_permissions,omitempty"`
+	Guild                        *InteractionGuild                           `json:"guild,omitzero"`
+	GuildID                      *snowflake.ID                               `json:"guild_id,omitzero"`
+	Channel                      InteractionChannel                          `json:"channel"`
+	Locale                       Locale                                      `json:"locale,omitzero"`
+	GuildLocale                  *Locale                                     `json:"guild_locale,omitzero"`
+	Member                       *ResolvedMember                             `json:"member,omitzero"`
+	User                         *User                                       `json:"user,omitzero"`
+	AppPermissions               *Permissions                                `json:"app_permissions,omitzero"`
 	Entitlements                 []Entitlement                               `json:"entitlements"`
 	AuthorizingIntegrationOwners map[ApplicationIntegrationType]snowflake.ID `json:"authorizing_integration_owners"`
 	Context                      InteractionContextType                      `json:"context"`
@@ -63,6 +65,8 @@ type rawInteraction struct {
 
 // Interaction is the message that your application receives when a user uses an [ApplicationCommand] or a message [Component].
 // It is implemented by [PingInteraction], [ApplicationCommandInteraction], [ComponentInteraction], [AutocompleteInteraction] and [ModalSubmitInteraction].
+//
+// Unmarshalling JSON into an Interaction needs [UnmarshalOptions]. disgo types containing an Interaction apply them on their own.
 //
 // See: https://discord.com/developers/docs/interactions/receiving-and-responding#interaction-object
 type Interaction interface {
@@ -110,23 +114,20 @@ type Interaction interface {
 	interaction()
 }
 
-// UnmarshalInteraction unmarshals the given JSON data into the concrete [Interaction] type based on its [InteractionType].
-// An error is returned for unknown interaction types.
-func UnmarshalInteraction(data []byte) (Interaction, error) {
-	var iType struct {
-		Type InteractionType `json:"type"`
+// unmarshalInteraction unmarshals the next value of dec into the concrete [Interaction] type.
+func unmarshalInteraction(dec *jsontext.Decoder) (Interaction, error) {
+	data, err := dec.ReadValue()
+	if err != nil {
+		return nil, err
 	}
-
-	if err := json.Unmarshal(data, &iType); err != nil {
+	var iType InteractionType
+	if err := jsonhelper.UnmarshalField(data, "type", &iType); err != nil {
 		return nil, err
 	}
 
-	var (
-		interaction Interaction
-		err         error
-	)
+	var interaction Interaction
 
-	switch iType.Type {
+	switch iType {
 	case InteractionTypePing:
 		v := PingInteraction{}
 		err = json.Unmarshal(data, &v)
@@ -153,7 +154,9 @@ func UnmarshalInteraction(data []byte) (Interaction, error) {
 		interaction = v
 
 	default:
-		err = fmt.Errorf("unknown rawInteraction with type %d received", iType.Type)
+		v := UnknownInteraction{}
+		err = json.Unmarshal(data, &v)
+		interaction = v
 	}
 	if err != nil {
 		return nil, err
@@ -179,11 +182,11 @@ type ResolvedData struct {
 	Attachments map[snowflake.ID]Attachment `json:"attachments,omitempty"`
 }
 
-// UnmarshalJSON unmarshals the [ResolvedData] and populates the [User] of each [ResolvedMember] from [ResolvedData.Users].
-func (r *ResolvedData) UnmarshalJSON(data []byte) error {
+// UnmarshalJSONFrom unmarshals the [ResolvedData] and populates the [User] of each [ResolvedMember] from [ResolvedData.Users].
+func (r *ResolvedData) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	type resolvedData ResolvedData
 	var v resolvedData
-	if err := json.Unmarshal(data, &v); err != nil {
+	if err := json.UnmarshalDecode(dec, &v); err != nil {
 		return err
 	}
 	*r = ResolvedData(v)
@@ -202,7 +205,7 @@ func (r *ResolvedData) UnmarshalJSON(data []byte) error {
 type ResolvedMember struct {
 	Member
 	// Permissions are the total [Permissions] of the member in the channel, including overwrites.
-	Permissions Permissions `json:"permissions,omitempty"`
+	Permissions Permissions `json:"permissions,omitzero"`
 }
 
 func (ResolvedMember) isMentionableValue() {}
@@ -222,25 +225,25 @@ type ResolvedChannel struct {
 	// AppPermissions are the computed permissions of the app in the channel.
 	AppPermissions Permissions `json:"app_permissions"`
 	// LastMessageID is the id of the last [Message] sent in this channel (or thread for forum and media channels).
-	LastMessageID *snowflake.ID `json:"last_message_id,omitempty"`
+	LastMessageID *snowflake.ID `json:"last_message_id,omitzero"`
 	// LastPinTimestamp is when the last pinned message was pinned.
-	LastPinTimestamp *time.Time `json:"last_pin_timestamp,omitempty"`
+	LastPinTimestamp *time.Time `json:"last_pin_timestamp,omitzero"`
 	// NSFW is whether the channel is age-restricted.
-	NSFW bool `json:"nsfw,omitempty"`
+	NSFW bool `json:"nsfw,omitzero"`
 	// GuildID is the id of the [Guild].
 	GuildID snowflake.ID `json:"guild_id"`
 	// Flags are the [ChannelFlags] combined as a bitfield.
-	Flags ChannelFlags `json:"flags,omitempty"`
+	Flags ChannelFlags `json:"flags,omitzero"`
 	// RateLimitPerUser is the amount of seconds a user has to wait before sending another message (0-21600).
-	RateLimitPerUser int `json:"rate_limit_per_user,omitempty"`
+	RateLimitPerUser int `json:"rate_limit_per_user,omitzero"`
 	// Topic is the channel topic.
-	Topic *string `json:"topic,omitempty"`
+	Topic *string `json:"topic,omitzero"`
 	// Position is the sorting position of the channel.
-	Position int `json:"position,omitempty"`
+	Position int `json:"position,omitzero"`
 	// ThreadMetadata are the thread-specific fields ([ThreadMetadata]). It is only present for threads.
-	ThreadMetadata *ThreadMetadata `json:"thread_metadata,omitempty"`
+	ThreadMetadata *ThreadMetadata `json:"thread_metadata,omitzero"`
 	// ParentID is the id of the parent category for a guild channel, or the id of the text channel a thread was created in.
-	ParentID *snowflake.ID `json:"parent_id,omitempty"`
+	ParentID *snowflake.ID `json:"parent_id,omitzero"`
 }
 
 func (ResolvedChannel) isMentionableValue() {}
@@ -254,45 +257,33 @@ type InteractionChannel struct {
 	Permissions Permissions `json:"permissions"`
 }
 
-// UnmarshalJSON unmarshals the [InteractionChannel] into its concrete [MessageChannel] and its [Permissions].
-func (c *InteractionChannel) UnmarshalJSON(data []byte) error {
-	var v struct {
-		Permissions Permissions `json:"permissions"`
-	}
-	if err := json.Unmarshal(data, &v); err != nil {
+// UnmarshalJSONFrom unmarshals the [InteractionChannel] into its concrete [MessageChannel] and its [Permissions].
+func (c *InteractionChannel) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
+	data, err := dec.ReadValue()
+	if err != nil {
 		return err
 	}
-	var vc UnmarshalChannel
-	if err := json.Unmarshal(data, &vc); err != nil {
+	var v Permissions
+	if err := jsonhelper.UnmarshalField(data, "permissions", &v); err != nil {
 		return err
 	}
-	msgChannel, ok := vc.Channel.(MessageChannel)
-	if !ok {
-		return fmt.Errorf("unknown channel type: %T", vc.Channel)
+	var msgChannel MessageChannel
+	if err := json.Unmarshal(data, &msgChannel, UnmarshalOptions); err != nil {
+		return err
 	}
 	c.MessageChannel = msgChannel
-	c.Permissions = v.Permissions
+	c.Permissions = v
 
 	return nil
 }
 
-// MarshalJSON marshals the [MessageChannel] and merges its [Permissions] into the result.
-func (c InteractionChannel) MarshalJSON() ([]byte, error) {
-	mData, err := json.Marshal(c.MessageChannel)
-	if err != nil {
-		return nil, err
-	}
-
-	pData, err := json.Marshal(struct {
+// MarshalJSONTo marshals the [MessageChannel] and merges its [Permissions] into the result.
+func (c InteractionChannel) MarshalJSONTo(enc *jsontext.Encoder) error {
+	return jsonhelper.MarshalMerged(enc, c.MessageChannel, struct {
 		Permissions Permissions `json:"permissions"`
 	}{
 		Permissions: c.Permissions,
 	})
-	if err != nil {
-		return nil, err
-	}
-
-	return json.Merge(mData, pData)
 }
 
 // InteractionGuild is the partial [Guild] that an [Interaction] was sent from.

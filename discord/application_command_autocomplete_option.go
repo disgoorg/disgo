@@ -1,10 +1,13 @@
 package discord
 
 import (
+	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"fmt"
 
-	"github.com/disgoorg/json/v2"
 	"github.com/disgoorg/snowflake/v2"
+
+	"github.com/disgoorg/disgo/internal/jsonhelper"
 )
 
 type internalAutocompleteOption interface {
@@ -12,28 +15,20 @@ type internalAutocompleteOption interface {
 	autocompleteOption()
 }
 
-// UnmarshalAutocompleteOption is a helper struct to unmarshal an autocomplete option into its concrete type
-// ([AutocompleteOptionSubCommand], [AutocompleteOptionSubCommandGroup] or [AutocompleteOption]).
-type UnmarshalAutocompleteOption struct {
-	internalAutocompleteOption
-}
-
-// UnmarshalJSON implements json.Unmarshaler.
-func (o *UnmarshalAutocompleteOption) UnmarshalJSON(data []byte) error {
-	var oType struct {
-		Type ApplicationCommandOptionType `json:"type"`
+// unmarshalAutocompleteOption unmarshals the next value of dec into the concrete [internalAutocompleteOption] type.
+func unmarshalAutocompleteOption(dec *jsontext.Decoder) (internalAutocompleteOption, error) {
+	data, err := dec.ReadValue()
+	if err != nil {
+		return nil, err
+	}
+	var oType ApplicationCommandOptionType
+	if err := jsonhelper.UnmarshalField(data, "type", &oType); err != nil {
+		return nil, err
 	}
 
-	if err := json.Unmarshal(data, &oType); err != nil {
-		return err
-	}
+	var autocompleteOption internalAutocompleteOption
 
-	var (
-		autocompleteOption internalAutocompleteOption
-		err                error
-	)
-
-	switch oType.Type {
+	switch oType {
 	case ApplicationCommandOptionTypeSubCommand:
 		var v AutocompleteOptionSubCommand
 		err = json.Unmarshal(data, &v)
@@ -51,11 +46,10 @@ func (o *UnmarshalAutocompleteOption) UnmarshalJSON(data []byte) error {
 	}
 
 	if err != nil {
-		return err
+		return nil, err
 	}
 
-	o.internalAutocompleteOption = autocompleteOption
-	return nil
+	return autocompleteOption, nil
 }
 
 var _ internalAutocompleteOption = (*AutocompleteOptionSubCommand)(nil)
@@ -111,7 +105,7 @@ type AutocompleteOption struct {
 	// Type is the [ApplicationCommandOptionType] of the option.
 	Type ApplicationCommandOptionType `json:"type"`
 	// Value is the raw value of the option resulting from user input.
-	Value json.RawMessage `json:"value"`
+	Value jsontext.Value `json:"value"`
 	// Focused is true if this option is the currently focused option for autocomplete.
 	Focused bool `json:"focused"`
 }

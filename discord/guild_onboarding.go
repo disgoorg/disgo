@@ -1,7 +1,10 @@
 package discord
 
 import (
-	"github.com/disgoorg/json/v2"
+	"encoding/json/jsontext"
+	"encoding/json/v2"
+
+	"github.com/disgoorg/omit"
 	"github.com/disgoorg/snowflake/v2"
 )
 
@@ -62,13 +65,13 @@ type GuildOnboardingPromptOption struct {
 	Description *string `json:"description"`
 }
 
-// MarshalJSON implements [json.Marshaler].
+// MarshalJSONTo implements [json.MarshalerTo].
 // It breaks the [GuildOnboardingPromptOption.Emoji] down into the emoji_id, emoji_name and emoji_animated fields.
-func (o GuildOnboardingPromptOption) MarshalJSON() ([]byte, error) {
+func (o GuildOnboardingPromptOption) MarshalJSONTo(enc *jsontext.Encoder) error {
 	type onboardingPromptOption GuildOnboardingPromptOption
-	return json.Marshal(struct {
-		EmojiID       *snowflake.ID `json:"emoji_id,omitempty"`
-		EmojiName     *string       `json:"emoji_name,omitempty"`
+	return json.MarshalEncode(enc, struct {
+		EmojiID       *snowflake.ID `json:"emoji_id,omitzero"`
+		EmojiName     *string       `json:"emoji_name,omitzero"`
 		EmojiAnimated bool          `json:"emoji_animated"`
 		onboardingPromptOption
 	}{
@@ -111,11 +114,11 @@ const (
 // See: https://discord.com/developers/docs/resources/guild#modify-guild-onboarding
 type GuildOnboardingUpdate struct {
 	// Prompts are the [GuildOnboardingPrompt] values shown during onboarding and in customize community.
-	Prompts *[]GuildOnboardingPrompt `json:"prompts,omitempty"`
+	Prompts omit.Omit[[]GuildOnboardingPrompt] `json:"prompts,omitzero"`
 	// DefaultChannelIDs are the channel IDs that members get opted into automatically.
-	DefaultChannelIDs *[]snowflake.ID `json:"default_channel_ids,omitempty"`
+	DefaultChannelIDs omit.Omit[[]snowflake.ID] `json:"default_channel_ids,omitzero"`
 	// Enabled is whether onboarding is enabled in the guild.
-	Enabled *bool `json:"enabled,omitempty"`
+	Enabled *bool `json:"enabled,omitzero"`
 	// Mode is the current [GuildOnboardingMode] of onboarding.
-	Mode *GuildOnboardingMode `json:"mode,omitempty"`
+	Mode *GuildOnboardingMode `json:"mode,omitzero"`
 }

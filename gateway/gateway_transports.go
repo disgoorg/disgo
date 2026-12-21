@@ -3,13 +3,14 @@ package gateway
 import (
 	"bytes"
 	"context"
+	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"fmt"
 	"io"
 	"log/slog"
 	"net"
 	"sync/atomic"
 
-	"github.com/disgoorg/json/v2"
 	"github.com/gorilla/websocket"
 	"github.com/klauspost/compress/zlib"
 	"github.com/klauspost/compress/zstd"
@@ -56,19 +57,25 @@ func (t CompressionType) String() string {
 	return string(t)
 }
 
-func newTransport(typ CompressionType, conn *websocket.Conn, logger *slog.Logger) transport {
+func newTransport(typ CompressionType, conn *websocket.Conn, logger *slog.Logger, keepRawD bool) transport {
 	switch typ {
 	case CompressionZlibStream:
-		return newZlibStreamTransport(conn, logger)
+		t := newZlibStreamTransport(conn, logger)
+		t.keepRawD = keepRawD
+		return t
 	case CompressionZstdStream:
-		return newZstdStreamTransport(conn, logger)
+		t := newZstdStreamTransport(conn, logger)
+		t.keepRawD = keepRawD
+		return t
 	default:
 		// zlibPayloadTransport supports both compressed (using zlib)
 		// and uncompressed payloads
 		//
 		// The identify payload will state whether (some) payloads
 		// will be compressed or not
-		return newZlibPayloadTransport(conn, logger)
+		t := newZlibPayloadTransport(conn, logger)
+		t.keepRawD = keepRawD
+		return t
 	}
 }
 
@@ -94,6 +101,12 @@ type baseTransport struct {
 	conn   *websocket.Conn
 	logger *slog.Logger
 	closed atomic.Bool
+	// keepRawD is whether received messages keep [Message.RawD], which is only needed for [EventRaw].
+	keepRawD bool
+	// decoder is reused for messages, so its buffer is not allocated for every message.
+	// It is dropped after large messages, so the buffer of a large GUILD_CREATE is not kept around.
+	decoder *jsontext.Decoder
+	counter countingReader
 }
 
 // closeConn closes the underlying connection. websocket.Conn keeps returning frames it already
@@ -101,6 +114,21 @@ type baseTransport struct {
 func (t *baseTransport) closeConn() error {
 	t.closed.Store(true)
 	return t.conn.Close()
+}
+
+// maxReusedDecoderSize is the size of a message after which the decoder of a transport is not reused.
+const maxReusedDecoderSize = 1 << 20
+
+// countingReader counts the bytes read from r.
+type countingReader struct {
+	r io.Reader
+	n int
+}
+
+func (c *countingReader) Read(p []byte) (int, error) {
+	n, err := c.r.Read(p)
+	c.n += n
+	return n, err
 }
 
 func (t *baseTransport) parseMessage(r io.Reader) (*Message, error) {
@@ -116,8 +144,20 @@ func (t *baseTransport) parseMessage(r io.Reader) (*Message, error) {
 		}()
 	}
 
+	// A jsontext.Decoder reads exactly one JSON value. The stream transports never return io.EOF
+	// at the end of a message, so reading until io.EOF (like json.UnmarshalRead) would fail.
+	t.counter = countingReader{r: r}
+	if t.decoder == nil {
+		t.decoder = jsontext.NewDecoder(&t.counter)
+	} else {
+		t.decoder.Reset(&t.counter)
+	}
 	var message Message
-	err := json.NewDecoder(r).Decode(&message)
+	err := message.unmarshalFrom(t.decoder, t.keepRawD)
+	t.counter.r = nil
+	if t.counter.n > maxReusedDecoderSize {
+		t.decoder = nil
+	}
 	if err != nil {
 		t.logger.Error("error while parsing gateway message", slog.Any("err", err))
 		return nil, nil

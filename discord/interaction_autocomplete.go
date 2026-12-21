@@ -1,7 +1,9 @@
 package discord
 
 import (
-	"github.com/disgoorg/json/v2"
+	"encoding/json/jsontext"
+	"encoding/json/v2"
+
 	"github.com/disgoorg/snowflake/v2"
 )
 
@@ -16,13 +18,13 @@ type AutocompleteInteraction struct {
 	Data AutocompleteInteractionData `json:"data"`
 }
 
-// UnmarshalJSON unmarshals the [AutocompleteInteraction].
-func (i *AutocompleteInteraction) UnmarshalJSON(data []byte) error {
+// UnmarshalJSONFrom unmarshals the [AutocompleteInteraction].
+func (i *AutocompleteInteraction) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	var interaction struct {
 		rawInteraction
 		Data AutocompleteInteractionData `json:"data"`
 	}
-	if err := json.Unmarshal(data, &interaction); err != nil {
+	if err := json.UnmarshalDecode(dec, &interaction); err != nil {
 		return err
 	}
 
@@ -51,9 +53,9 @@ func (i *AutocompleteInteraction) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
-// MarshalJSON marshals the [AutocompleteInteraction].
-func (i AutocompleteInteraction) MarshalJSON() ([]byte, error) {
-	return json.Marshal(struct {
+// MarshalJSONTo marshals the [AutocompleteInteraction].
+func (i AutocompleteInteraction) MarshalJSONTo(enc *jsontext.Encoder) error {
+	return json.MarshalEncode(enc, struct {
 		rawInteraction
 		Data AutocompleteInteractionData `json:"data"`
 	}{
@@ -94,25 +96,10 @@ type rawAutocompleteInteractionData struct {
 	Options []internalAutocompleteOption `json:"options"`
 }
 
-func (d *rawAutocompleteInteractionData) UnmarshalJSON(data []byte) error {
+func (d *rawAutocompleteInteractionData) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	type alias rawAutocompleteInteractionData
-	var v struct {
-		Options []UnmarshalAutocompleteOption `json:"options"`
-		alias
-	}
-	if err := json.Unmarshal(data, &v); err != nil {
-		return err
-	}
-
-	*d = rawAutocompleteInteractionData(v.alias)
-	if len(v.Options) > 0 {
-		d.Options = make([]internalAutocompleteOption, len(v.Options))
-		for i := range v.Options {
-			d.Options[i] = v.Options[i].internalAutocompleteOption
-		}
-	}
-
-	return nil
+	*d = rawAutocompleteInteractionData{}
+	return json.UnmarshalDecode(dec, (*alias)(d), UnmarshalOptions)
 }
 
 // AutocompleteInteractionData is the data of an [AutocompleteInteraction].
@@ -135,11 +122,11 @@ type AutocompleteInteractionData struct {
 	Options map[string]AutocompleteOption
 }
 
-// UnmarshalJSON unmarshals the [AutocompleteInteractionData] and flattens its sub command group, sub command and options.
-func (d *AutocompleteInteractionData) UnmarshalJSON(data []byte) error {
+// UnmarshalJSONFrom unmarshals the [AutocompleteInteractionData] and flattens its sub command group, sub command and options.
+func (d *AutocompleteInteractionData) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	var iData rawAutocompleteInteractionData
 
-	if err := json.Unmarshal(data, &iData); err != nil {
+	if err := json.UnmarshalDecode(dec, &iData); err != nil {
 		return err
 	}
 	d.CommandID = iData.ID
@@ -175,8 +162,8 @@ func (d *AutocompleteInteractionData) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
-// MarshalJSON marshals the [AutocompleteInteractionData], nesting the options into its sub command and sub command group again.
-func (d AutocompleteInteractionData) MarshalJSON() ([]byte, error) {
+// MarshalJSONTo marshals the [AutocompleteInteractionData], nesting the options into its sub command and sub command group again.
+func (d AutocompleteInteractionData) MarshalJSONTo(enc *jsontext.Encoder) error {
 	options := make([]internalAutocompleteOption, 0, len(d.Options))
 	for _, option := range d.Options {
 		options = append(options, option)
@@ -206,7 +193,7 @@ func (d AutocompleteInteractionData) MarshalJSON() ([]byte, error) {
 		options = []internalAutocompleteOption{groupCmd}
 	}
 
-	return json.Marshal(rawAutocompleteInteractionData{
+	return json.MarshalEncode(enc, rawAutocompleteInteractionData{
 		ID:      d.CommandID,
 		Name:    d.CommandName,
 		GuildID: d.GuildID,

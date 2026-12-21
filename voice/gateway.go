@@ -4,6 +4,8 @@ import (
 	"bytes"
 	"context"
 	"encoding/binary"
+	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"errors"
 	"fmt"
 	"io"
@@ -15,7 +17,6 @@ import (
 	"time"
 
 	"github.com/disgoorg/godave"
-	"github.com/disgoorg/json/v2"
 	"github.com/disgoorg/snowflake/v2"
 	"github.com/gorilla/websocket"
 
@@ -850,7 +851,7 @@ func (g *gatewayImpl) parseMessage(mt int, r io.Reader) (GatewayMessage, error) 
 	var message GatewayMessage
 	switch mt {
 	case websocket.TextMessage:
-		return message, json.NewDecoder(r).Decode(&message)
+		return message, message.unmarshalFrom(jsontext.NewDecoder(r), false)
 	case websocket.BinaryMessage:
 		return message, message.UnmarshalBinary(r)
 	default:

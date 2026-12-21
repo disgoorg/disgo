@@ -33,11 +33,11 @@ type SoundboardSound struct {
 	// EmojiName is the unicode character of this sound's standard emoji.
 	EmojiName *string `json:"emoji_name"`
 	// GuildID is the id of the [Guild] this sound is in.
-	GuildID *snowflake.ID `json:"guild_id,omitempty"`
+	GuildID *snowflake.ID `json:"guild_id,omitzero"`
 	// Available is whether this sound can be used, may be false due to loss of Server Boosts.
-	Available *bool `json:"available,omitempty"`
+	Available *bool `json:"available,omitzero"`
 	// User is the [User] who created this sound.
-	User *User `json:"user,omitempty"`
+	User *User `json:"user,omitzero"`
 }
 
 // URL returns the URL of the sound file, which can be retrieved in MP3 or Ogg format.
@@ -56,11 +56,11 @@ type SoundboardSoundCreate struct {
 	// Sound is the mp3 or ogg sound data, base64 encoded, similar to image data ([Sound]).
 	Sound Sound `json:"sound"`
 	// Volume is the volume of the soundboard sound, from 0 to 1, defaults to 1.
-	Volume *float64 `json:"volume,omitempty"`
+	Volume *float64 `json:"volume,omitzero"`
 	// EmojiID is the id of the custom [Emoji] for the soundboard sound.
-	EmojiID snowflake.ID `json:"emoji_id,omitempty"`
+	EmojiID snowflake.ID `json:"emoji_id,omitzero"`
 	// EmojiName is the unicode character of a standard emoji for the soundboard sound.
-	EmojiName string `json:"emoji_name,omitempty"`
+	EmojiName string `json:"emoji_name,omitzero"`
 }
 
 // SoundboardSoundUpdate is used to modify the given [SoundboardSound].
@@ -68,7 +68,7 @@ type SoundboardSoundCreate struct {
 // See: https://discord.com/developers/docs/resources/soundboard#modify-guild-soundboard-sound
 type SoundboardSoundUpdate struct {
 	// Name is the name of the soundboard sound (2-32 characters).
-	Name *string `json:"name,omitempty"`
+	Name *string `json:"name,omitzero"`
 	// Volume is the volume of the soundboard sound, from 0 to 1.
 	Volume omit.Omit[*float64] `json:"volume,omitzero"`
 	// EmojiID is the id of the custom [Emoji] for the soundboard sound.
@@ -84,5 +84,5 @@ type SendSoundboardSound struct {
 	// SoundID is the id of the soundboard sound to play.
 	SoundID snowflake.ID `json:"sound_id"`
 	// SourceGuildID is the id of the [Guild] the soundboard sound is from, required to play sounds from different servers.
-	SourceGuildID *snowflake.ID `json:"source_guild_id,omitempty"`
+	SourceGuildID *snowflake.ID `json:"source_guild_id,omitzero"`
 }

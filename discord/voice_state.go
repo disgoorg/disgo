@@ -12,7 +12,7 @@ import (
 // See: https://discord.com/developers/docs/resources/voice#voice-state-object
 type VoiceState struct {
 	// GuildID is the [Guild] id this voice state is for.
-	GuildID snowflake.ID `json:"guild_id,omitempty"`
+	GuildID snowflake.ID `json:"guild_id,omitzero"`
 	// ChannelID is the [Channel] id this user is connected to.
 	ChannelID *snowflake.ID `json:"channel_id"`
 	// UserID is the [User] id this voice state is for.
@@ -42,9 +42,9 @@ type VoiceState struct {
 // See: https://discord.com/developers/docs/resources/voice#modify-current-user-voice-state
 type CurrentUserVoiceStateUpdate struct {
 	// ChannelID is the id of the [Channel] the user is currently in.
-	ChannelID *snowflake.ID `json:"channel_id,omitempty"`
+	ChannelID *snowflake.ID `json:"channel_id,omitzero"`
 	// Suppress toggles the user's suppress state.
-	Suppress *bool `json:"suppress,omitempty"`
+	Suppress *bool `json:"suppress,omitzero"`
 	// RequestToSpeakTimestamp sets the user's request to speak.
 	RequestToSpeakTimestamp omit.Omit[*time.Time] `json:"request_to_speak_timestamp,omitzero"`
 }
@@ -54,7 +54,7 @@ type CurrentUserVoiceStateUpdate struct {
 // See: https://discord.com/developers/docs/resources/voice#modify-user-voice-state
 type UserVoiceStateUpdate struct {
 	// ChannelID is the id of the [Channel] the user is currently in.
-	ChannelID *snowflake.ID `json:"channel_id,omitempty"`
+	ChannelID *snowflake.ID `json:"channel_id,omitzero"`
 	// Suppress toggles the user's suppress state.
-	Suppress *bool `json:"suppress,omitempty"`
+	Suppress *bool `json:"suppress,omitzero"`
 }

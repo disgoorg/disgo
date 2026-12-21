@@ -11,7 +11,7 @@ type Connection struct {
 	// Type is the service of this connection.
 	Type ConnectionType `json:"type"`
 	// Revoked is whether the connection is revoked.
-	Revoked bool `json:"revoked,omitempty"`
+	Revoked bool `json:"revoked,omitzero"`
 	// Integrations is an array of partial server [Integration] objects.
 	Integrations []Integration `json:"integrations,omitempty"`
 	// Verified is whether the connection is verified.

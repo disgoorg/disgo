@@ -3,6 +3,7 @@ package discord
 import (
 	"time"
 
+	"github.com/disgoorg/omit"
 	"github.com/disgoorg/snowflake/v2"
 )
 
@@ -42,22 +43,24 @@ const (
 // AutoModerationTriggerMetadata is additional data used to determine whether an [AutoModerationRule] should be triggered.
 // Different fields are relevant based on the value of [AutoModerationTriggerType].
 //
+// Nil slices are not sent, empty slices are sent as empty arrays.
+//
 // See: https://discord.com/developers/docs/resources/auto-moderation#auto-moderation-rule-object-trigger-metadata
 type AutoModerationTriggerMetadata struct {
 	// KeywordFilter are substrings which will be searched for in content (Maximum of 1000).
 	// Each keyword must be 60 characters or less.
 	// Associated trigger types: [AutoModerationTriggerTypeKeyword], [AutoModerationTriggerTypeMemberProfile].
-	KeywordFilter []string `json:"keyword_filter"`
+	KeywordFilter []string `json:"keyword_filter,omitzero"`
 	// RegexPatterns are regular expression patterns which will be matched against content (Maximum of 10).
 	// Only Rust flavored regex is currently supported. Each regex pattern must be 260 characters or less.
 	// Associated trigger types: [AutoModerationTriggerTypeKeyword], [AutoModerationTriggerTypeMemberProfile].
-	RegexPatterns []string `json:"regex_patterns"`
+	RegexPatterns []string `json:"regex_patterns,omitzero"`
 	// Presets are the internally pre-defined wordsets ([AutoModerationKeywordPreset]) which will be searched for in content.
 	// Associated trigger types: [AutoModerationTriggerTypeKeywordPresent].
-	Presets []AutoModerationKeywordPreset `json:"presets"`
+	Presets []AutoModerationKeywordPreset `json:"presets,omitzero"`
 	// AllowList are substrings which should not trigger the rule (Maximum of 100 or 1000).
 	// Associated trigger types: [AutoModerationTriggerTypeKeyword], [AutoModerationTriggerTypeKeywordPresent], [AutoModerationTriggerTypeMemberProfile].
-	AllowList []string `json:"allow_list"`
+	AllowList []string `json:"allow_list,omitzero"`
 	// MentionTotalLimit is the total number of unique [Role] and [User] mentions allowed per [Message] (Maximum of 50).
 	// Associated trigger types: [AutoModerationTriggerTypeMentionSpam].
 	MentionTotalLimit int `json:"mention_total_limit"`
@@ -109,7 +112,7 @@ type AutoModerationAction struct {
 	Type AutoModerationActionType `json:"type"`
 	// Metadata is additional metadata ([AutoModerationActionMetadata]) needed during execution for this specific action type.
 	// It can be omitted based on [AutoModerationAction.Type].
-	Metadata *AutoModerationActionMetadata `json:"metadata,omitempty"`
+	Metadata *AutoModerationActionMetadata `json:"metadata,omitzero"`
 }
 
 // AutoModerationActionMetadata is additional data used when an [AutoModerationAction] is executed.
@@ -172,11 +175,11 @@ type AutoModerationRuleCreate struct {
 	// TriggerType is the [AutoModerationTriggerType].
 	TriggerType AutoModerationTriggerType `json:"trigger_type"`
 	// TriggerMetadata is the [AutoModerationTriggerMetadata]. It can be omitted based on [AutoModerationRuleCreate.TriggerType].
-	TriggerMetadata *AutoModerationTriggerMetadata `json:"trigger_metadata,omitempty"`
+	TriggerMetadata *AutoModerationTriggerMetadata `json:"trigger_metadata,omitzero"`
 	// Actions are the actions ([AutoModerationAction]) which will execute when the rule is triggered.
 	Actions []AutoModerationAction `json:"actions"`
 	// Enabled is whether the rule is enabled (False by default).
-	Enabled *bool `json:"enabled,omitempty"`
+	Enabled *bool `json:"enabled,omitzero"`
 	// ExemptRoles are the [Role] ids that should not be affected by the rule (Maximum of 20).
 	ExemptRoles []snowflake.ID `json:"exempt_roles,omitempty"`
 	// ExemptChannels are the [Channel] ids that should not be affected by the rule (Maximum of 50).
@@ -188,17 +191,17 @@ type AutoModerationRuleCreate struct {
 // See: https://discord.com/developers/docs/resources/auto-moderation#modify-auto-moderation-rule-json-params
 type AutoModerationRuleUpdate struct {
 	// Name is the rule name.
-	Name *string `json:"name,omitempty"`
+	Name *string `json:"name,omitzero"`
 	// EventType is the [AutoModerationEventType].
-	EventType *AutoModerationEventType `json:"event_type,omitempty"`
+	EventType *AutoModerationEventType `json:"event_type,omitzero"`
 	// TriggerMetadata is the [AutoModerationTriggerMetadata]. It can be omitted based on the trigger type.
-	TriggerMetadata *AutoModerationTriggerMetadata `json:"trigger_metadata,omitempty"`
+	TriggerMetadata *AutoModerationTriggerMetadata `json:"trigger_metadata,omitzero"`
 	// Actions are the actions ([AutoModerationAction]) which will execute when the rule is triggered.
-	Actions *[]AutoModerationAction `json:"actions,omitempty"`
+	Actions omit.Omit[[]AutoModerationAction] `json:"actions,omitzero"`
 	// Enabled is whether the rule is enabled.
-	Enabled *bool `json:"enabled,omitempty"`
+	Enabled *bool `json:"enabled,omitzero"`
 	// ExemptRoles are the [Role] ids that should not be affected by the rule (Maximum of 20).
-	ExemptRoles *[]snowflake.ID `json:"exempt_roles,omitempty"`
+	ExemptRoles omit.Omit[[]snowflake.ID] `json:"exempt_roles,omitzero"`
 	// ExemptChannels are the [Channel] ids that should not be affected by the rule (Maximum of 50).
-	ExemptChannels *[]snowflake.ID `json:"exempt_channels,omitempty"`
+	ExemptChannels omit.Omit[[]snowflake.ID] `json:"exempt_channels,omitzero"`
 }

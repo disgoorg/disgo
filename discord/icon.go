@@ -2,12 +2,12 @@ package discord
 
 import (
 	"encoding/base64"
+	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"fmt"
 	"io"
 	"net/http"
 	"slices"
-
-	"github.com/disgoorg/json/v2"
 )
 
 // IconType represents the mimetype of icons discord supports.
@@ -93,8 +93,8 @@ func ParseIconRaw(src []byte) (*Icon, error) {
 }
 
 var (
-	_ json.Marshaler = (*Icon)(nil)
-	_ fmt.Stringer   = (*Icon)(nil)
+	_ json.MarshalerTo = (*Icon)(nil)
+	_ fmt.Stringer     = (*Icon)(nil)
 )
 
 // Icon represents a base64 encoded image with its mimetype, used for icons in discord.
@@ -108,9 +108,9 @@ type Icon struct {
 	Data []byte
 }
 
-// MarshalJSON marshals the [Icon] into its data URI string representation.
-func (i Icon) MarshalJSON() ([]byte, error) {
-	return json.Marshal(i.String())
+// MarshalJSONTo marshals the [Icon] into its data URI string representation.
+func (i Icon) MarshalJSONTo(enc *jsontext.Encoder) error {
+	return json.MarshalEncode(enc, i.String())
 }
 
 // String formats the icon into the correct data URI format for discord.

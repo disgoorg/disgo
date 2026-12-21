@@ -1,14 +1,17 @@
 package gateway
 
 import (
+	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"fmt"
 	"io"
+	"strconv"
 	"time"
 
-	"github.com/disgoorg/json/v2"
 	"github.com/disgoorg/snowflake/v2"
 
 	"github.com/disgoorg/disgo/discord"
+	"github.com/disgoorg/disgo/internal/jsonhelper"
 )
 
 // EventData is the interface implemented by all Gateway dispatch event data types (see [EventType]).
@@ -20,16 +23,18 @@ type EventData interface {
 }
 
 // EventUnknown is the raw data of a dispatch event which is not known to disgo.
-type EventUnknown json.RawMessage
+type EventUnknown jsontext.Value
 
-// MarshalJSON returns the raw JSON data.
-func (e EventUnknown) MarshalJSON() ([]byte, error) {
-	return json.RawMessage(e).MarshalJSON()
+// MarshalJSONTo writes the raw JSON data.
+func (e EventUnknown) MarshalJSONTo(enc *jsontext.Encoder) error {
+	return jsonhelper.WriteRaw(enc, jsontext.Value(e))
 }
 
-// UnmarshalJSON stores a copy of the raw JSON data.
-func (e *EventUnknown) UnmarshalJSON(data []byte) error {
-	return (*json.RawMessage)(e).UnmarshalJSON(data)
+// UnmarshalJSONFrom stores a copy of the raw JSON data.
+func (e *EventUnknown) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
+	data, err := jsonhelper.ReadRaw(dec)
+	*e = EventUnknown(data)
+	return err
 }
 
 func (EventUnknown) messageData() {}
@@ -91,16 +96,18 @@ type RateLimitedMetadataRequestGuildMembers struct {
 func (RateLimitedMetadataRequestGuildMembers) ratelimitedmetadata() {}
 
 // RateLimitedMetadataUnknown is the raw rate limit metadata for opcodes not known to disgo.
-type RateLimitedMetadataUnknown json.RawMessage
+type RateLimitedMetadataUnknown jsontext.Value
 
-// MarshalJSON returns the raw JSON data.
-func (m RateLimitedMetadataUnknown) MarshalJSON() ([]byte, error) {
-	return json.RawMessage(m).MarshalJSON()
+// MarshalJSONTo writes the raw JSON data.
+func (m RateLimitedMetadataUnknown) MarshalJSONTo(enc *jsontext.Encoder) error {
+	return jsonhelper.WriteRaw(enc, jsontext.Value(m))
 }
 
-// UnmarshalJSON stores a copy of the raw JSON data.
-func (m *RateLimitedMetadataUnknown) UnmarshalJSON(data []byte) error {
-	return (*json.RawMessage)(m).UnmarshalJSON(data)
+// UnmarshalJSONFrom stores a copy of the raw JSON data.
+func (m *RateLimitedMetadataUnknown) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
+	data, err := jsonhelper.ReadRaw(dec)
+	*m = RateLimitedMetadataUnknown(data)
+	return err
 }
 
 func (RateLimitedMetadataUnknown) ratelimitedmetadata() {}
@@ -117,15 +124,15 @@ type EventRateLimited struct {
 	Meta RateLimitedMetadata `json:"meta"`
 }
 
-// UnmarshalJSON unmarshals the event and decodes Meta into the [RateLimitedMetadata] type matching Opcode.
-func (e *EventRateLimited) UnmarshalJSON(data []byte) error {
+// UnmarshalJSONFrom unmarshals the event and decodes Meta into the [RateLimitedMetadata] type matching Opcode.
+func (e *EventRateLimited) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	var event struct {
-		Opcode     Opcode          `json:"opcode"`
-		RetryAfter float64         `json:"retry_after"`
-		Meta       json.RawMessage `json:"meta"`
+		Opcode     Opcode         `json:"opcode"`
+		RetryAfter float64        `json:"retry_after"`
+		Meta       jsontext.Value `json:"meta"`
 	}
 
-	if err := json.Unmarshal(data, &event); err != nil {
+	if err := json.UnmarshalDecode(dec, &event); err != nil {
 		return err
 	}
 
@@ -165,6 +172,12 @@ type EventApplicationCommandPermissionsUpdate struct {
 	discord.ApplicationCommandPermissions
 }
 
+// MarshalJSONTo implements [json.MarshalerTo].
+// encoding/json/v2 does not inline embedded types with their own JSON methods, so this marshals the embedded [discord.ApplicationCommandPermissions].
+func (e EventApplicationCommandPermissionsUpdate) MarshalJSONTo(enc *jsontext.Encoder) error {
+	return json.MarshalEncode(enc, e.ApplicationCommandPermissions)
+}
+
 func (EventApplicationCommandPermissionsUpdate) messageData() {}
 func (EventApplicationCommandPermissionsUpdate) eventData()   {}
 
@@ -175,14 +188,9 @@ type EventChannelCreate struct {
 	discord.GuildChannel
 }
 
-// UnmarshalJSON unmarshals the channel into a [discord.GuildChannel].
-func (e *EventChannelCreate) UnmarshalJSON(data []byte) error {
-	var v discord.UnmarshalChannel
-	if err := json.Unmarshal(data, &v); err != nil {
-		return err
-	}
-	e.GuildChannel = v.Channel.(discord.GuildChannel)
-	return nil
+// UnmarshalJSONFrom unmarshals the channel into a [discord.GuildChannel].
+func (e *EventChannelCreate) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
+	return json.UnmarshalDecode(dec, &e.GuildChannel, discord.UnmarshalOptions)
 }
 
 func (EventChannelCreate) messageData() {}
@@ -197,14 +205,9 @@ type EventChannelUpdate struct {
 	discord.GuildChannel
 }
 
-// UnmarshalJSON unmarshals the channel into a [discord.GuildChannel].
-func (e *EventChannelUpdate) UnmarshalJSON(data []byte) error {
-	var v discord.UnmarshalChannel
-	if err := json.Unmarshal(data, &v); err != nil {
-		return err
-	}
-	e.GuildChannel = v.Channel.(discord.GuildChannel)
-	return nil
+// UnmarshalJSONFrom unmarshals the channel into a [discord.GuildChannel].
+func (e *EventChannelUpdate) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
+	return json.UnmarshalDecode(dec, &e.GuildChannel, discord.UnmarshalOptions)
 }
 
 func (EventChannelUpdate) messageData() {}
@@ -217,14 +220,9 @@ type EventChannelDelete struct {
 	discord.GuildChannel
 }
 
-// UnmarshalJSON unmarshals the channel into a [discord.GuildChannel].
-func (e *EventChannelDelete) UnmarshalJSON(data []byte) error {
-	var v discord.UnmarshalChannel
-	if err := json.Unmarshal(data, &v); err != nil {
-		return err
-	}
-	e.GuildChannel = v.Channel.(discord.GuildChannel)
-	return nil
+// UnmarshalJSONFrom unmarshals the channel into a [discord.GuildChannel].
+func (e *EventChannelDelete) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
+	return json.UnmarshalDecode(dec, &e.GuildChannel, discord.UnmarshalOptions)
 }
 
 func (EventChannelDelete) messageData() {}
@@ -237,19 +235,19 @@ type ChannelInfo struct {
 	// ID is the [discord.Channel] id.
 	ID snowflake.ID `json:"id"`
 	// Status is the voice channel status.
-	Status *string `json:"status,omitempty"`
+	Status *string `json:"status,omitzero"`
 	// VoiceStartTime is when the voice session started.
 	VoiceStartTime *time.Time
 }
 
-// UnmarshalJSON unmarshals the channel info, converting voice_start_time from Unix seconds.
-func (c *ChannelInfo) UnmarshalJSON(data []byte) error {
+// UnmarshalJSONFrom unmarshals the channel info, converting voice_start_time from Unix seconds.
+func (c *ChannelInfo) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	type channelInfo ChannelInfo
 	var v struct {
-		VoiceStartTime *int64 `json:"voice_start_time,omitempty"`
+		VoiceStartTime *int64 `json:"voice_start_time,omitzero"`
 		channelInfo
 	}
-	if err := json.Unmarshal(data, &v); err != nil {
+	if err := json.UnmarshalDecode(dec, &v); err != nil {
 		return err
 	}
 	*c = ChannelInfo(v.channelInfo)
@@ -260,16 +258,16 @@ func (c *ChannelInfo) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
-// MarshalJSON marshals the channel info, converting VoiceStartTime to Unix seconds.
-func (c ChannelInfo) MarshalJSON() ([]byte, error) {
+// MarshalJSONTo marshals the channel info, converting VoiceStartTime to Unix seconds.
+func (c ChannelInfo) MarshalJSONTo(enc *jsontext.Encoder) error {
 	type channelInfo ChannelInfo
 	var voiceStartTime *int64
 	if c.VoiceStartTime != nil {
 		unix := c.VoiceStartTime.Unix()
 		voiceStartTime = &unix
 	}
-	return json.Marshal(struct {
-		VoiceStartTime *int64 `json:"voice_start_time,omitempty"`
+	return json.MarshalEncode(enc, struct {
+		VoiceStartTime *int64 `json:"voice_start_time,omitzero"`
 		channelInfo
 	}{
 		VoiceStartTime: voiceStartTime,
@@ -303,8 +301,12 @@ type EventThreadCreate struct {
 	NewlyCreated bool `json:"newly_created"`
 }
 
-// UnmarshalJSON unmarshals the thread and the extra thread_member and newly_created fields.
-func (e *EventThreadCreate) UnmarshalJSON(data []byte) error {
+// UnmarshalJSONFrom unmarshals the thread and the extra thread_member and newly_created fields.
+func (e *EventThreadCreate) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
+	data, err := dec.ReadValue()
+	if err != nil {
+		return err
+	}
 	var guildThread discord.GuildThread
 	if err := json.Unmarshal(data, &guildThread); err != nil {
 		return err
@@ -325,25 +327,15 @@ func (e *EventThreadCreate) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
-// MarshalJSON marshals the thread merged with the extra thread_member and newly_created fields.
-func (e EventThreadCreate) MarshalJSON() ([]byte, error) {
-	data1, err := json.Marshal(e.GuildThread)
-	if err != nil {
-		return nil, err
-	}
-
-	data2, err := json.Marshal(struct {
+// MarshalJSONTo marshals the thread merged with the extra thread_member and newly_created fields.
+func (e EventThreadCreate) MarshalJSONTo(enc *jsontext.Encoder) error {
+	return jsonhelper.MarshalMerged(enc, e.GuildThread, struct {
 		ThreadMember discord.ThreadMember `json:"thread_member"`
 		NewlyCreated bool                 `json:"newly_created"`
 	}{
 		ThreadMember: e.ThreadMember,
 		NewlyCreated: e.NewlyCreated,
 	})
-	if err != nil {
-		return nil, err
-	}
-
-	return json.SimpleMerge(data1, data2)
 }
 
 func (EventThreadCreate) messageData() {}
@@ -451,6 +443,12 @@ type EventGuildCreate struct {
 	discord.GatewayGuild
 }
 
+// MarshalJSONTo implements [json.MarshalerTo].
+// encoding/json/v2 does not inline embedded types with their own JSON methods, so this marshals the embedded [discord.GatewayGuild].
+func (e EventGuildCreate) MarshalJSONTo(enc *jsontext.Encoder) error {
+	return json.MarshalEncode(enc, e.GatewayGuild)
+}
+
 func (EventGuildCreate) messageData() {}
 func (EventGuildCreate) eventData()   {}
 
@@ -514,11 +512,11 @@ type EventMessageReactionAdd struct {
 	Type discord.MessageReactionType `json:"type"`
 }
 
-// UnmarshalJSON unmarshals the event and populates the GuildID of [discord.Member].
-func (e *EventMessageReactionAdd) UnmarshalJSON(data []byte) error {
+// UnmarshalJSONFrom unmarshals the event and populates the GuildID of [discord.Member].
+func (e *EventMessageReactionAdd) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	type eventMessageReactionAdd EventMessageReactionAdd
 	var v eventMessageReactionAdd
-	if err := json.Unmarshal(data, &v); err != nil {
+	if err := json.UnmarshalDecode(dec, &v); err != nil {
 		return err
 	}
 	*e = EventMessageReactionAdd(v)
@@ -668,11 +666,11 @@ type EventGuildEmojisUpdate struct {
 	Emojis []discord.Emoji `json:"emojis"`
 }
 
-// UnmarshalJSON unmarshals the event and populates the GuildID of each [discord.Emoji].
-func (e *EventGuildEmojisUpdate) UnmarshalJSON(data []byte) error {
+// UnmarshalJSONFrom unmarshals the event and populates the GuildID of each [discord.Emoji].
+func (e *EventGuildEmojisUpdate) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	type eventGuildEmojisUpdate EventGuildEmojisUpdate
 	var v eventGuildEmojisUpdate
-	if err := json.Unmarshal(data, &v); err != nil {
+	if err := json.UnmarshalDecode(dec, &v); err != nil {
 		return err
 	}
 	*e = EventGuildEmojisUpdate(v)
@@ -756,11 +754,11 @@ type EventGuildRoleCreate struct {
 	Role discord.Role `json:"role"`
 }
 
-// UnmarshalJSON unmarshals the event and populates the GuildID of [discord.Role].
-func (e *EventGuildRoleCreate) UnmarshalJSON(data []byte) error {
+// UnmarshalJSONFrom unmarshals the event and populates the GuildID of [discord.Role].
+func (e *EventGuildRoleCreate) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	type eventGuildRoleCreate EventGuildRoleCreate
 	var v eventGuildRoleCreate
-	if err := json.Unmarshal(data, &v); err != nil {
+	if err := json.UnmarshalDecode(dec, &v); err != nil {
 		return err
 	}
 	*e = EventGuildRoleCreate(v)
@@ -768,11 +766,11 @@ func (e *EventGuildRoleCreate) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
-// MarshalJSON sets GuildID from [discord.Role] and marshals the event.
-func (e *EventGuildRoleCreate) MarshalJSON() ([]byte, error) {
+// MarshalJSONTo sets GuildID from [discord.Role] and marshals the event.
+func (e *EventGuildRoleCreate) MarshalJSONTo(enc *jsontext.Encoder) error {
 	type eventGuildRoleCreate EventGuildRoleCreate
 	e.GuildID = e.Role.GuildID
-	return json.Marshal(eventGuildRoleCreate(*e))
+	return json.MarshalEncode(enc, eventGuildRoleCreate(*e))
 }
 
 func (EventGuildRoleCreate) messageData() {}
@@ -801,11 +799,11 @@ type EventGuildRoleUpdate struct {
 	Role discord.Role `json:"role"`
 }
 
-// UnmarshalJSON unmarshals the event and populates the GuildID of [discord.Role].
-func (e *EventGuildRoleUpdate) UnmarshalJSON(data []byte) error {
+// UnmarshalJSONFrom unmarshals the event and populates the GuildID of [discord.Role].
+func (e *EventGuildRoleUpdate) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	type eventGuildRoleUpdate EventGuildRoleUpdate
 	var v eventGuildRoleUpdate
-	if err := json.Unmarshal(data, &v); err != nil {
+	if err := json.UnmarshalDecode(dec, &v); err != nil {
 		return err
 	}
 	*e = EventGuildRoleUpdate(v)
@@ -813,11 +811,11 @@ func (e *EventGuildRoleUpdate) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
-// MarshalJSON sets GuildID from [discord.Role] and marshals the event.
-func (e *EventGuildRoleUpdate) MarshalJSON() ([]byte, error) {
+// MarshalJSONTo sets GuildID from [discord.Role] and marshals the event.
+func (e *EventGuildRoleUpdate) MarshalJSONTo(enc *jsontext.Encoder) error {
 	type eventGuildRoleUpdate EventGuildRoleUpdate
 	e.GuildID = e.Role.GuildID
-	return json.Marshal(eventGuildRoleUpdate(*e))
+	return json.MarshalEncode(enc, eventGuildRoleUpdate(*e))
 }
 
 func (EventGuildRoleUpdate) messageData() {}
@@ -937,19 +935,14 @@ type EventInteractionCreate struct {
 	discord.Interaction
 }
 
-// UnmarshalJSON unmarshals the interaction into the matching [discord.Interaction] type.
-func (e *EventInteractionCreate) UnmarshalJSON(data []byte) error {
-	interaction, err := discord.UnmarshalInteraction(data)
-	if err != nil {
-		return err
-	}
-	e.Interaction = interaction
-	return nil
+// UnmarshalJSONFrom unmarshals the interaction into the matching [discord.Interaction] type.
+func (e *EventInteractionCreate) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
+	return json.UnmarshalDecode(dec, &e.Interaction, discord.UnmarshalOptions)
 }
 
-// MarshalJSON marshals the underlying [discord.Interaction].
-func (e EventInteractionCreate) MarshalJSON() ([]byte, error) {
-	return json.Marshal(e.Interaction)
+// MarshalJSONTo marshals the underlying [discord.Interaction].
+func (e EventInteractionCreate) MarshalJSONTo(enc *jsontext.Encoder) error {
+	return json.MarshalEncode(enc, e.Interaction)
 }
 
 func (EventInteractionCreate) messageData() {}
@@ -1017,6 +1010,12 @@ type EventMessageCreate struct {
 	discord.Message
 }
 
+// MarshalJSONTo implements [json.MarshalerTo].
+// encoding/json/v2 does not inline embedded types with their own JSON methods, so this marshals the embedded [discord.Message].
+func (e EventMessageCreate) MarshalJSONTo(enc *jsontext.Encoder) error {
+	return json.MarshalEncode(enc, e.Message)
+}
+
 func (EventMessageCreate) messageData() {}
 func (EventMessageCreate) eventData()   {}
 
@@ -1025,6 +1024,12 @@ func (EventMessageCreate) eventData()   {}
 // See: https://discord.com/developers/docs/events/gateway-events#message-update
 type EventMessageUpdate struct {
 	discord.Message
+}
+
+// MarshalJSONTo implements [json.MarshalerTo].
+// encoding/json/v2 does not inline embedded types with their own JSON methods, so this marshals the embedded [discord.Message].
+func (e EventMessageUpdate) MarshalJSONTo(enc *jsontext.Encoder) error {
+	return json.MarshalEncode(enc, e.Message)
 }
 
 func (EventMessageUpdate) messageData() {}
@@ -1039,7 +1044,7 @@ type EventMessageDelete struct {
 	// ChannelID is the ID of the [discord.Channel].
 	ChannelID snowflake.ID `json:"channel_id"`
 	// GuildID is the ID of the [discord.Guild].
-	GuildID *snowflake.ID `json:"guild_id,omitempty"`
+	GuildID *snowflake.ID `json:"guild_id,omitzero"`
 }
 
 func (EventMessageDelete) messageData() {}
@@ -1054,7 +1059,7 @@ type EventMessageDeleteBulk struct {
 	// ChannelID is the ID of the [discord.Channel].
 	ChannelID snowflake.ID `json:"channel_id"`
 	// GuildID is the ID of the [discord.Guild].
-	GuildID *snowflake.ID `json:"guild_id,omitempty"`
+	GuildID *snowflake.ID `json:"guild_id,omitzero"`
 }
 
 func (EventMessageDeleteBulk) messageData() {}
@@ -1162,25 +1167,25 @@ type EventTypingStart struct {
 	// ChannelID is the ID of the [discord.Channel].
 	ChannelID snowflake.ID `json:"channel_id"`
 	// GuildID is the ID of the [discord.Guild].
-	GuildID *snowflake.ID `json:"guild_id,omitempty"`
+	GuildID *snowflake.ID `json:"guild_id,omitzero"`
 	// UserID is the ID of the [discord.User].
 	UserID snowflake.ID `json:"user_id"`
 	// Timestamp is when the user started typing.
 	Timestamp time.Time `json:"timestamp"`
 	// Member is the [discord.Member] who started typing if this happened in a guild.
-	Member *discord.Member `json:"member,omitempty"`
+	Member *discord.Member `json:"member,omitzero"`
 	// User is the user field ([discord.User]) of the payload, which is not documented by Discord for this event.
 	User discord.User `json:"user"`
 }
 
-// UnmarshalJSON unmarshals the event, converting timestamp from Unix seconds.
-func (e *EventTypingStart) UnmarshalJSON(data []byte) error {
+// UnmarshalJSONFrom unmarshals the event, converting timestamp from Unix seconds.
+func (e *EventTypingStart) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	type typingStartEvent EventTypingStart
 	var v struct {
 		Timestamp int64 `json:"timestamp"`
 		typingStartEvent
 	}
-	if err := json.Unmarshal(data, &v); err != nil {
+	if err := json.UnmarshalDecode(dec, &v); err != nil {
 		return err
 	}
 	*e = EventTypingStart(v.typingStartEvent)
@@ -1215,30 +1220,34 @@ type EventVoiceChannelEffectSend struct {
 	// Emoji is the [discord.Emoji] sent, for emoji reaction and soundboard effects.
 	Emoji *discord.Emoji `json:"emoji"`
 	// AnimationType is the type of emoji animation ([discord.VoiceChannelEffectAnimationType]), for emoji reaction and soundboard effects.
-	AnimationType *discord.VoiceChannelEffectAnimationType `json:"animation_type,omitempty"`
+	AnimationType *discord.VoiceChannelEffectAnimationType `json:"animation_type,omitzero"`
 	// AnimationID is the ID of the emoji animation, for emoji reaction and soundboard effects.
-	AnimationID *int `json:"animation_id,omitempty"`
+	AnimationID *int `json:"animation_id,omitzero"`
 	// SoundID is the ID of the [discord.SoundboardSound], for soundboard effects.
 	SoundID *int64 `json:"-"`
 	// SoundVolume is the volume of the soundboard sound, from 0 to 1, for soundboard effects.
-	SoundVolume *float64 `json:"sound_volume,omitempty"`
+	SoundVolume *float64 `json:"sound_volume,omitzero"`
 }
 
-// UnmarshalJSON unmarshals the event, accepting sound_id as either a snowflake string or an integer.
-func (e *EventVoiceChannelEffectSend) UnmarshalJSON(data []byte) error {
+// UnmarshalJSONFrom unmarshals the event, accepting sound_id as either a snowflake string or an integer.
+func (e *EventVoiceChannelEffectSend) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	type eventVoiceChannelEffectSend EventVoiceChannelEffectSend
 	var v struct {
-		SoundID *json.Number `json:"sound_id"`
+		SoundID jsontext.Value `json:"sound_id"`
 		eventVoiceChannelEffectSend
 	}
-	if err := json.Unmarshal(data, &v); err != nil {
+	if err := json.UnmarshalDecode(dec, &v); err != nil {
 		return err
 	}
 	*e = EventVoiceChannelEffectSend(v.eventVoiceChannelEffectSend)
-	if v.SoundID == nil {
+	if len(v.SoundID) == 0 {
 		return nil
 	}
-	i, err := v.SoundID.Int64()
+	n, err := jsonhelper.UnquoteNumber(v.SoundID)
+	if err != nil || n == "" {
+		return err
+	}
+	i, err := strconv.ParseInt(n, 10, 64)
 	if err != nil {
 		return err
 	}
@@ -1276,14 +1285,14 @@ type EventVoiceChannelStartTimeUpdate struct {
 	VoiceStartTime *time.Time
 }
 
-// UnmarshalJSON unmarshals the event, converting voice_start_time from Unix seconds.
-func (e *EventVoiceChannelStartTimeUpdate) UnmarshalJSON(data []byte) error {
+// UnmarshalJSONFrom unmarshals the event, converting voice_start_time from Unix seconds.
+func (e *EventVoiceChannelStartTimeUpdate) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	type eventVoiceChannelStartTimeUpdate EventVoiceChannelStartTimeUpdate
 	var v struct {
 		VoiceStartTime *int64 `json:"voice_start_time"`
 		eventVoiceChannelStartTimeUpdate
 	}
-	if err := json.Unmarshal(data, &v); err != nil {
+	if err := json.UnmarshalDecode(dec, &v); err != nil {
 		return err
 	}
 	*e = EventVoiceChannelStartTimeUpdate(v.eventVoiceChannelStartTimeUpdate)
@@ -1294,15 +1303,15 @@ func (e *EventVoiceChannelStartTimeUpdate) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
-// MarshalJSON marshals the event, converting VoiceStartTime to Unix seconds.
-func (e EventVoiceChannelStartTimeUpdate) MarshalJSON() ([]byte, error) {
+// MarshalJSONTo marshals the event, converting VoiceStartTime to Unix seconds.
+func (e EventVoiceChannelStartTimeUpdate) MarshalJSONTo(enc *jsontext.Encoder) error {
 	type eventVoiceChannelStartTimeUpdate EventVoiceChannelStartTimeUpdate
 	var voiceStartTime *int64
 	if e.VoiceStartTime != nil {
 		unix := e.VoiceStartTime.Unix()
 		voiceStartTime = &unix
 	}
-	return json.Marshal(struct {
+	return json.MarshalEncode(enc, struct {
 		VoiceStartTime *int64 `json:"voice_start_time"`
 		eventVoiceChannelStartTimeUpdate
 	}{
@@ -1324,11 +1333,11 @@ type EventVoiceStateUpdate struct {
 	Member discord.Member `json:"member"`
 }
 
-// UnmarshalJSON unmarshals the event and populates the GuildID of [discord.Member].
-func (e *EventVoiceStateUpdate) UnmarshalJSON(data []byte) error {
+// UnmarshalJSONFrom unmarshals the event and populates the GuildID of [discord.Member].
+func (e *EventVoiceStateUpdate) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	type eventVoiceStateUpdate EventVoiceStateUpdate
 	var v eventVoiceStateUpdate
-	if err := json.Unmarshal(data, &v); err != nil {
+	if err := json.UnmarshalDecode(dec, &v); err != nil {
 		return err
 	}
 	*e = EventVoiceStateUpdate(v)
@@ -1380,10 +1389,14 @@ type EventIntegrationCreate struct {
 	GuildID snowflake.ID `json:"guild_id"`
 }
 
-// UnmarshalJSON unmarshals the integration into the matching [discord.Integration] type and the extra guild_id field.
-func (e *EventIntegrationCreate) UnmarshalJSON(data []byte) error {
-	var integration discord.UnmarshalIntegration
-	if err := json.Unmarshal(data, &integration); err != nil {
+// UnmarshalJSONFrom unmarshals the integration into the matching [discord.Integration] type and the extra guild_id field.
+func (e *EventIntegrationCreate) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
+	data, err := dec.ReadValue()
+	if err != nil {
+		return err
+	}
+	var integration discord.Integration
+	if err := json.Unmarshal(data, &integration, discord.UnmarshalOptions); err != nil {
 		return err
 	}
 
@@ -1394,28 +1407,18 @@ func (e *EventIntegrationCreate) UnmarshalJSON(data []byte) error {
 		return err
 	}
 
-	e.Integration = integration.Integration
+	e.Integration = integration
 	e.GuildID = v.GuildID
 	return nil
 }
 
-// MarshalJSON marshals the integration merged with the extra guild_id field.
-func (e EventIntegrationCreate) MarshalJSON() ([]byte, error) {
-	data1, err := json.Marshal(e.Integration)
-	if err != nil {
-		return nil, err
-	}
-
-	data2, err := json.Marshal(struct {
+// MarshalJSONTo marshals the integration merged with the extra guild_id field.
+func (e EventIntegrationCreate) MarshalJSONTo(enc *jsontext.Encoder) error {
+	return jsonhelper.MarshalMerged(enc, e.Integration, struct {
 		GuildID snowflake.ID `json:"guild_id"`
 	}{
 		GuildID: e.GuildID,
 	})
-	if err != nil {
-		return nil, err
-	}
-
-	return json.SimpleMerge(data1, data2)
 }
 
 func (EventIntegrationCreate) messageData() {}
@@ -1431,10 +1434,14 @@ type EventIntegrationUpdate struct {
 	GuildID snowflake.ID `json:"guild_id"`
 }
 
-// UnmarshalJSON unmarshals the integration into the matching [discord.Integration] type and the extra guild_id field.
-func (e *EventIntegrationUpdate) UnmarshalJSON(data []byte) error {
-	var integration discord.UnmarshalIntegration
-	if err := json.Unmarshal(data, &integration); err != nil {
+// UnmarshalJSONFrom unmarshals the integration into the matching [discord.Integration] type and the extra guild_id field.
+func (e *EventIntegrationUpdate) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
+	data, err := dec.ReadValue()
+	if err != nil {
+		return err
+	}
+	var integration discord.Integration
+	if err := json.Unmarshal(data, &integration, discord.UnmarshalOptions); err != nil {
 		return err
 	}
 
@@ -1445,28 +1452,18 @@ func (e *EventIntegrationUpdate) UnmarshalJSON(data []byte) error {
 		return err
 	}
 
-	e.Integration = integration.Integration
+	e.Integration = integration
 	e.GuildID = v.GuildID
 	return nil
 }
 
-// MarshalJSON marshals the integration merged with the extra guild_id field.
-func (e EventIntegrationUpdate) MarshalJSON() ([]byte, error) {
-	data1, err := json.Marshal(e.Integration)
-	if err != nil {
-		return nil, err
-	}
-
-	data2, err := json.Marshal(struct {
+// MarshalJSONTo marshals the integration merged with the extra guild_id field.
+func (e EventIntegrationUpdate) MarshalJSONTo(enc *jsontext.Encoder) error {
+	return jsonhelper.MarshalMerged(enc, e.Integration, struct {
 		GuildID snowflake.ID `json:"guild_id"`
 	}{
 		GuildID: e.GuildID,
 	})
-	if err != nil {
-		return nil, err
-	}
-
-	return json.SimpleMerge(data1, data2)
 }
 
 func (EventIntegrationUpdate) messageData() {}
@@ -1536,10 +1533,10 @@ type EventAutoModerationActionExecution struct {
 	// UserID is the ID of the [discord.User] which generated the content which triggered the rule.
 	UserID snowflake.ID `json:"user_id"`
 	// ChannelID is the ID of the [discord.Channel] in which user content was posted.
-	ChannelID *snowflake.ID `json:"channel_id,omitempty"`
+	ChannelID *snowflake.ID `json:"channel_id,omitzero"`
 	// MessageID is the ID of any user message ([discord.Message]) which content belongs to. It will not exist if the message was blocked
 	// by Auto Moderation or content was not part of any message.
-	MessageID *snowflake.ID `json:"message_id,omitempty"`
+	MessageID *snowflake.ID `json:"message_id,omitzero"`
 	// AlertSystemMessageID is the ID of any system auto moderation messages posted as a result of this action. It will
 	// not exist if this event does not correspond to an action with type SEND_ALERT_MESSAGE
 	// ([discord.AutoModerationActionTypeSendAlertMessage]).

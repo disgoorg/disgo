@@ -3,8 +3,9 @@ package discord
 import (
 	"time"
 
-	"github.com/disgoorg/disgo/internal/flags"
 	"github.com/disgoorg/snowflake/v2"
+
+	"github.com/disgoorg/disgo/internal/flags"
 )
 
 // Attachment is a file attached to a [Message].
@@ -12,37 +13,37 @@ import (
 // See: https://discord.com/developers/docs/resources/message#attachment-object-attachment-structure
 type Attachment struct {
 	// ID is the attachment id.
-	ID snowflake.ID `json:"id,omitempty"`
+	ID snowflake.ID `json:"id,omitzero"`
 	// Filename is the name of file attached.
-	Filename string `json:"filename,omitempty"`
+	Filename string `json:"filename,omitzero"`
 	// Title is the title of the file.
-	Title *string `json:"title,omitempty"`
+	Title *string `json:"title,omitzero"`
 	// Description is the description (alt text) for the file (max 1024 characters).
-	Description *string `json:"description,omitempty"`
+	Description *string `json:"description,omitzero"`
 	// ContentType is the attachment's media type.
-	ContentType *string `json:"content_type,omitempty"`
+	ContentType *string `json:"content_type,omitzero"`
 	// Size is the size of file in bytes.
-	Size int `json:"size,omitempty"`
+	Size int `json:"size,omitzero"`
 	// URL is the source url of file.
-	URL string `json:"url,omitempty"`
+	URL string `json:"url,omitzero"`
 	// ProxyURL is a proxied url of file.
 	// The proxy url supports images and videos as well as audio files, which are passed through unmodified.
-	ProxyURL string `json:"proxy_url,omitempty"`
+	ProxyURL string `json:"proxy_url,omitzero"`
 	// Height is the height of file (if image or video).
-	Height *int `json:"height,omitempty"`
+	Height *int `json:"height,omitzero"`
 	// Width is the width of file (if image or video).
-	Width *int `json:"width,omitempty"`
+	Width *int `json:"width,omitzero"`
 	// Placeholder is the thumbhash placeholder (if image or video).
-	Placeholder string `json:"placeholder,omitempty"`
+	Placeholder string `json:"placeholder,omitzero"`
 	// PlaceholderVersion is the version of the placeholder (if image or video).
-	PlaceholderVersion int `json:"placeholder_version,omitempty"`
+	PlaceholderVersion int `json:"placeholder_version,omitzero"`
 	// Ephemeral is whether this attachment is ephemeral.
 	// Ephemeral attachments will automatically be removed after a set period of time.
-	Ephemeral bool `json:"ephemeral,omitempty"`
+	Ephemeral bool `json:"ephemeral,omitzero"`
 	// DurationSecs is the duration of the audio or video file.
-	DurationSecs *float64 `json:"duration_secs,omitempty"`
+	DurationSecs *float64 `json:"duration_secs,omitzero"`
 	// Waveform is the base64 encoded bytearray representing a sampled waveform (currently for voice messages).
-	Waveform *string `json:"waveform,omitempty"`
+	Waveform *string `json:"waveform,omitzero"`
 	// Flags are the [AttachmentFlags] combined as a bitfield.
 	Flags AttachmentFlags `json:"flags"`
 	// ClipParticipants is, for Clips, the array of users ([User]) who were in the stream.
@@ -50,7 +51,7 @@ type Attachment struct {
 	// ClipCreatedAt is, for Clips, when the clip was created.
 	ClipCreatedAt time.Time `json:"clip_created_at,omitzero"`
 	// Application is, for Clips, the [Application] in the stream, if recognized.
-	Application *Application `json:"application,omitempty"`
+	Application *Application `json:"application,omitzero"`
 }
 
 // CreatedAt returns the creation time of the [Attachment], derived from its ID.
@@ -133,10 +134,10 @@ type AttachmentKeep struct {
 	// ID is the ID of the existing [Attachment] to keep.
 	ID snowflake.ID `json:"id"`
 	// Description is the description (alt text) for the file (max 1024 characters).
-	Description *string `json:"description,omitempty"`
+	Description *string `json:"description,omitzero"`
 	// IsSpoiler is whether the attachment should be marked as a spoiler and blurred until clicked,
 	// this sets the [AttachmentFlagIsSpoiler] flag.
-	IsSpoiler *bool `json:"is_spoiler,omitempty"`
+	IsSpoiler *bool `json:"is_spoiler,omitzero"`
 }
 
 func (AttachmentKeep) attachmentUpdate() {}
@@ -167,10 +168,10 @@ type AttachmentCreate struct {
 	// ID must match the n in files[n] of the file this [AttachmentCreate] describes.
 	ID int `json:"id"`
 	// Description is the description (alt text) for the file (max 1024 characters).
-	Description string `json:"description,omitempty"`
+	Description string `json:"description,omitzero"`
 	// IsSpoiler is whether the attachment should be marked as a spoiler and blurred until clicked,
 	// this sets the [AttachmentFlagIsSpoiler] flag.
-	IsSpoiler *bool `json:"is_spoiler,omitempty"`
+	IsSpoiler *bool `json:"is_spoiler,omitzero"`
 }
 
 func (AttachmentCreate) attachmentUpdate() {}

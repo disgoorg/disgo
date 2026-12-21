@@ -1,11 +1,13 @@
 package discord
 
 import (
+	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"fmt"
 	"io"
 	"slices"
 
-	"github.com/disgoorg/json/v2"
+	"github.com/disgoorg/omit"
 	"github.com/disgoorg/snowflake/v2"
 )
 
@@ -19,7 +21,7 @@ func NewWebhookMessageUpdateV2(components ...LayoutComponent) WebhookMessageUpda
 	flags := MessageFlagIsComponentsV2
 	return WebhookMessageUpdate{
 		Flags:      &flags,
-		Components: &components,
+		Components: omit.New(components),
 	}
 }
 
@@ -28,58 +30,43 @@ func NewWebhookMessageUpdateV2(components ...LayoutComponent) WebhookMessageUpda
 // See: https://discord.com/developers/docs/resources/webhook#edit-webhook-message
 type WebhookMessageUpdate struct {
 	// Content is the message contents (up to 2000 characters).
-	Content *string `json:"content,omitempty"`
+	Content *string `json:"content,omitzero"`
 	// Embeds are up to 10 embeds ([Embed]) of rich content.
-	Embeds *[]Embed `json:"embeds,omitempty"`
+	Embeds omit.Omit[[]Embed] `json:"embeds,omitzero"`
 	// Components are the components ([LayoutComponent]) to include with the message.
 	// [Application]-owned webhooks can always send components. Non-application-owned webhooks cannot send interactive components,
 	// and the components field will be ignored unless they set the with_components query param.
-	Components *[]LayoutComponent `json:"components,omitempty"`
+	Components omit.Omit[[]LayoutComponent] `json:"components,omitzero"`
 	// Attachments are the attached files to keep and their metadata ([AttachmentUpdate]).
-	Attachments *[]AttachmentUpdate `json:"attachments,omitempty"`
+	Attachments omit.Omit[[]AttachmentUpdate] `json:"attachments,omitzero"`
 	// Files are the files ([File]) to upload with the message. They are sent as multipart/form-data and not part of the JSON body.
 	Files []*File `json:"-"`
 	// AllowedMentions are the [AllowedMentions] for the message.
-	AllowedMentions *AllowedMentions `json:"allowed_mentions,omitempty"`
+	AllowedMentions *AllowedMentions `json:"allowed_mentions,omitzero"`
 	// Poll is the poll ([PollCreate]) to add to the message. Polls can only be added when editing a deferred interaction response.
-	Poll *PollCreate `json:"poll,omitempty"`
+	Poll *PollCreate `json:"poll,omitzero"`
 	// Flags are the [MessageFlags] of the message (only [MessageFlagSuppressEmbeds] and [MessageFlagIsComponentsV2] can be edited).
 	// MessageFlagSuppressEmbeds can be both set and unset, while MessageFlagIsComponentsV2 can only be set.
 	// Be careful not to override the current flags when editing messages from other users - this will result in a permission error.
 	// Use [MessageFlags.Add] for flags like discord.MessageFlagIsComponentsV2.
-	Flags *MessageFlags `json:"flags,omitempty"`
+	Flags *MessageFlags `json:"flags,omitzero"`
 }
 
-// UnmarshalJSON unmarshals the [WebhookMessageUpdate], decoding its components.
-func (m *WebhookMessageUpdate) UnmarshalJSON(data []byte) error {
+// UnmarshalJSONFrom unmarshals the [WebhookMessageUpdate], decoding its components.
+func (m *WebhookMessageUpdate) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	type webhookMessageUpdate WebhookMessageUpdate
-	var v struct {
-		Components *[]UnmarshalComponent `json:"components"`
-		webhookMessageUpdate
-	}
-
-	if err := json.Unmarshal(data, &v); err != nil {
-		return err
-	}
-
-	*m = WebhookMessageUpdate(v.webhookMessageUpdate)
-
-	if v.Components != nil && len(*v.Components) > 0 {
-		components := unmarshalComponents(*v.Components)
-		m.Components = &components
-	}
-
-	return nil
+	*m = WebhookMessageUpdate{}
+	return json.UnmarshalDecode(dec, (*webhookMessageUpdate)(m), UnmarshalOptions)
 }
 
 // ToBody returns the [WebhookMessageUpdate] ready for body.
 func (m WebhookMessageUpdate) ToBody() (any, error) {
 	if len(m.Files) > 0 {
 		for _, attachmentCreate := range parseAttachments(m.Files) {
-			if m.Attachments == nil {
-				m.Attachments = new([]AttachmentUpdate)
+			if !m.Attachments.OK {
+				m.Attachments = omit.New([]AttachmentUpdate(nil))
 			}
-			*m.Attachments = append(*m.Attachments, attachmentCreate)
+			m.Attachments.Value = append(m.Attachments.Value, attachmentCreate)
 		}
 		return PayloadWithFiles(m, m.Files...)
 	}
@@ -104,67 +91,67 @@ func (m WebhookMessageUpdate) ClearContent() WebhookMessageUpdate {
 
 // WithEmbeds returns a new [WebhookMessageUpdate] with the provided [Embed] values.
 func (m WebhookMessageUpdate) WithEmbeds(embeds ...Embed) WebhookMessageUpdate {
-	m.Embeds = &embeds
+	m.Embeds = omit.New(embeds)
 	return m
 }
 
 // WithEmbed returns a new [WebhookMessageUpdate] with the provided [Embed] at the index.
 func (m WebhookMessageUpdate) WithEmbed(i int, embed Embed) WebhookMessageUpdate {
-	if m.Embeds == nil {
-		m.Embeds = &[]Embed{}
+	if !m.Embeds.OK {
+		m.Embeds = omit.New([]Embed{})
 	}
-	if len(*m.Embeds) > i {
-		newEmbeds := slices.Clone(*m.Embeds)
+	if len(m.Embeds.Value) > i {
+		newEmbeds := slices.Clone(m.Embeds.Value)
 		newEmbeds[i] = embed
-		m.Embeds = &newEmbeds
+		m.Embeds = omit.New(newEmbeds)
 	}
 	return m
 }
 
 // AddEmbeds returns a new [WebhookMessageUpdate] with the provided embeds added.
 func (m WebhookMessageUpdate) AddEmbeds(embeds ...Embed) WebhookMessageUpdate {
-	if m.Embeds == nil {
-		m.Embeds = &[]Embed{}
+	if !m.Embeds.OK {
+		m.Embeds = omit.New([]Embed{})
 	}
-	newEmbeds := append(slices.Clone(*m.Embeds), embeds...)
-	m.Embeds = &newEmbeds
+	newEmbeds := append(slices.Clone(m.Embeds.Value), embeds...)
+	m.Embeds = omit.New(newEmbeds)
 	return m
 }
 
 // RemoveEmbed returns a new [WebhookMessageUpdate] with the embed at the index removed.
 func (m WebhookMessageUpdate) RemoveEmbed(i int) WebhookMessageUpdate {
-	if m.Embeds == nil {
-		m.Embeds = &[]Embed{}
+	if !m.Embeds.OK {
+		m.Embeds = omit.New([]Embed{})
 	}
-	if len(*m.Embeds) > i {
-		newEmbeds := slices.Delete(slices.Clone(*m.Embeds), i, i+1)
-		m.Embeds = &newEmbeds
+	if len(m.Embeds.Value) > i {
+		newEmbeds := slices.Delete(slices.Clone(m.Embeds.Value), i, i+1)
+		m.Embeds = omit.New(newEmbeds)
 	}
 	return m
 }
 
 // ClearEmbeds returns a new [WebhookMessageUpdate] with no embeds.
 func (m WebhookMessageUpdate) ClearEmbeds() WebhookMessageUpdate {
-	m.Embeds = &[]Embed{}
+	m.Embeds = omit.New([]Embed{})
 	return m
 }
 
 // WithComponents returns a new [WebhookMessageUpdate] with the provided [LayoutComponent] values.
 func (m WebhookMessageUpdate) WithComponents(components ...LayoutComponent) WebhookMessageUpdate {
-	m.Components = &components
+	m.Components = omit.New(components)
 	return m
 }
 
 // UpdateComponent returns a new [WebhookMessageUpdate] with the provided [LayoutComponent] at the index.
 func (m WebhookMessageUpdate) UpdateComponent(id int, component LayoutComponent) WebhookMessageUpdate {
-	if m.Components == nil {
+	if !m.Components.OK {
 		return m
 	}
-	for i, cc := range *m.Components {
+	for i, cc := range m.Components.Value {
 		if cc.GetID() == id {
-			newComponents := slices.Clone(*m.Components)
+			newComponents := slices.Clone(m.Components.Value)
 			newComponents[i] = component
-			m.Components = &newComponents
+			m.Components = omit.New(newComponents)
 			return m
 		}
 	}
@@ -173,33 +160,33 @@ func (m WebhookMessageUpdate) UpdateComponent(id int, component LayoutComponent)
 
 // AddActionRow returns a new [WebhookMessageUpdate] with a new [ActionRowComponent] containing the provided [ActionRowSubComponent] values added.
 func (m WebhookMessageUpdate) AddActionRow(components ...ActionRowSubComponent) WebhookMessageUpdate {
-	if m.Components == nil {
-		m.Components = &[]LayoutComponent{}
+	if !m.Components.OK {
+		m.Components = omit.New([]LayoutComponent{})
 	}
-	newComponents := append(slices.Clone(*m.Components), NewActionRow(components...))
-	m.Components = &newComponents
+	newComponents := append(slices.Clone(m.Components.Value), NewActionRow(components...))
+	m.Components = omit.New(newComponents)
 	return m
 }
 
 // AddComponents returns a new [WebhookMessageUpdate] with the provided [LayoutComponent] values added.
 func (m WebhookMessageUpdate) AddComponents(containers ...LayoutComponent) WebhookMessageUpdate {
-	if m.Components == nil {
-		m.Components = &[]LayoutComponent{}
+	if !m.Components.OK {
+		m.Components = omit.New([]LayoutComponent{})
 	}
-	newComponents := append(slices.Clone(*m.Components), containers...)
-	m.Components = &newComponents
+	newComponents := append(slices.Clone(m.Components.Value), containers...)
+	m.Components = omit.New(newComponents)
 	return m
 }
 
 // RemoveComponent returns a new [WebhookMessageUpdate] with the [LayoutComponent] with the provided ID removed.
 func (m WebhookMessageUpdate) RemoveComponent(id int) WebhookMessageUpdate {
-	if m.Components == nil {
+	if !m.Components.OK {
 		return m
 	}
-	for i, cc := range *m.Components {
+	for i, cc := range m.Components.Value {
 		if cc.GetID() == id {
-			newComponents := slices.Delete(slices.Clone(*m.Components), i, i+1)
-			m.Components = &newComponents
+			newComponents := slices.Delete(slices.Clone(m.Components.Value), i, i+1)
+			m.Components = omit.New(newComponents)
 			return m
 		}
 	}
@@ -208,7 +195,7 @@ func (m WebhookMessageUpdate) RemoveComponent(id int) WebhookMessageUpdate {
 
 // ClearComponents returns a new [WebhookMessageUpdate] with no [LayoutComponent] values.
 func (m WebhookMessageUpdate) ClearComponents() WebhookMessageUpdate {
-	m.Components = &[]LayoutComponent{}
+	m.Components = omit.New([]LayoutComponent{})
 	return m
 }
 
@@ -255,31 +242,31 @@ func (m WebhookMessageUpdate) RemoveFile(i int) WebhookMessageUpdate {
 
 // RetainAttachments returns a new [WebhookMessageUpdate] that retains the provided [Attachment] values.
 func (m WebhookMessageUpdate) RetainAttachments(attachments ...Attachment) WebhookMessageUpdate {
-	if m.Attachments == nil {
-		m.Attachments = &[]AttachmentUpdate{}
+	if !m.Attachments.OK {
+		m.Attachments = omit.New([]AttachmentUpdate{})
 	}
-	newAttachments := slices.Clone(*m.Attachments)
+	newAttachments := slices.Clone(m.Attachments.Value)
 	for _, attachment := range attachments {
 		newAttachments = append(newAttachments, AttachmentKeep{
 			ID: attachment.ID,
 		})
 	}
-	m.Attachments = &newAttachments
+	m.Attachments = omit.New(newAttachments)
 	return m
 }
 
 // RetainAttachmentsByID returns a new [WebhookMessageUpdate] that retains the [Attachment] values with the provided IDs.
 func (m WebhookMessageUpdate) RetainAttachmentsByID(attachmentIDs ...snowflake.ID) WebhookMessageUpdate {
-	if m.Attachments == nil {
-		m.Attachments = &[]AttachmentUpdate{}
+	if !m.Attachments.OK {
+		m.Attachments = omit.New([]AttachmentUpdate{})
 	}
-	newAttachments := slices.Clone(*m.Attachments)
+	newAttachments := slices.Clone(m.Attachments.Value)
 	for _, attachmentID := range attachmentIDs {
 		newAttachments = append(newAttachments, AttachmentKeep{
 			ID: attachmentID,
 		})
 	}
-	m.Attachments = &newAttachments
+	m.Attachments = omit.New(newAttachments)
 	return m
 }
 
@@ -287,11 +274,11 @@ func (m WebhookMessageUpdate) RetainAttachmentsByID(attachmentIDs ...snowflake.I
 // to optionally update its description and/or spoiler status. Use [NewAttachmentKeep] together with [AttachmentKeep.WithDescription] and/or
 // [AttachmentKeep.WithSpoiler] to build the update.
 func (m WebhookMessageUpdate) UpdateAttachment(attachment AttachmentKeep) WebhookMessageUpdate {
-	if m.Attachments == nil {
-		m.Attachments = &[]AttachmentUpdate{}
+	if !m.Attachments.OK {
+		m.Attachments = omit.New([]AttachmentUpdate{})
 	}
-	newAttachments := append(slices.Clone(*m.Attachments), attachment)
-	m.Attachments = &newAttachments
+	newAttachments := append(slices.Clone(m.Attachments.Value), attachment)
+	m.Attachments = omit.New(newAttachments)
 	return m
 }
 

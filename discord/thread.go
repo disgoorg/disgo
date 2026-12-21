@@ -1,8 +1,12 @@
 package discord
 
 import (
-	"github.com/disgoorg/json/v2"
+	"encoding/json/jsontext"
+	"encoding/json/v2"
+
 	"github.com/disgoorg/snowflake/v2"
+
+	"github.com/disgoorg/disgo/internal/jsonhelper"
 )
 
 // ThreadCreateFromMessage is used to create a new thread ([GuildThread]) from an existing [Message].
@@ -13,9 +17,9 @@ type ThreadCreateFromMessage struct {
 	Name string `json:"name"`
 	// AutoArchiveDuration is the duration in minutes after which the thread will stop showing in the channel list after inactivity,
 	// can be set to: 60, 1440, 4320, 10080.
-	AutoArchiveDuration AutoArchiveDuration `json:"auto_archive_duration,omitempty"`
+	AutoArchiveDuration AutoArchiveDuration `json:"auto_archive_duration,omitzero"`
 	// RateLimitPerUser is the amount of seconds a user has to wait before sending another message (0-21600).
-	RateLimitPerUser int `json:"rate_limit_per_user,omitempty"`
+	RateLimitPerUser int `json:"rate_limit_per_user,omitzero"`
 }
 
 // ThreadChannelPostCreate is used to create a new thread in a forum ([GuildForumChannel]) or a media channel ([GuildMediaChannel]),
@@ -27,9 +31,9 @@ type ThreadChannelPostCreate struct {
 	Name string `json:"name"`
 	// AutoArchiveDuration is the duration in minutes to automatically archive the thread after recent activity,
 	// can be set to: 60, 1440, 4320, 10080.
-	AutoArchiveDuration AutoArchiveDuration `json:"auto_archive_duration,omitempty"`
+	AutoArchiveDuration AutoArchiveDuration `json:"auto_archive_duration,omitzero"`
 	// RateLimitPerUser is the amount of seconds a user has to wait before sending another message (0-21600).
-	RateLimitPerUser int `json:"rate_limit_per_user,omitempty"`
+	RateLimitPerUser int `json:"rate_limit_per_user,omitzero"`
 	// Message is the contents ([MessageCreate]) of the first message in the forum/media thread.
 	Message MessageCreate `json:"message"`
 	// AppliedTags are the ids of the set of tags ([ChannelTag]) that have been applied to a thread in a [ChannelTypeGuildForum] or a [ChannelTypeGuildMedia] channel.
@@ -54,8 +58,12 @@ type ThreadChannelPost struct {
 	Message Message `json:"message"`
 }
 
-// UnmarshalJSON unmarshals the [ThreadChannelPost] into its [GuildThread] and [Message].
-func (c *ThreadChannelPost) UnmarshalJSON(data []byte) error {
+// UnmarshalJSONFrom unmarshals the [ThreadChannelPost] into its [GuildThread] and [Message].
+func (c *ThreadChannelPost) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
+	data, err := dec.ReadValue()
+	if err != nil {
+		return err
+	}
 	var thread GuildThread
 	if err := json.Unmarshal(data, &thread); err != nil {
 		return err
@@ -63,35 +71,23 @@ func (c *ThreadChannelPost) UnmarshalJSON(data []byte) error {
 
 	c.GuildThread = thread
 
-	var v struct {
-		Message Message `json:"message"`
-	}
-	if err := json.Unmarshal(data, &v); err != nil {
+	var v Message
+	if err := jsonhelper.UnmarshalField(data, "message", &v); err != nil {
 		return err
 	}
 
 	c.GuildThread = thread
-	c.Message = v.Message
+	c.Message = v
 	return nil
 }
 
-// MarshalJSON marshals the [ThreadChannelPost] by merging its [GuildThread] and [Message].
-func (c ThreadChannelPost) MarshalJSON() ([]byte, error) {
-	data1, err := json.Marshal(c.GuildThread)
-	if err != nil {
-		return nil, err
-	}
-
-	data2, err := json.Marshal(struct {
+// MarshalJSONTo marshals the [ThreadChannelPost] by merging its [GuildThread] and [Message].
+func (c ThreadChannelPost) MarshalJSONTo(enc *jsontext.Encoder) error {
+	return jsonhelper.MarshalMerged(enc, c.GuildThread, struct {
 		Message Message `json:"message"`
 	}{
 		Message: c.Message,
 	})
-	if err != nil {
-		return nil, err
-	}
-
-	return json.Merge(data1, data2)
 }
 
 // ThreadCreate is used to create a new thread ([GuildThread]) that is not connected to an existing [Message].
@@ -99,7 +95,7 @@ func (c ThreadChannelPost) MarshalJSON() ([]byte, error) {
 //
 // See: https://discord.com/developers/docs/resources/channel#start-thread-without-message
 type ThreadCreate interface {
-	json.Marshaler
+	json.MarshalerTo
 	// Type returns the [ChannelType] of thread to create.
 	Type() ChannelType
 }
@@ -112,15 +108,15 @@ type GuildNewsThreadCreate struct {
 	Name string `json:"name"`
 	// AutoArchiveDuration is the duration in minutes after which the thread will stop showing in the channel list after inactivity,
 	// can be set to: 60, 1440, 4320, 10080.
-	AutoArchiveDuration AutoArchiveDuration `json:"auto_archive_duration,omitempty"`
+	AutoArchiveDuration AutoArchiveDuration `json:"auto_archive_duration,omitzero"`
 	// RateLimitPerUser is the amount of seconds a user has to wait before sending another message (0-21600).
-	RateLimitPerUser int `json:"rate_limit_per_user,omitempty"`
+	RateLimitPerUser int `json:"rate_limit_per_user,omitzero"`
 }
 
-// MarshalJSON marshals the [GuildNewsThreadCreate] including its type.
-func (c GuildNewsThreadCreate) MarshalJSON() ([]byte, error) {
+// MarshalJSONTo marshals the [GuildNewsThreadCreate] including its type.
+func (c GuildNewsThreadCreate) MarshalJSONTo(enc *jsontext.Encoder) error {
 	type guildNewsThreadCreate GuildNewsThreadCreate
-	return json.Marshal(struct {
+	return json.MarshalEncode(enc, struct {
 		Type ChannelType `json:"type"`
 		guildNewsThreadCreate
 	}{
@@ -142,15 +138,15 @@ type GuildPublicThreadCreate struct {
 	Name string `json:"name"`
 	// AutoArchiveDuration is the duration in minutes after which the thread will stop showing in the channel list after inactivity,
 	// can be set to: 60, 1440, 4320, 10080.
-	AutoArchiveDuration AutoArchiveDuration `json:"auto_archive_duration,omitempty"`
+	AutoArchiveDuration AutoArchiveDuration `json:"auto_archive_duration,omitzero"`
 	// RateLimitPerUser is the amount of seconds a user has to wait before sending another message (0-21600).
-	RateLimitPerUser int `json:"rate_limit_per_user,omitempty"`
+	RateLimitPerUser int `json:"rate_limit_per_user,omitzero"`
 }
 
-// MarshalJSON marshals the [GuildPublicThreadCreate] including its type.
-func (c GuildPublicThreadCreate) MarshalJSON() ([]byte, error) {
+// MarshalJSONTo marshals the [GuildPublicThreadCreate] including its type.
+func (c GuildPublicThreadCreate) MarshalJSONTo(enc *jsontext.Encoder) error {
 	type guildPublicThreadCreate GuildPublicThreadCreate
-	return json.Marshal(struct {
+	return json.MarshalEncode(enc, struct {
 		Type ChannelType `json:"type"`
 		guildPublicThreadCreate
 	}{
@@ -172,17 +168,17 @@ type GuildPrivateThreadCreate struct {
 	Name string `json:"name"`
 	// AutoArchiveDuration is the duration in minutes after which the thread will stop showing in the channel list after inactivity,
 	// can be set to: 60, 1440, 4320, 10080.
-	AutoArchiveDuration AutoArchiveDuration `json:"auto_archive_duration,omitempty"`
+	AutoArchiveDuration AutoArchiveDuration `json:"auto_archive_duration,omitzero"`
 	// Invitable is whether non-moderators can add other non-moderators to the thread.
-	Invitable *bool `json:"invitable,omitempty"`
+	Invitable *bool `json:"invitable,omitzero"`
 	// RateLimitPerUser is the amount of seconds a user has to wait before sending another message (0-21600).
-	RateLimitPerUser int `json:"rate_limit_per_user,omitempty"`
+	RateLimitPerUser int `json:"rate_limit_per_user,omitzero"`
 }
 
-// MarshalJSON marshals the [GuildPrivateThreadCreate] including its type.
-func (c GuildPrivateThreadCreate) MarshalJSON() ([]byte, error) {
+// MarshalJSONTo marshals the [GuildPrivateThreadCreate] including its type.
+func (c GuildPrivateThreadCreate) MarshalJSONTo(enc *jsontext.Encoder) error {
 	type guildPrivateThreadCreate GuildPrivateThreadCreate
-	return json.Marshal(struct {
+	return json.MarshalEncode(enc, struct {
 		Type ChannelType `json:"type"`
 		guildPrivateThreadCreate
 	}{

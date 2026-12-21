@@ -1,11 +1,14 @@
 package discord
 
 import (
+	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"fmt"
 	"iter"
 
-	"github.com/disgoorg/json/v2"
 	"github.com/disgoorg/snowflake/v2"
+
+	"github.com/disgoorg/disgo/internal/jsonhelper"
 )
 
 // ComponentType is the type of a [Component].
@@ -97,9 +100,11 @@ const (
 //   - [MenuActionItemComponent]
 //   - [UnknownComponent]
 //
+// Unmarshalling JSON into a Component needs [UnmarshalOptions]. disgo types containing a Component apply them on their own.
+//
 // See: https://discord.com/developers/docs/components/reference#component-object
 type Component interface {
-	json.Marshaler
+	json.MarshalerTo
 	// Type returns the [ComponentType] of the [Component].
 	Type() ComponentType
 	// GetID returns the id of the [Component], a 32 bit integer used as an optional identifier for the component.
@@ -132,6 +137,8 @@ type ComponentIter interface {
 //   - [CheckboxComponent] (only supported in modals)
 //   - [MenuActionItemComponent]
 //   - [UnknownComponent]
+//
+// Unmarshalling JSON into an InteractiveComponent needs [UnmarshalOptions]. disgo types containing an InteractiveComponent apply them on their own.
 type InteractiveComponent interface {
 	Component
 	// GetCustomID returns the custom id of the [Component], a developer-defined identifier (1-100 characters).
@@ -153,6 +160,8 @@ type InteractiveComponent interface {
 //   - [OverflowMenuComponent]
 //   - [UnknownComponent]
 //
+// Unmarshalling JSON into an ActionRowSubComponent needs [UnmarshalOptions]. disgo types containing an ActionRowSubComponent apply them on their own.
+//
 // See: https://discord.com/developers/docs/components/reference#action-row-action-row-child-components
 type ActionRowSubComponent interface {
 	Component
@@ -172,6 +181,8 @@ type ActionRowSubComponent interface {
 //   - [LabelComponent] (only supported in modals)
 //   - [CollapsibleComponent]
 //   - [UnknownComponent]
+//
+// Unmarshalling JSON into a LayoutComponent needs [UnmarshalOptions]. disgo types containing a LayoutComponent apply them on their own.
 type LayoutComponent interface {
 	Component
 	// layoutComponent is a marker to simulate unions.
@@ -182,6 +193,8 @@ type LayoutComponent interface {
 //
 //   - [TextDisplayComponent]
 //   - [UnknownComponent]
+//
+// Unmarshalling JSON into a SectionSubComponent needs [UnmarshalOptions]. disgo types containing a SectionSubComponent apply them on their own.
 //
 // See: https://discord.com/developers/docs/components/reference#section-section-child-components
 type SectionSubComponent interface {
@@ -196,6 +209,8 @@ type SectionSubComponent interface {
 //   - [ThumbnailComponent]
 //   - [OverflowMenuComponent]
 //   - [UnknownComponent]
+//
+// Unmarshalling JSON into a SectionAccessoryComponent needs [UnmarshalOptions]. disgo types containing a SectionAccessoryComponent apply them on their own.
 //
 // See: https://discord.com/developers/docs/components/reference#section-section-accessory-components
 type SectionAccessoryComponent interface {
@@ -215,6 +230,8 @@ type SectionAccessoryComponent interface {
 //   - [CollapsibleComponent]
 //   - [UnknownComponent]
 //
+// Unmarshalling JSON into a ContainerSubComponent needs [UnmarshalOptions]. disgo types containing a ContainerSubComponent apply them on their own.
+//
 // See: https://discord.com/developers/docs/components/reference#container-container-child-components
 type ContainerSubComponent interface {
 	Component
@@ -231,6 +248,8 @@ type ContainerSubComponent interface {
 //   - [FileComponent]
 //   - [SeparatorComponent]
 //   - [UnknownComponent]
+//
+// Unmarshalling JSON into a CollapsibleSubComponent needs [UnmarshalOptions]. disgo types containing a CollapsibleSubComponent apply them on their own.
 //
 // See: https://discord.com/developers/docs/components/reference#collapsible-collapsible-item-child-components
 type CollapsibleSubComponent interface {
@@ -254,6 +273,8 @@ type CollapsibleSubComponent interface {
 //   - [ColorPickerComponent] (only supported in modals)
 //   - [UnknownComponent]
 //
+// Unmarshalling JSON into a LabelSubComponent needs [UnmarshalOptions]. disgo types containing a LabelSubComponent apply them on their own.
+//
 // See: https://discord.com/developers/docs/components/reference#label-label-child-components
 type LabelSubComponent interface {
 	Component
@@ -261,28 +282,20 @@ type LabelSubComponent interface {
 	labelSubComponent()
 }
 
-// UnmarshalComponent is a helper to unmarshal any [Component] based on its [ComponentType].
-// Unrecognized types are unmarshalled into an [UnknownComponent].
-type UnmarshalComponent struct {
-	Component
-}
-
-// UnmarshalJSON implements [json.Unmarshaler].
-func (u *UnmarshalComponent) UnmarshalJSON(data []byte) error {
-	var cType struct {
-		Type ComponentType `json:"type"`
+// unmarshalComponent unmarshals the next value of dec into the concrete [Component] type.
+func unmarshalComponent(dec *jsontext.Decoder) (Component, error) {
+	data, err := dec.ReadValue()
+	if err != nil {
+		return nil, err
+	}
+	var cType ComponentType
+	if err := jsonhelper.UnmarshalField(data, "type", &cType); err != nil {
+		return nil, err
 	}
 
-	if err := json.Unmarshal(data, &cType); err != nil {
-		return err
-	}
+	var component Component
 
-	var (
-		component Component
-		err       error
-	)
-
-	switch cType.Type {
+	switch cType {
 	case ComponentTypeActionRow:
 		var v ActionRowComponent
 		err = json.Unmarshal(data, &v)
@@ -409,11 +422,10 @@ func (u *UnmarshalComponent) UnmarshalJSON(data []byte) error {
 		component = v
 	}
 	if err != nil {
-		return err
+		return nil, err
 	}
 
-	u.Component = component
-	return nil
+	return component, nil
 }
 
 // ComponentEmoji is a partial emoji used in components, containing only the `id`, `name` and `animated` fields.
@@ -421,11 +433,11 @@ func (u *UnmarshalComponent) UnmarshalJSON(data []byte) error {
 // See: https://discord.com/developers/docs/resources/emoji#emoji-object
 type ComponentEmoji struct {
 	// ID is the emoji id (for custom emojis).
-	ID snowflake.ID `json:"id,omitempty"`
+	ID snowflake.ID `json:"id,omitzero"`
 	// Name is the emoji name (the unicode character for standard emojis).
-	Name string `json:"name,omitempty"`
+	Name string `json:"name,omitzero"`
 	// Animated is whether this emoji is animated.
-	Animated bool `json:"animated,omitempty"`
+	Animated bool `json:"animated,omitzero"`
 }
 
 // NewComponentEmoji creates a new [ComponentEmoji] with the provided name (for Unicode emojis).
@@ -468,15 +480,15 @@ var (
 // See: https://discord.com/developers/docs/components/reference#action-row
 type ActionRowComponent struct {
 	// ID is an optional identifier for the component.
-	ID int `json:"id,omitempty"`
+	ID int `json:"id,omitzero"`
 	// Components are up to 5 [ButtonComponent] and [OverflowMenuComponent] values combined or a single select component.
 	Components []ActionRowSubComponent `json:"components"`
 }
 
-// MarshalJSON implements [json.Marshaler].
-func (c ActionRowComponent) MarshalJSON() ([]byte, error) {
+// MarshalJSONTo implements [json.MarshalerTo].
+func (c ActionRowComponent) MarshalJSONTo(enc *jsontext.Encoder) error {
 	type actionRowComponent ActionRowComponent
-	return json.Marshal(struct {
+	return json.MarshalEncode(enc, struct {
 		Type ComponentType `json:"type"`
 		actionRowComponent
 	}{
@@ -485,25 +497,11 @@ func (c ActionRowComponent) MarshalJSON() ([]byte, error) {
 	})
 }
 
-// UnmarshalJSON implements [json.Unmarshaler].
-func (c *ActionRowComponent) UnmarshalJSON(data []byte) error {
-	var actionRowComponent struct {
-		ID         int                  `json:"id,omitempty"`
-		Components []UnmarshalComponent `json:"components"`
-	}
-	if err := json.Unmarshal(data, &actionRowComponent); err != nil {
-		return err
-	}
-
-	c.ID = actionRowComponent.ID
-	components := make([]ActionRowSubComponent, 0, len(actionRowComponent.Components))
-	for _, component := range actionRowComponent.Components {
-		if sub, ok := component.Component.(ActionRowSubComponent); ok {
-			components = append(components, sub)
-		}
-	}
-	c.Components = components
-	return nil
+// UnmarshalJSONFrom implements [json.UnmarshalerFrom].
+func (c *ActionRowComponent) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
+	type actionRowComponent ActionRowComponent
+	*c = ActionRowComponent{}
+	return json.UnmarshalDecode(dec, (*actionRowComponent)(c), UnmarshalOptions)
 }
 
 // Type returns the [ComponentType] of the [ActionRowComponent].
@@ -677,27 +675,27 @@ var (
 // See: https://discord.com/developers/docs/components/reference#button
 type ButtonComponent struct {
 	// ID is an optional identifier for the component.
-	ID int `json:"id,omitempty"`
+	ID int `json:"id,omitzero"`
 	// Style is the [ButtonStyle] of the button.
 	Style ButtonStyle `json:"style"`
 	// Label is the text that appears on the button; max 80 characters.
-	Label string `json:"label,omitempty"`
+	Label string `json:"label,omitzero"`
 	// Emoji is the [ComponentEmoji] of the button (`name`, `id`, and `animated`).
-	Emoji *ComponentEmoji `json:"emoji,omitempty"`
+	Emoji *ComponentEmoji `json:"emoji,omitzero"`
 	// CustomID is a developer-defined identifier for the button; 1-100 characters.
-	CustomID string `json:"custom_id,omitempty"`
+	CustomID string `json:"custom_id,omitzero"`
 	// SkuID is the identifier for a purchasable [SKU], only available when using premium-style buttons.
-	SkuID snowflake.ID `json:"sku_id,omitempty"`
+	SkuID snowflake.ID `json:"sku_id,omitzero"`
 	// URL is the URL for link-style buttons; max 512 characters.
-	URL string `json:"url,omitempty"`
+	URL string `json:"url,omitzero"`
 	// Disabled is whether the button is disabled (defaults to false).
-	Disabled bool `json:"disabled,omitempty"`
+	Disabled bool `json:"disabled,omitzero"`
 }
 
-// MarshalJSON implements [json.Marshaler].
-func (c ButtonComponent) MarshalJSON() ([]byte, error) {
+// MarshalJSONTo implements [json.MarshalerTo].
+func (c ButtonComponent) MarshalJSONTo(enc *jsontext.Encoder) error {
 	type buttonComponent ButtonComponent
-	return json.Marshal(struct {
+	return json.MarshalEncode(enc, struct {
 		Type ComponentType `json:"type"`
 		buttonComponent
 	}{
@@ -850,27 +848,27 @@ var (
 // See: https://discord.com/developers/docs/components/reference#menu-action-item
 type MenuActionItemComponent struct {
 	// ID is an optional identifier for the component.
-	ID int `json:"id,omitempty"`
+	ID int `json:"id,omitzero"`
 	// CustomID is a developer-defined identifier for the menu action item; 1-100 characters.
-	CustomID string `json:"custom_id,omitempty"`
+	CustomID string `json:"custom_id,omitzero"`
 	// Label is the text that appears on the menu action item; 1-80 characters.
 	Label string `json:"label"`
 	// Style is the [MenuActionItemStyle] of the menu action item (defaults to [MenuActionItemStyleDefault]).
-	Style MenuActionItemStyle `json:"style,omitempty"`
+	Style MenuActionItemStyle `json:"style,omitzero"`
 	// Description is the text that appears below the label; 1-100 characters.
-	Description string `json:"description,omitempty"`
+	Description string `json:"description,omitzero"`
 	// URL is the URL for link-style menu action items; max 512 characters.
-	URL string `json:"url,omitempty"`
+	URL string `json:"url,omitzero"`
 	// Emoji is the [ComponentEmoji] of the menu action item (`name`, `id`, and `animated`).
-	Emoji *ComponentEmoji `json:"emoji,omitempty"`
+	Emoji *ComponentEmoji `json:"emoji,omitzero"`
 	// Disabled is whether the menu action item is disabled (defaults to false).
-	Disabled bool `json:"disabled,omitempty"`
+	Disabled bool `json:"disabled,omitzero"`
 }
 
-// MarshalJSON implements [json.Marshaler].
-func (c MenuActionItemComponent) MarshalJSON() ([]byte, error) {
+// MarshalJSONTo implements [json.MarshalerTo].
+func (c MenuActionItemComponent) MarshalJSONTo(enc *jsontext.Encoder) error {
 	type menuActionItemComponent MenuActionItemComponent
-	return json.Marshal(struct {
+	return json.MarshalEncode(enc, struct {
 		Type ComponentType `json:"type"`
 		menuActionItemComponent
 	}{
@@ -957,7 +955,7 @@ func NewOverflowMenuGroup(components ...MenuActionItemComponent) OverflowMenuGro
 // See: https://discord.com/developers/docs/components/reference#overflow-menu-overflow-menu-group-structure
 type OverflowMenuGroup struct {
 	// Label is an optional header text displayed above the group; 1-80 characters.
-	Label string `json:"label,omitempty"`
+	Label string `json:"label,omitzero"`
 	// Components are the 1 to 8 [MenuActionItemComponent] values of the group.
 	Components []MenuActionItemComponent `json:"components"`
 }
@@ -1023,15 +1021,15 @@ var (
 // See: https://discord.com/developers/docs/components/reference#overflow-menu
 type OverflowMenuComponent struct {
 	// ID is an optional identifier for the component.
-	ID int `json:"id,omitempty"`
+	ID int `json:"id,omitzero"`
 	// Groups are the 1 to 8 [OverflowMenuGroup] values shown in the overflow menu; max 8 [MenuActionItemComponent] values across all groups.
 	Groups []OverflowMenuGroup `json:"groups"`
 }
 
-// MarshalJSON implements [json.Marshaler].
-func (c OverflowMenuComponent) MarshalJSON() ([]byte, error) {
+// MarshalJSONTo implements [json.MarshalerTo].
+func (c OverflowMenuComponent) MarshalJSONTo(enc *jsontext.Encoder) error {
 	type overflowMenuComponent OverflowMenuComponent
-	return json.Marshal(struct {
+	return json.MarshalEncode(enc, struct {
 		Type ComponentType `json:"type"`
 		overflowMenuComponent
 	}{
@@ -1127,28 +1125,28 @@ var (
 // See: https://discord.com/developers/docs/components/reference#text-input
 type TextInputComponent struct {
 	// ID is an optional identifier for the component.
-	ID int `json:"id,omitempty"`
+	ID int `json:"id,omitzero"`
 	// CustomID is a developer-defined identifier for the input; 1-100 characters.
 	CustomID string `json:"custom_id"`
 	// Style is the [TextInputStyle] of the text input.
 	Style TextInputStyle `json:"style"`
 	// MinLength is the minimum input length for a text input; min 0, max 4000.
-	MinLength *int `json:"min_length,omitempty"`
+	MinLength *int `json:"min_length,omitzero"`
 	// MaxLength is the maximum input length for a text input; min 1, max 4000.
-	MaxLength int `json:"max_length,omitempty"`
+	MaxLength int `json:"max_length,omitzero"`
 	// Required is whether this component is required to be filled (defaults to true).
 	Required bool `json:"required"`
 	// Placeholder is custom placeholder text if the input is empty; max 100 characters.
-	Placeholder string `json:"placeholder,omitempty"`
+	Placeholder string `json:"placeholder,omitzero"`
 	// Value is a pre-filled value for this component; max 4000 characters.
 	// When received from an [InteractionTypeModalSubmit], it is the user's input text.
-	Value string `json:"value,omitempty"`
+	Value string `json:"value,omitzero"`
 }
 
-// MarshalJSON implements [json.Marshaler].
-func (c TextInputComponent) MarshalJSON() ([]byte, error) {
+// MarshalJSONTo implements [json.MarshalerTo].
+func (c TextInputComponent) MarshalJSONTo(enc *jsontext.Encoder) error {
 	type textInputComponent TextInputComponent
-	return json.Marshal(struct {
+	return json.MarshalEncode(enc, struct {
 		Type ComponentType `json:"type"`
 		textInputComponent
 	}{
@@ -1250,30 +1248,30 @@ type UnfurledMediaItem struct {
 	// URL supports arbitrary urls and attachment://<filename> references.
 	URL string `json:"url"`
 	// ProxyURL is a proxied version of the URL. This can't be set by bots.
-	ProxyURL string `json:"proxy_url,omitempty"`
+	ProxyURL string `json:"proxy_url,omitzero"`
 	// Height is the height of the media item (if image or video) in pixels. This can't be set by bots.
-	Height int `json:"height,omitempty"`
+	Height int `json:"height,omitzero"`
 	// Width is the width of the media item (if image or video) in pixels. This can't be set by bots.
-	Width int `json:"width,omitempty"`
+	Width int `json:"width,omitzero"`
 	// Placeholder is the [Thumbhash] placeholder (if image or video). This can't be set by bots.
 	//
 	// [Thumbhash]: https://evanw.github.io/thumbhash/
-	Placeholder string `json:"placeholder,omitempty"`
+	Placeholder string `json:"placeholder,omitzero"`
 	// PlaceholderVersion is the version of the placeholder (if image or video). This can't be set by bots.
-	PlaceholderVersion int `json:"placeholder_version,omitempty"`
+	PlaceholderVersion int `json:"placeholder_version,omitzero"`
 	// ContentType is the media type of the content. This can't be set by bots.
-	ContentType string `json:"content_type,omitempty"`
+	ContentType string `json:"content_type,omitzero"`
 	// Flags is the [UnfurledMediaItemFlags] combined as a bitfield. This can't be set by bots.
 	Flags UnfurledMediaItemFlags `json:"flags"`
 	// AttachmentID is the id of the uploaded [Attachment]. Only present if the media item was uploaded as an attachment.
 	// This can't be set by bots.
-	AttachmentID snowflake.ID `json:"attachment_id,omitempty"`
+	AttachmentID snowflake.ID `json:"attachment_id,omitzero"`
 	// LoadingState is the [UnfurledMediaItemLoadingState] of the media item. This can't be set by bots and is not documented by Discord.
-	LoadingState UnfurledMediaItemLoadingState `json:"loading_state,omitempty"`
+	LoadingState UnfurledMediaItemLoadingState `json:"loading_state,omitzero"`
 	// ContentScanMetadata is the [UnfurledMediaItemContentScanMetadata] holding the results of Discord's content scanning, if the media item has been scanned. This can't be set by bots.
 	//
 	// Content scanning runs after the message is sent, so this may not be present on the initial message and can be added later in a message update event.
-	ContentScanMetadata *UnfurledMediaItemContentScanMetadata `json:"content_scan_metadata,omitempty"`
+	ContentScanMetadata *UnfurledMediaItemContentScanMetadata `json:"content_scan_metadata,omitzero"`
 }
 
 // UnfurledMediaItemContentScanMetadata holds the results of Discord's content scanning for an [UnfurledMediaItem].
@@ -1334,17 +1332,17 @@ var (
 // See: https://discord.com/developers/docs/components/reference#section
 type SectionComponent struct {
 	// ID is an optional identifier for the component.
-	ID int `json:"id,omitempty"`
+	ID int `json:"id,omitzero"`
 	// Components are one to three [SectionSubComponent] values representing the content of the section that is contextually associated to the accessory.
 	Components []SectionSubComponent `json:"components"`
 	// Accessory is a [SectionAccessoryComponent] that is contextually associated to the content of the section.
 	Accessory SectionAccessoryComponent `json:"accessory"`
 }
 
-// MarshalJSON implements [json.Marshaler].
-func (c SectionComponent) MarshalJSON() ([]byte, error) {
+// MarshalJSONTo implements [json.MarshalerTo].
+func (c SectionComponent) MarshalJSONTo(enc *jsontext.Encoder) error {
 	type sectionComponent SectionComponent
-	return json.Marshal(struct {
+	return json.MarshalEncode(enc, struct {
 		Type ComponentType `json:"type"`
 		sectionComponent
 	}{
@@ -1353,36 +1351,11 @@ func (c SectionComponent) MarshalJSON() ([]byte, error) {
 	})
 }
 
-// UnmarshalJSON implements [json.Unmarshaler].
-func (c *SectionComponent) UnmarshalJSON(data []byte) error {
-	var sectionComponent struct {
-		ID         int                  `json:"id,omitempty"`
-		Components []UnmarshalComponent `json:"components"`
-		Accessory  *UnmarshalComponent  `json:"accessory"`
-	}
-	if err := json.Unmarshal(data, &sectionComponent); err != nil {
-		return err
-	}
-
-	c.ID = sectionComponent.ID
-
-	components := make([]SectionSubComponent, 0, len(sectionComponent.Components))
-	for _, component := range sectionComponent.Components {
-		if sub, ok := component.Component.(SectionSubComponent); ok {
-			components = append(components, sub)
-		}
-	}
-	c.Components = components
-
-	if sectionComponent.Accessory != nil {
-		if accessory, ok := sectionComponent.Accessory.Component.(SectionAccessoryComponent); ok {
-			c.Accessory = accessory
-		}
-	} else {
-		c.Accessory = nil
-	}
-
-	return nil
+// UnmarshalJSONFrom implements [json.UnmarshalerFrom].
+func (c *SectionComponent) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
+	type sectionComponent SectionComponent
+	*c = SectionComponent{}
+	return json.UnmarshalDecode(dec, (*sectionComponent)(c), UnmarshalOptions)
 }
 
 // Type returns the [ComponentType] of the [SectionComponent].
@@ -1495,15 +1468,15 @@ var (
 // See: https://discord.com/developers/docs/components/reference#text-display
 type TextDisplayComponent struct {
 	// ID is an optional identifier for the component.
-	ID int `json:"id,omitempty"`
+	ID int `json:"id,omitzero"`
 	// Content is the text that will be displayed similar to a [Message] (up to 4000 characters).
 	Content string `json:"content"`
 }
 
-// MarshalJSON implements [json.Marshaler].
-func (c TextDisplayComponent) MarshalJSON() ([]byte, error) {
+// MarshalJSONTo implements [json.MarshalerTo].
+func (c TextDisplayComponent) MarshalJSONTo(enc *jsontext.Encoder) error {
 	type textDisplayComponent TextDisplayComponent
-	return json.Marshal(struct {
+	return json.MarshalEncode(enc, struct {
 		Type ComponentType `json:"type"`
 		textDisplayComponent
 	}{
@@ -1579,21 +1552,21 @@ const (
 // See: https://discord.com/developers/docs/components/reference#thumbnail
 type ThumbnailComponent struct {
 	// ID is an optional identifier for the component.
-	ID int `json:"id,omitempty"`
+	ID int `json:"id,omitzero"`
 	// Media is a url or attachment provided as an [UnfurledMediaItem].
 	Media UnfurledMediaItem `json:"media"`
 	// Description is the alt text for the media, max 1024 characters.
-	Description string `json:"description,omitempty"`
+	Description string `json:"description,omitzero"`
 	// Spoiler is whether the thumbnail should be a spoiler (or blurred out). Defaults to false.
-	Spoiler bool `json:"spoiler,omitempty"`
+	Spoiler bool `json:"spoiler,omitzero"`
 	// Size is the size of the thumbnail. Defaults to [ThumbnailSizeLargeResponsive].
-	Size ThumbnailSize `json:"size,omitempty"`
+	Size ThumbnailSize `json:"size,omitzero"`
 }
 
-// MarshalJSON implements [json.Marshaler].
-func (c ThumbnailComponent) MarshalJSON() ([]byte, error) {
+// MarshalJSONTo implements [json.MarshalerTo].
+func (c ThumbnailComponent) MarshalJSONTo(enc *jsontext.Encoder) error {
 	type thumbnailComponent ThumbnailComponent
-	return json.Marshal(struct {
+	return json.MarshalEncode(enc, struct {
 		Type ComponentType `json:"type"`
 		thumbnailComponent
 	}{
@@ -1652,9 +1625,9 @@ type MediaGalleryItem struct {
 	// Media is a url or attachment provided as an [UnfurledMediaItem].
 	Media UnfurledMediaItem `json:"media"`
 	// Description is the alt text for the media, max 1024 characters.
-	Description string `json:"description,omitempty"`
+	Description string `json:"description,omitzero"`
 	// Spoiler is whether the media should be a spoiler (or blurred out). Defaults to false.
-	Spoiler bool `json:"spoiler,omitempty"`
+	Spoiler bool `json:"spoiler,omitzero"`
 }
 
 // NewMediaGallery creates a new [MediaGalleryComponent] with the provided items.
@@ -1677,15 +1650,15 @@ var (
 // See: https://discord.com/developers/docs/components/reference#media-gallery
 type MediaGalleryComponent struct {
 	// ID is an optional identifier for the component.
-	ID int `json:"id,omitempty"`
+	ID int `json:"id,omitzero"`
 	// Items are 1 to 10 [MediaGalleryItem] values.
 	Items []MediaGalleryItem `json:"items"`
 }
 
-// MarshalJSON implements [json.Marshaler].
-func (c MediaGalleryComponent) MarshalJSON() ([]byte, error) {
+// MarshalJSONTo implements [json.MarshalerTo].
+func (c MediaGalleryComponent) MarshalJSONTo(enc *jsontext.Encoder) error {
 	type mediaGalleryComponent MediaGalleryComponent
-	return json.Marshal(struct {
+	return json.MarshalEncode(enc, struct {
 		Type ComponentType `json:"type"`
 		mediaGalleryComponent
 	}{
@@ -1763,17 +1736,17 @@ var (
 // See: https://discord.com/developers/docs/components/reference#separator
 type SeparatorComponent struct {
 	// ID is an optional identifier for the component.
-	ID int `json:"id,omitempty"`
+	ID int `json:"id,omitzero"`
 	// Divider is whether a visual divider should be displayed in the component. Defaults to true.
-	Divider *bool `json:"divider,omitempty"`
+	Divider *bool `json:"divider,omitzero"`
 	// Spacing is the [SeparatorSpacingSize] of separator padding. Defaults to [SeparatorSpacingSizeSmall].
-	Spacing SeparatorSpacingSize `json:"spacing,omitempty"`
+	Spacing SeparatorSpacingSize `json:"spacing,omitzero"`
 }
 
-// MarshalJSON implements [json.Marshaler].
-func (c SeparatorComponent) MarshalJSON() ([]byte, error) {
+// MarshalJSONTo implements [json.MarshalerTo].
+func (c SeparatorComponent) MarshalJSONTo(enc *jsontext.Encoder) error {
 	type separatorComponent SeparatorComponent
-	return json.Marshal(struct {
+	return json.MarshalEncode(enc, struct {
 		Type ComponentType `json:"type"`
 		separatorComponent
 	}{
@@ -1837,21 +1810,21 @@ var (
 // See: https://discord.com/developers/docs/components/reference#file
 type FileComponent struct {
 	// ID is an optional identifier for the component.
-	ID int `json:"id,omitempty"`
+	ID int `json:"id,omitzero"`
 	// File is an [UnfurledMediaItem] which only supports attachment references using the attachment://<filename> syntax.
 	File UnfurledMediaItem `json:"file"`
 	// Spoiler is whether the media should be a spoiler (or blurred out). Defaults to false.
-	Spoiler bool `json:"spoiler,omitempty"`
+	Spoiler bool `json:"spoiler,omitzero"`
 	// Name is the name of the file. This field is ignored and provided by the API as part of the response.
-	Name string `json:"name,omitempty"`
+	Name string `json:"name,omitzero"`
 	// Size is the size of the file in bytes. This field is ignored and provided by the API as part of the response.
-	Size int `json:"size,omitempty"`
+	Size int `json:"size,omitzero"`
 }
 
-// MarshalJSON implements [json.Marshaler].
-func (c FileComponent) MarshalJSON() ([]byte, error) {
+// MarshalJSONTo implements [json.MarshalerTo].
+func (c FileComponent) MarshalJSONTo(enc *jsontext.Encoder) error {
 	type fileComponent FileComponent
-	return json.Marshal(struct {
+	return json.MarshalEncode(enc, struct {
 		Type ComponentType `json:"type"`
 		fileComponent
 	}{
@@ -1912,19 +1885,19 @@ var (
 // See: https://discord.com/developers/docs/components/reference#container
 type ContainerComponent struct {
 	// ID is an optional identifier for the component.
-	ID int `json:"id,omitempty"`
+	ID int `json:"id,omitzero"`
 	// AccentColor is the color for the accent on the container as RGB from 0x000000 to 0xFFFFFF (use 0 for no color).
-	AccentColor int `json:"accent_color,omitempty"`
+	AccentColor int `json:"accent_color,omitzero"`
 	// Spoiler is whether the container should be a spoiler (or blurred out). Defaults to false.
-	Spoiler bool `json:"spoiler,omitempty"`
+	Spoiler bool `json:"spoiler,omitzero"`
 	// Components are the child [ContainerSubComponent] values that are encapsulated within the Container.
 	Components []ContainerSubComponent `json:"components"`
 }
 
-// MarshalJSON implements [json.Marshaler].
-func (c ContainerComponent) MarshalJSON() ([]byte, error) {
+// MarshalJSONTo implements [json.MarshalerTo].
+func (c ContainerComponent) MarshalJSONTo(enc *jsontext.Encoder) error {
 	type containerComponent ContainerComponent
-	return json.Marshal(struct {
+	return json.MarshalEncode(enc, struct {
 		Type ComponentType `json:"type"`
 		containerComponent
 	}{
@@ -1933,30 +1906,11 @@ func (c ContainerComponent) MarshalJSON() ([]byte, error) {
 	})
 }
 
-// UnmarshalJSON implements [json.Unmarshaler].
-func (c *ContainerComponent) UnmarshalJSON(data []byte) error {
-	var containerComponent struct {
-		ID          int                  `json:"id,omitempty"`
-		AccentColor int                  `json:"accent_color,omitempty"`
-		Spoiler     bool                 `json:"spoiler,omitempty"`
-		Components  []UnmarshalComponent `json:"components"`
-	}
-	if err := json.Unmarshal(data, &containerComponent); err != nil {
-		return err
-	}
-
-	c.ID = containerComponent.ID
-	c.AccentColor = containerComponent.AccentColor
-	c.Spoiler = containerComponent.Spoiler
-
-	components := make([]ContainerSubComponent, 0, len(containerComponent.Components))
-	for _, component := range containerComponent.Components {
-		if sub, ok := component.Component.(ContainerSubComponent); ok {
-			components = append(components, sub)
-		}
-	}
-	c.Components = components
-	return nil
+// UnmarshalJSONFrom implements [json.UnmarshalerFrom].
+func (c *ContainerComponent) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
+	type containerComponent ContainerComponent
+	*c = ContainerComponent{}
+	return json.UnmarshalDecode(dec, (*containerComponent)(c), UnmarshalOptions)
 }
 
 // Type returns the [ComponentType] of the [ContainerComponent].
@@ -2063,15 +2017,15 @@ var (
 // See: https://discord.com/developers/docs/components/reference#collapsible
 type CollapsibleComponent struct {
 	// ID is an optional identifier for the component.
-	ID int `json:"id,omitempty"`
+	ID int `json:"id,omitzero"`
 	// Items are one to ten [CollapsibleItem] values.
 	Items []CollapsibleItem `json:"items"`
 }
 
-// MarshalJSON implements [json.Marshaler].
-func (c CollapsibleComponent) MarshalJSON() ([]byte, error) {
+// MarshalJSONTo implements [json.MarshalerTo].
+func (c CollapsibleComponent) MarshalJSONTo(enc *jsontext.Encoder) error {
 	type collapsibleComponent CollapsibleComponent
-	return json.Marshal(struct {
+	return json.MarshalEncode(enc, struct {
 		Type ComponentType `json:"type"`
 		collapsibleComponent
 	}{
@@ -2142,37 +2096,18 @@ type CollapsibleItem struct {
 	// Label is the user-facing label of the item; 1-100 characters.
 	Label string `json:"label"`
 	// Description is an optional description of the item; 1-100 characters.
-	Description string `json:"description,omitempty"`
+	Description string `json:"description,omitzero"`
 	// Components are the child [CollapsibleSubComponent] values shown when the item is expanded.
 	Components []CollapsibleSubComponent `json:"components"`
 	// Expanded is whether the item is expanded by default. Defaults to false.
-	Expanded bool `json:"expanded,omitempty"`
+	Expanded bool `json:"expanded,omitzero"`
 }
 
-// UnmarshalJSON implements [json.Unmarshaler].
-func (i *CollapsibleItem) UnmarshalJSON(data []byte) error {
-	var item struct {
-		Label       string               `json:"label"`
-		Description string               `json:"description,omitempty"`
-		Components  []UnmarshalComponent `json:"components"`
-		Expanded    bool                 `json:"expanded,omitempty"`
-	}
-	if err := json.Unmarshal(data, &item); err != nil {
-		return err
-	}
-
-	i.Label = item.Label
-	i.Description = item.Description
-	i.Expanded = item.Expanded
-
-	components := make([]CollapsibleSubComponent, 0, len(item.Components))
-	for _, component := range item.Components {
-		if sub, ok := component.Component.(CollapsibleSubComponent); ok {
-			components = append(components, sub)
-		}
-	}
-	i.Components = components
-	return nil
+// UnmarshalJSONFrom implements [json.UnmarshalerFrom].
+func (i *CollapsibleItem) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
+	type collapsibleItem CollapsibleItem
+	*i = CollapsibleItem{}
+	return json.UnmarshalDecode(dec, (*collapsibleItem)(i), UnmarshalOptions)
 }
 
 // WithLabel returns a new CollapsibleItem with the provided label.
@@ -2224,20 +2159,20 @@ var (
 // See: https://discord.com/developers/docs/components/reference#label
 type LabelComponent struct {
 	// ID is an optional identifier for the component.
-	ID int `json:"id,omitempty"`
+	ID int `json:"id,omitzero"`
 	// Label is the label text; max 45 characters.
 	Label string `json:"label"`
 	// Description is an optional description text for the label; max 100 characters.
 	// It may display above or below the [Component] depending on the platform.
-	Description string `json:"description,omitempty"`
+	Description string `json:"description,omitzero"`
 	// Component is the [LabelSubComponent] within the label.
 	Component LabelSubComponent `json:"component"`
 }
 
-// MarshalJSON implements [json.Marshaler].
-func (c LabelComponent) MarshalJSON() ([]byte, error) {
+// MarshalJSONTo implements [json.MarshalerTo].
+func (c LabelComponent) MarshalJSONTo(enc *jsontext.Encoder) error {
 	type labelComponent LabelComponent
-	return json.Marshal(struct {
+	return json.MarshalEncode(enc, struct {
 		Type ComponentType `json:"type"`
 		labelComponent
 	}{
@@ -2246,25 +2181,11 @@ func (c LabelComponent) MarshalJSON() ([]byte, error) {
 	})
 }
 
-// UnmarshalJSON implements [json.Unmarshaler].
-func (c *LabelComponent) UnmarshalJSON(data []byte) error {
-	var labelComponent struct {
-		ID          int                `json:"id,omitempty"`
-		Label       string             `json:"label"`
-		Description string             `json:"description,omitempty"`
-		Component   UnmarshalComponent `json:"component"`
-	}
-	if err := json.Unmarshal(data, &labelComponent); err != nil {
-		return err
-	}
-
-	c.ID = labelComponent.ID
-	c.Label = labelComponent.Label
-	c.Description = labelComponent.Description
-	if sub, ok := labelComponent.Component.Component.(LabelSubComponent); ok {
-		c.Component = sub
-	}
-	return nil
+// UnmarshalJSONFrom implements [json.UnmarshalerFrom].
+func (c *LabelComponent) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
+	type labelComponent LabelComponent
+	*c = LabelComponent{}
+	return json.UnmarshalDecode(dec, (*labelComponent)(c), UnmarshalOptions)
 }
 
 // Type returns the [ComponentType] of the [LabelComponent].
@@ -2332,13 +2253,13 @@ var (
 // See: https://discord.com/developers/docs/components/reference#file-upload
 type FileUploadComponent struct {
 	// ID is an optional identifier for the component.
-	ID int `json:"id,omitempty"`
+	ID int `json:"id,omitzero"`
 	// CustomID is the ID for the file upload; 1-100 characters.
 	CustomID string `json:"custom_id"`
 	// MinValues is the minimum number of items that must be uploaded (defaults to 1); min 0, max 10.
-	MinValues *int `json:"min_values,omitempty"`
+	MinValues *int `json:"min_values,omitzero"`
 	// MaxValues is the maximum number of items that can be uploaded (defaults to 1); max 10.
-	MaxValues int `json:"max_values,omitempty"`
+	MaxValues int `json:"max_values,omitzero"`
 	// Required is whether the file upload requires files to be uploaded before submitting the modal (defaults to true).
 	Required bool `json:"required"`
 	// FileTypes are the file types to filter for; can be image, video, audio, or any dot-prefixed extension such as .pdf; max 10.
@@ -2352,10 +2273,10 @@ func (f FileUploadComponent) component()            {}
 func (f FileUploadComponent) interactiveComponent() {}
 func (f FileUploadComponent) labelSubComponent()    {}
 
-// MarshalJSON implements [json.Marshaler].
-func (f FileUploadComponent) MarshalJSON() ([]byte, error) {
+// MarshalJSONTo implements [json.MarshalerTo].
+func (f FileUploadComponent) MarshalJSONTo(enc *jsontext.Encoder) error {
 	type fileUploadComponent FileUploadComponent
-	return json.Marshal(struct {
+	return json.MarshalEncode(enc, struct {
 		Type ComponentType `json:"type"`
 		fileUploadComponent
 	}{
@@ -2435,7 +2356,7 @@ var (
 // See: https://discord.com/developers/docs/components/reference#radio-group
 type RadioGroupComponent struct {
 	// ID is an optional identifier for the component.
-	ID int `json:"id,omitempty"`
+	ID int `json:"id,omitzero"`
 	// CustomID is a developer-defined identifier for the input; 1-100 characters.
 	CustomID string `json:"custom_id"`
 	// Required is whether a selection is required to submit the modal (defaults to true).
@@ -2444,17 +2365,17 @@ type RadioGroupComponent struct {
 	Options []RadioGroupOption `json:"options"`
 	// Value is only set when the [RadioGroupComponent] is received from an [InteractionTypeModalSubmit].
 	// Nil if no option was selected, otherwise the value of the selected option.
-	Value *string `json:"value,omitempty"`
+	Value *string `json:"value,omitzero"`
 }
 
 func (c RadioGroupComponent) component()            {}
 func (c RadioGroupComponent) interactiveComponent() {}
 func (c RadioGroupComponent) labelSubComponent()    {}
 
-// MarshalJSON implements [json.Marshaler].
-func (c RadioGroupComponent) MarshalJSON() ([]byte, error) {
+// MarshalJSONTo implements [json.MarshalerTo].
+func (c RadioGroupComponent) MarshalJSONTo(enc *jsontext.Encoder) error {
 	type radioGroupComponent RadioGroupComponent
-	return json.Marshal(struct {
+	return json.MarshalEncode(enc, struct {
 		Type ComponentType `json:"type"`
 		radioGroupComponent
 	}{
@@ -2519,7 +2440,7 @@ type RadioGroupOption struct {
 	// Label is the user-facing label of the option; max 100 characters.
 	Label string `json:"label"`
 	// Description is an optional description for the option; max 100 characters.
-	Description string `json:"description,omitempty"`
+	Description string `json:"description,omitzero"`
 	// Default shows the option as selected by default.
 	Default bool `json:"default"`
 }
@@ -2568,7 +2489,7 @@ var (
 // See: https://discord.com/developers/docs/components/reference#checkbox-group
 type CheckboxGroupComponent struct {
 	// ID is an optional identifier for the component.
-	ID int `json:"id,omitempty"`
+	ID int `json:"id,omitzero"`
 	// CustomID is a developer-defined identifier for the input; 1-100 characters.
 	CustomID string `json:"custom_id"`
 	// Required is whether selecting within the group is required (defaults to true).
@@ -2577,9 +2498,9 @@ type CheckboxGroupComponent struct {
 	Options []CheckboxGroupOption `json:"options"`
 	// MinValues is the minimum number of items that must be chosen; min 0, max 10 (defaults to 1).
 	// It must be either omitted or at least 1 if [CheckboxGroupComponent.Required] is true.
-	MinValues *int `json:"min_values,omitempty"`
+	MinValues *int `json:"min_values,omitzero"`
 	// MaxValues is the maximum number of items that can be chosen; min 1, max 10 (defaults to the number of options).
-	MaxValues int `json:"max_values,omitempty"`
+	MaxValues int `json:"max_values,omitzero"`
 	// Values is only set when the [CheckboxGroupComponent] is received from an [InteractionTypeModalSubmit].
 	Values []string `json:"values,omitempty"`
 }
@@ -2588,10 +2509,10 @@ func (c CheckboxGroupComponent) component()            {}
 func (c CheckboxGroupComponent) interactiveComponent() {}
 func (c CheckboxGroupComponent) labelSubComponent()    {}
 
-// MarshalJSON implements [json.Marshaler].
-func (c CheckboxGroupComponent) MarshalJSON() ([]byte, error) {
+// MarshalJSONTo implements [json.MarshalerTo].
+func (c CheckboxGroupComponent) MarshalJSONTo(enc *jsontext.Encoder) error {
 	type checkboxGroupComponent CheckboxGroupComponent
-	return json.Marshal(struct {
+	return json.MarshalEncode(enc, struct {
 		Type ComponentType `json:"type"`
 		checkboxGroupComponent
 	}{
@@ -2668,7 +2589,7 @@ type CheckboxGroupOption struct {
 	// Label is the user-facing label of the option; max 100 characters.
 	Label string `json:"label"`
 	// Description is an optional description for the option; max 100 characters.
-	Description string `json:"description,omitempty"`
+	Description string `json:"description,omitzero"`
 	// Default shows the option as selected by default.
 	Default bool `json:"default"`
 }
@@ -2709,7 +2630,7 @@ var (
 // See: https://discord.com/developers/docs/components/reference#checkbox
 type CheckboxComponent struct {
 	// ID is an optional identifier for the component.
-	ID int `json:"id,omitempty"`
+	ID int `json:"id,omitzero"`
 	// CustomID is a developer-defined identifier for the input; 1-100 characters.
 	CustomID string `json:"custom_id"`
 	// Default is whether the checkbox is selected by default.
@@ -2723,10 +2644,10 @@ func (c CheckboxComponent) component()            {}
 func (c CheckboxComponent) interactiveComponent() {}
 func (c CheckboxComponent) labelSubComponent()    {}
 
-// MarshalJSON implements [json.Marshaler].
-func (c CheckboxComponent) MarshalJSON() ([]byte, error) {
+// MarshalJSONTo implements [json.MarshalerTo].
+func (c CheckboxComponent) MarshalJSONTo(enc *jsontext.Encoder) error {
 	type checkboxComponent CheckboxComponent
-	return json.Marshal(struct {
+	return json.MarshalEncode(enc, struct {
 		Type ComponentType `json:"type"`
 		checkboxComponent
 	}{
@@ -2795,28 +2716,28 @@ func NewColorPicker(customID string) ColorPickerComponent {
 // See: https://discord.com/developers/docs/components/reference#color-picker
 type ColorPickerComponent struct {
 	// ID is an optional identifier for the component.
-	ID int `json:"id,omitempty"`
+	ID int `json:"id,omitzero"`
 	// CustomID is a developer-defined identifier for the input; 1-100 characters.
 	CustomID string `json:"custom_id"`
 	// Required is whether a color is required to submit the modal (defaults to true).
 	Required bool `json:"required"`
 	// Default is the color that is pre-selected when the modal opens, from 0x000000 to 0xFFFFFF.
-	Default *int `json:"default,omitempty"`
+	Default *int `json:"default,omitzero"`
 	// Value is the selected color as an RGB integer, or nil if Required is false and no color was selected.
 	// Only set when the [ColorPickerComponent] is received from an [InteractionTypeModalSubmit].
 	//
 	// See: https://discord.com/developers/docs/components/reference#color-picker-color-picker-interaction-response-structure
-	Value *int `json:"value,omitempty"`
+	Value *int `json:"value,omitzero"`
 }
 
 func (c ColorPickerComponent) component()            {}
 func (c ColorPickerComponent) interactiveComponent() {}
 func (c ColorPickerComponent) labelSubComponent()    {}
 
-// MarshalJSON implements [json.Marshaler].
-func (c ColorPickerComponent) MarshalJSON() ([]byte, error) {
+// MarshalJSONTo implements [json.MarshalerTo].
+func (c ColorPickerComponent) MarshalJSONTo(enc *jsontext.Encoder) error {
 	type colorPickerComponent ColorPickerComponent
-	return json.Marshal(struct {
+	return json.MarshalEncode(enc, struct {
 		Type ComponentType `json:"type"`
 		colorPickerComponent
 	}{
@@ -2866,7 +2787,7 @@ func (c ColorPickerComponent) WithDefault(defaultColor int) ColorPickerComponent
 
 // NewUnknownComponent creates a new [UnknownComponent] with the provided type and data.
 // This is useful for handling unknown components, but should be avoided if possible.
-func NewUnknownComponent(componentType ComponentType, data json.RawMessage) UnknownComponent {
+func NewUnknownComponent(componentType ComponentType, data jsontext.Value) UnknownComponent {
 	return UnknownComponent{
 		ComponentType: componentType,
 		Data:          data,
@@ -2892,30 +2813,29 @@ type UnknownComponent struct {
 	// ID is the optional identifier of the component.
 	ID int
 	// Data is the raw JSON payload of the component.
-	Data json.RawMessage
+	Data jsontext.Value
 }
 
-// MarshalJSON implements [json.Marshaler].
-func (c UnknownComponent) MarshalJSON() ([]byte, error) {
-	data, err := json.Marshal(struct {
+// MarshalJSONTo implements [json.MarshalerTo].
+func (c UnknownComponent) MarshalJSONTo(enc *jsontext.Encoder) error {
+	return jsonhelper.MarshalMerged(enc, c.Data, struct {
 		Type ComponentType `json:"type"`
-		ID   int           `json:"id,omitempty"`
+		ID   int           `json:"id,omitzero"`
 	}{
 		Type: c.ComponentType,
 		ID:   c.ID,
 	})
-	if err != nil {
-		return nil, err
-	}
-
-	return json.Merge(c.Data, data)
 }
 
-// UnmarshalJSON implements [json.Unmarshaler].
-func (c *UnknownComponent) UnmarshalJSON(data []byte) error {
+// UnmarshalJSONFrom implements [json.UnmarshalerFrom].
+func (c *UnknownComponent) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
+	data, err := dec.ReadValue()
+	if err != nil {
+		return err
+	}
 	var unknownComponent struct {
 		Type ComponentType `json:"type"`
-		ID   int           `json:"id,omitempty"`
+		ID   int           `json:"id,omitzero"`
 	}
 	if err := json.Unmarshal(data, &unknownComponent); err != nil {
 		return err
@@ -2923,7 +2843,7 @@ func (c *UnknownComponent) UnmarshalJSON(data []byte) error {
 
 	c.ComponentType = unknownComponent.Type
 	c.ID = unknownComponent.ID
-	c.Data = data
+	c.Data = data.Clone()
 	return nil
 }
 
@@ -2940,14 +2860,12 @@ func (c UnknownComponent) GetID() int {
 // GetCustomID returns the custom id of the [UnknownComponent] by reading the custom_id field from its raw Data.
 // It returns an empty string if the Data can't be parsed.
 func (c UnknownComponent) GetCustomID() string {
-	var data struct {
-		CustomID string `json:"custom_id"`
-	}
-	if err := json.Unmarshal(c.Data, &data); err != nil {
+	var data string
+	if err := jsonhelper.UnmarshalField(c.Data, "custom_id", &data); err != nil {
 		return ""
 	}
 
-	return data.CustomID
+	return data
 }
 
 func (UnknownComponent) component()                 {}

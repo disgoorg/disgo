@@ -1,9 +1,10 @@
 package discord
 
 import (
+	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"time"
 
-	"github.com/disgoorg/json/v2"
 	"github.com/disgoorg/snowflake/v2"
 )
 
@@ -42,18 +43,10 @@ type guildTextChannel struct {
 	Flags                      ChannelFlags          `json:"flags"`
 }
 
-func (t *guildTextChannel) UnmarshalJSON(data []byte) error {
+func (t *guildTextChannel) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	type guildTextChannelAlias guildTextChannel
-	var v struct {
-		PermissionOverwrites []UnmarshalPermissionOverwrite `json:"permission_overwrites"`
-		guildTextChannelAlias
-	}
-	if err := json.Unmarshal(data, &v); err != nil {
-		return err
-	}
-	*t = guildTextChannel(v.guildTextChannelAlias)
-	t.PermissionOverwrites = parsePermissionOverwrites(v.PermissionOverwrites)
-	return nil
+	*t = guildTextChannel{}
+	return json.UnmarshalDecode(dec, (*guildTextChannelAlias)(t), UnmarshalOptions)
 }
 
 type guildNewsChannel struct {
@@ -73,18 +66,10 @@ type guildNewsChannel struct {
 	Flags                      ChannelFlags          `json:"flags"`
 }
 
-func (t *guildNewsChannel) UnmarshalJSON(data []byte) error {
+func (t *guildNewsChannel) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	type guildNewsChannelAlias guildNewsChannel
-	var v struct {
-		PermissionOverwrites []UnmarshalPermissionOverwrite `json:"permission_overwrites"`
-		guildNewsChannelAlias
-	}
-	if err := json.Unmarshal(data, &v); err != nil {
-		return err
-	}
-	*t = guildNewsChannel(v.guildNewsChannelAlias)
-	t.PermissionOverwrites = parsePermissionOverwrites(v.PermissionOverwrites)
-	return nil
+	*t = guildNewsChannel{}
+	return json.UnmarshalDecode(dec, (*guildNewsChannelAlias)(t), UnmarshalOptions)
 }
 
 type guildThread struct {
@@ -103,7 +88,7 @@ type guildThread struct {
 	MemberCount      int            `json:"member_count"`
 	ThreadMetadata   ThreadMetadata `json:"thread_metadata"`
 	Flags            ChannelFlags   `json:"flags"`
-	Member           *ThreadMember  `json:"member,omitempty"`
+	Member           *ThreadMember  `json:"member,omitzero"`
 }
 
 type guildCategoryChannel struct {
@@ -116,18 +101,10 @@ type guildCategoryChannel struct {
 	Flags                ChannelFlags          `json:"flags"`
 }
 
-func (t *guildCategoryChannel) UnmarshalJSON(data []byte) error {
+func (t *guildCategoryChannel) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	type guildCategoryChannelAlias guildCategoryChannel
-	var v struct {
-		PermissionOverwrites []UnmarshalPermissionOverwrite `json:"permission_overwrites"`
-		guildCategoryChannelAlias
-	}
-	if err := json.Unmarshal(data, &v); err != nil {
-		return err
-	}
-	*t = guildCategoryChannel(v.guildCategoryChannelAlias)
-	t.PermissionOverwrites = parsePermissionOverwrites(v.PermissionOverwrites)
-	return nil
+	*t = guildCategoryChannel{}
+	return json.UnmarshalDecode(dec, (*guildCategoryChannelAlias)(t), UnmarshalOptions)
 }
 
 type guildVoiceChannel struct {
@@ -148,18 +125,10 @@ type guildVoiceChannel struct {
 	Flags                ChannelFlags          `json:"flags"`
 }
 
-func (t *guildVoiceChannel) UnmarshalJSON(data []byte) error {
+func (t *guildVoiceChannel) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	type guildVoiceChannelAlias guildVoiceChannel
-	var v struct {
-		PermissionOverwrites []UnmarshalPermissionOverwrite `json:"permission_overwrites"`
-		guildVoiceChannelAlias
-	}
-	if err := json.Unmarshal(data, &v); err != nil {
-		return err
-	}
-	*t = guildVoiceChannel(v.guildVoiceChannelAlias)
-	t.PermissionOverwrites = parsePermissionOverwrites(v.PermissionOverwrites)
-	return nil
+	*t = guildVoiceChannel{}
+	return json.UnmarshalDecode(dec, (*guildVoiceChannelAlias)(t), UnmarshalOptions)
 }
 
 type guildStageVoiceChannel struct {
@@ -180,18 +149,10 @@ type guildStageVoiceChannel struct {
 	Flags                ChannelFlags          `json:"flags"`
 }
 
-func (t *guildStageVoiceChannel) UnmarshalJSON(data []byte) error {
+func (t *guildStageVoiceChannel) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	type guildStageVoiceChannelAlias guildStageVoiceChannel
-	var v struct {
-		PermissionOverwrites []UnmarshalPermissionOverwrite `json:"permission_overwrites"`
-		guildStageVoiceChannelAlias
-	}
-	if err := json.Unmarshal(data, &v); err != nil {
-		return err
-	}
-	*t = guildStageVoiceChannel(v.guildStageVoiceChannelAlias)
-	t.PermissionOverwrites = parsePermissionOverwrites(v.PermissionOverwrites)
-	return nil
+	*t = guildStageVoiceChannel{}
+	return json.UnmarshalDecode(dec, (*guildStageVoiceChannelAlias)(t), UnmarshalOptions)
 }
 
 type guildForumChannel struct {
@@ -216,18 +177,10 @@ type guildForumChannel struct {
 	LastPostID *snowflake.ID `json:"last_message_id"`
 }
 
-func (t *guildForumChannel) UnmarshalJSON(data []byte) error {
+func (t *guildForumChannel) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	type guildForumChannelAlias guildForumChannel
-	var v struct {
-		PermissionOverwrites []UnmarshalPermissionOverwrite `json:"permission_overwrites"`
-		guildForumChannelAlias
-	}
-	if err := json.Unmarshal(data, &v); err != nil {
-		return err
-	}
-	*t = guildForumChannel(v.guildForumChannelAlias)
-	t.PermissionOverwrites = parsePermissionOverwrites(v.PermissionOverwrites)
-	return nil
+	*t = guildForumChannel{}
+	return json.UnmarshalDecode(dec, (*guildForumChannelAlias)(t), UnmarshalOptions)
 }
 
 type guildMediaChannel struct {
@@ -251,27 +204,8 @@ type guildMediaChannel struct {
 	LastPostID *snowflake.ID `json:"last_message_id"`
 }
 
-func (t *guildMediaChannel) UnmarshalJSON(data []byte) error {
+func (t *guildMediaChannel) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	type guildMediaChannelAlias guildMediaChannel
-	var v struct {
-		PermissionOverwrites []UnmarshalPermissionOverwrite `json:"permission_overwrites"`
-		guildMediaChannelAlias
-	}
-	if err := json.Unmarshal(data, &v); err != nil {
-		return err
-	}
-	*t = guildMediaChannel(v.guildMediaChannelAlias)
-	t.PermissionOverwrites = parsePermissionOverwrites(v.PermissionOverwrites)
-	return nil
-}
-
-func parsePermissionOverwrites(overwrites []UnmarshalPermissionOverwrite) []PermissionOverwrite {
-	if len(overwrites) == 0 {
-		return nil
-	}
-	permOverwrites := make([]PermissionOverwrite, len(overwrites))
-	for i := range overwrites {
-		permOverwrites[i] = overwrites[i].PermissionOverwrite
-	}
-	return permOverwrites
+	*t = guildMediaChannel{}
+	return json.UnmarshalDecode(dec, (*guildMediaChannelAlias)(t), UnmarshalOptions)
 }

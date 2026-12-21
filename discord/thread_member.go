@@ -21,7 +21,7 @@ type ThreadMember struct {
 	// Member is additional information ([Member]) about the user.
 	// It is only present when with_member is set to true when calling List Thread Members or Get Thread Member
 	// ([github.com/disgoorg/disgo/rest.Threads.GetThreadMember]).
-	Member *Member `json:"member,omitempty"`
+	Member *Member `json:"member,omitzero"`
 }
 
 // ThreadMemberFlags are any user-thread settings, currently only used for notifications.

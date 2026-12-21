@@ -1,9 +1,9 @@
 package discord
 
 import (
+	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"slices"
-
-	"github.com/disgoorg/json/v2"
 )
 
 var _ InteractionResponseData = (*ModalCreate)(nil)
@@ -29,25 +29,11 @@ type ModalCreate struct {
 	Components []LayoutComponent `json:"components"`
 }
 
-// UnmarshalJSON implements [json.Unmarshaler].
-func (m *ModalCreate) UnmarshalJSON(data []byte) error {
+// UnmarshalJSONFrom implements [json.UnmarshalerFrom].
+func (m *ModalCreate) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	type modalCreate ModalCreate
-	var v struct {
-		Components []UnmarshalComponent `json:"components"`
-		modalCreate
-	}
-
-	if err := json.Unmarshal(data, &v); err != nil {
-		return err
-	}
-
-	*m = ModalCreate(v.modalCreate)
-
-	if len(v.Components) > 0 {
-		m.Components = unmarshalComponents(v.Components)
-	}
-
-	return nil
+	*m = ModalCreate{}
+	return json.UnmarshalDecode(dec, (*modalCreate)(m), UnmarshalOptions)
 }
 
 func (ModalCreate) interactionCallbackData() {}

@@ -1,11 +1,12 @@
 package discord
 
 import (
+	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"fmt"
 	"io"
 	"slices"
 
-	"github.com/disgoorg/json/v2"
 	"github.com/disgoorg/snowflake/v2"
 )
 
@@ -28,13 +29,13 @@ func NewWebhookMessageCreateV2(components ...LayoutComponent) WebhookMessageCrea
 // See: https://discord.com/developers/docs/resources/webhook#execute-webhook
 type WebhookMessageCreate struct {
 	// Content is the message contents (up to 2000 characters).
-	Content string `json:"content,omitempty"`
+	Content string `json:"content,omitzero"`
 	// Username overrides the default username of the [Webhook].
-	Username string `json:"username,omitempty"`
+	Username string `json:"username,omitzero"`
 	// AvatarURL overrides the default avatar of the webhook.
-	AvatarURL string `json:"avatar_url,omitempty"`
+	AvatarURL string `json:"avatar_url,omitzero"`
 	// TTS is true if this is a TTS message.
-	TTS bool `json:"tts,omitempty"`
+	TTS bool `json:"tts,omitzero"`
 	// Embeds are up to 10 embeds ([Embed]) of rich content.
 	Embeds []Embed `json:"embeds,omitempty"`
 	// Components are the components ([LayoutComponent]) to include with the message.
@@ -47,38 +48,24 @@ type WebhookMessageCreate struct {
 	// Files are the files ([File]) to upload with the message. They are sent as multipart/form-data and not part of the JSON body.
 	Files []*File `json:"-"`
 	// AllowedMentions are the [AllowedMentions] for the message.
-	AllowedMentions *AllowedMentions `json:"allowed_mentions,omitempty"`
+	AllowedMentions *AllowedMentions `json:"allowed_mentions,omitzero"`
 	// Flags are the message flags ([MessageFlags]) combined as a bitfield
 	// (only [MessageFlagSuppressEmbeds], [MessageFlagSuppressNotifications] and [MessageFlagIsComponentsV2] can be set).
 	// When MessageFlagIsComponentsV2 is set, the webhook message can only contain components.
-	Flags MessageFlags `json:"flags,omitempty"`
+	Flags MessageFlags `json:"flags,omitzero"`
 	// ThreadName is the name of thread to create (requires the webhook channel to be a forum ([GuildForumChannel]) or media channel ([GuildMediaChannel])).
-	ThreadName string `json:"thread_name,omitempty"`
+	ThreadName string `json:"thread_name,omitzero"`
 	// AppliedTags is an array of tag ([ChannelTag]) ids to apply to the thread (requires the webhook channel to be a forum or media channel).
 	AppliedTags []snowflake.ID `json:"applied_tags,omitempty"`
 	// Poll is the poll ([PollCreate]) to create with the message.
-	Poll *PollCreate `json:"poll,omitempty"`
+	Poll *PollCreate `json:"poll,omitzero"`
 }
 
-// UnmarshalJSON unmarshals the [WebhookMessageCreate], decoding its components.
-func (m *WebhookMessageCreate) UnmarshalJSON(data []byte) error {
+// UnmarshalJSONFrom unmarshals the [WebhookMessageCreate], decoding its components.
+func (m *WebhookMessageCreate) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	type webhookMessageCreate WebhookMessageCreate
-	var v struct {
-		Components []UnmarshalComponent `json:"components"`
-		webhookMessageCreate
-	}
-
-	if err := json.Unmarshal(data, &v); err != nil {
-		return err
-	}
-
-	*m = WebhookMessageCreate(v.webhookMessageCreate)
-
-	if len(v.Components) > 0 {
-		m.Components = unmarshalComponents(v.Components)
-	}
-
-	return nil
+	*m = WebhookMessageCreate{}
+	return json.UnmarshalDecode(dec, (*webhookMessageCreate)(m), UnmarshalOptions)
 }
 
 // ToBody returns the [WebhookMessageCreate] ready for body.

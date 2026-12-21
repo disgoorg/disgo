@@ -1,7 +1,9 @@
 package discord
 
 import (
-	"github.com/disgoorg/json/v2"
+	"encoding/json/jsontext"
+	"encoding/json/v2"
+
 	"github.com/disgoorg/snowflake/v2"
 )
 
@@ -50,6 +52,8 @@ func (p PermissionOverwrites) Member(id snowflake.ID) (MemberPermissionOverwrite
 // PermissionOverwrite is an explicit permission overwrite for a [Role] or [Member] in a [GuildChannel].
 // It is implemented by [RolePermissionOverwrite], [MemberPermissionOverwrite] and [UnknownPermissionOverwrite].
 //
+// Unmarshalling JSON into a PermissionOverwrite needs [UnmarshalOptions]. disgo types containing a PermissionOverwrite apply them on their own.
+//
 // See: https://discord.com/developers/docs/resources/channel#overwrite-object
 type PermissionOverwrite interface {
 	// Type returns the [PermissionOverwriteType] of the overwrite.
@@ -58,49 +62,22 @@ type PermissionOverwrite interface {
 	ID() snowflake.ID
 }
 
-// UnmarshalPermissionOverwrite is used to unmarshal a [PermissionOverwrite] into its concrete type based on its [PermissionOverwriteType].
-type UnmarshalPermissionOverwrite struct {
-	PermissionOverwrite
-}
-
-// UnmarshalJSON unmarshals the [PermissionOverwrite] into [RolePermissionOverwrite], [MemberPermissionOverwrite] or [UnknownPermissionOverwrite] depending on its type.
-func (o *UnmarshalPermissionOverwrite) UnmarshalJSON(data []byte) error {
-	var oType struct {
-		Type PermissionOverwriteType `json:"type"`
+// unmarshalPermissionOverwrite unmarshals the next value of dec into [RolePermissionOverwrite], [MemberPermissionOverwrite] or [UnknownPermissionOverwrite] depending on its type.
+func unmarshalPermissionOverwrite(dec *jsontext.Decoder) (PermissionOverwrite, error) {
+	// All overwrite types share the same fields, so decode them once and pick the type afterwards.
+	var v UnknownPermissionOverwrite
+	if err := json.UnmarshalDecode(dec, &v); err != nil {
+		return nil, err
 	}
 
-	if err := json.Unmarshal(data, &oType); err != nil {
-		return err
-	}
-
-	var (
-		overwrite PermissionOverwrite
-		err       error
-	)
-
-	switch oType.Type {
+	switch v.OverwriteType {
 	case PermissionOverwriteTypeRole:
-		var v RolePermissionOverwrite
-		err = json.Unmarshal(data, &v)
-		overwrite = v
-
+		return RolePermissionOverwrite{RoleID: v.OverwriteID, Allow: v.Allow, Deny: v.Deny}, nil
 	case PermissionOverwriteTypeMember:
-		var v MemberPermissionOverwrite
-		err = json.Unmarshal(data, &v)
-		overwrite = v
-
+		return MemberPermissionOverwrite{UserID: v.OverwriteID, Allow: v.Allow, Deny: v.Deny}, nil
 	default:
-		var v UnknownPermissionOverwrite
-		err = json.Unmarshal(data, &v)
-		overwrite = v
+		return v, nil
 	}
-
-	if err != nil {
-		return err
-	}
-
-	o.PermissionOverwrite = overwrite
-	return nil
 }
 
 // RolePermissionOverwrite is a [PermissionOverwrite] for a [Role].
@@ -120,10 +97,10 @@ func (o RolePermissionOverwrite) ID() snowflake.ID {
 	return o.RoleID
 }
 
-// MarshalJSON marshals the [RolePermissionOverwrite] including its type.
-func (o RolePermissionOverwrite) MarshalJSON() ([]byte, error) {
+// MarshalJSONTo marshals the [RolePermissionOverwrite] including its type.
+func (o RolePermissionOverwrite) MarshalJSONTo(enc *jsontext.Encoder) error {
 	type rolePermissionOverwrite RolePermissionOverwrite
-	return json.Marshal(struct {
+	return json.MarshalEncode(enc, struct {
 		Type PermissionOverwriteType `json:"type"`
 		rolePermissionOverwrite
 	}{
@@ -154,10 +131,10 @@ func (o MemberPermissionOverwrite) ID() snowflake.ID {
 	return o.UserID
 }
 
-// MarshalJSON marshals the [MemberPermissionOverwrite] including its type.
-func (o MemberPermissionOverwrite) MarshalJSON() ([]byte, error) {
+// MarshalJSONTo marshals the [MemberPermissionOverwrite] including its type.
+func (o MemberPermissionOverwrite) MarshalJSONTo(enc *jsontext.Encoder) error {
 	type memberPermissionOverwrite MemberPermissionOverwrite
-	return json.Marshal(struct {
+	return json.MarshalEncode(enc, struct {
 		Type PermissionOverwriteType `json:"type"`
 		memberPermissionOverwrite
 	}{
@@ -207,15 +184,15 @@ type PermissionOverwriteUpdate interface {
 // See: https://discord.com/developers/docs/resources/channel#edit-channel-permissions
 type RolePermissionOverwriteUpdate struct {
 	// Allow is the bitwise value of all allowed [Permissions] (default "0").
-	Allow *Permissions `json:"allow,omitempty"`
+	Allow *Permissions `json:"allow,omitzero"`
 	// Deny is the bitwise value of all disallowed [Permissions] (default "0").
-	Deny *Permissions `json:"deny,omitempty"`
+	Deny *Permissions `json:"deny,omitzero"`
 }
 
-// MarshalJSON marshals the [RolePermissionOverwriteUpdate] including its type.
-func (u RolePermissionOverwriteUpdate) MarshalJSON() ([]byte, error) {
+// MarshalJSONTo marshals the [RolePermissionOverwriteUpdate] including its type.
+func (u RolePermissionOverwriteUpdate) MarshalJSONTo(enc *jsontext.Encoder) error {
 	type rolePermissionOverwriteUpdate RolePermissionOverwriteUpdate
-	return json.Marshal(struct {
+	return json.MarshalEncode(enc, struct {
 		Type PermissionOverwriteType `json:"type"`
 		rolePermissionOverwriteUpdate
 	}{
@@ -234,15 +211,15 @@ func (RolePermissionOverwriteUpdate) Type() PermissionOverwriteType {
 // See: https://discord.com/developers/docs/resources/channel#edit-channel-permissions
 type MemberPermissionOverwriteUpdate struct {
 	// Allow is the bitwise value of all allowed [Permissions] (default "0").
-	Allow *Permissions `json:"allow,omitempty"`
+	Allow *Permissions `json:"allow,omitzero"`
 	// Deny is the bitwise value of all disallowed [Permissions] (default "0").
-	Deny *Permissions `json:"deny,omitempty"`
+	Deny *Permissions `json:"deny,omitzero"`
 }
 
-// MarshalJSON marshals the [MemberPermissionOverwriteUpdate] including its type.
-func (u MemberPermissionOverwriteUpdate) MarshalJSON() ([]byte, error) {
+// MarshalJSONTo marshals the [MemberPermissionOverwriteUpdate] including its type.
+func (u MemberPermissionOverwriteUpdate) MarshalJSONTo(enc *jsontext.Encoder) error {
 	type memberPermissionOverwriteUpdate MemberPermissionOverwriteUpdate
-	return json.Marshal(struct {
+	return json.MarshalEncode(enc, struct {
 		Type PermissionOverwriteType `json:"type"`
 		memberPermissionOverwriteUpdate
 	}{

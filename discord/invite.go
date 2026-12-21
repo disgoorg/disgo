@@ -3,11 +3,11 @@ package discord
 import (
 	"bytes"
 	"encoding/csv"
+	"encoding/json/v2"
 	"errors"
 	"mime/multipart"
 	"time"
 
-	"github.com/disgoorg/json/v2"
 	"github.com/disgoorg/snowflake/v2"
 )
 
@@ -126,7 +126,7 @@ type InviteChannel struct {
 	// Name is the name of the channel.
 	Name string `json:"name"`
 	// Icon is the icon hash of the group DM.
-	Icon *string `json:"icon,omitempty"`
+	Icon *string `json:"icon,omitzero"`
 }
 
 // IconURL returns the Icon URL of this channel.
@@ -236,21 +236,21 @@ func (g InviteGuild) SplashURL(opts ...CDNOpt) *string {
 // See: https://discord.com/developers/docs/resources/channel#create-channel-invite
 type InviteCreate struct {
 	// MaxAge is the duration of the invite in seconds before expiry, or 0 for never. Between 0 and 604800 (7 days), defaults to 86400 (24 hours).
-	MaxAge *int `json:"max_age,omitempty"`
+	MaxAge *int `json:"max_age,omitzero"`
 	// MaxUses is the max number of uses or 0 for unlimited. Between 0 and 100, defaults to 0.
-	MaxUses *int `json:"max_uses,omitempty"`
+	MaxUses *int `json:"max_uses,omitzero"`
 	// Temporary is whether this invite only grants temporary membership.
-	Temporary bool `json:"temporary,omitempty"`
+	Temporary bool `json:"temporary,omitzero"`
 	// Unique is whether to not try to reuse a similar invite (useful for creating many unique one time use invites).
-	Unique bool `json:"unique,omitempty"`
+	Unique bool `json:"unique,omitzero"`
 	// TargetType is the [InviteTargetType] for this voice channel invite.
-	TargetType InviteTargetType `json:"target_type,omitempty"`
+	TargetType InviteTargetType `json:"target_type,omitzero"`
 	// TargetUserID is the id of the [User] whose stream to display for this invite, required if TargetType is [InviteTargetTypeStream].
 	// The user must be streaming in the channel.
-	TargetUserID snowflake.ID `json:"target_user_id,omitempty"`
+	TargetUserID snowflake.ID `json:"target_user_id,omitzero"`
 	// TargetApplicationID is the id of the embedded application to open for this invite, required if TargetType is [InviteTargetTypeEmbeddedApplication].
 	// The application must have the [ApplicationFlagEmbedded] flag.
-	TargetApplicationID snowflake.ID `json:"target_application_id,omitempty"`
+	TargetApplicationID snowflake.ID `json:"target_application_id,omitzero"`
 	// TargetUsersFile are the users able to see and accept this invite, uploaded as a target_users_file CSV.
 	// Mutually exclusive with [InviteCreate.TargetUserIDs].
 	TargetUsersFile []snowflake.ID `json:"-"`

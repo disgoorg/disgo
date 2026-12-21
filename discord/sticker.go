@@ -27,9 +27,9 @@ type Sticker struct {
 	// Available is whether this guild sticker can be used, may be false due to loss of Server Boosts.
 	Available *bool `json:"available"`
 	// GuildID is the id of the [Guild] that owns this sticker.
-	GuildID *snowflake.ID `json:"guild_id,omitempty"`
+	GuildID *snowflake.ID `json:"guild_id,omitzero"`
 	// User is the [User] that uploaded the guild sticker.
-	User *User `json:"user,omitempty"`
+	User *User `json:"user,omitzero"`
 	// SortValue is the standard sticker's sort order within its pack.
 	SortValue *int `json:"sort_value"`
 }
@@ -89,7 +89,7 @@ type StickerCreate struct {
 	// Name is the name of the sticker (2-30 characters).
 	Name string `json:"name"`
 	// Description is the description of the sticker (empty or 2-100 characters).
-	Description string `json:"description,omitempty"`
+	Description string `json:"description,omitzero"`
 	// Tags are the autocomplete/suggestion tags for the sticker (max 200 characters).
 	Tags string `json:"tags"`
 	// File is the sticker [File] to upload, must be a PNG, APNG, GIF, or Lottie JSON file, max 512 KiB.
@@ -109,11 +109,11 @@ func (c StickerCreate) ToBody() (any, error) {
 // See: https://discord.com/developers/docs/resources/sticker#modify-guild-sticker
 type StickerUpdate struct {
 	// Name is the name of the sticker (2-30 characters).
-	Name *string `json:"name,omitempty"`
+	Name *string `json:"name,omitzero"`
 	// Description is the description of the sticker (2-100 characters).
-	Description *string `json:"description,omitempty"`
+	Description *string `json:"description,omitzero"`
 	// Tags are the autocomplete/suggestion tags for the sticker (max 200 characters).
-	Tags *string `json:"tags,omitempty"`
+	Tags *string `json:"tags,omitzero"`
 }
 
 // StickerPack represents a pack of standard stickers.

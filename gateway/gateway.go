@@ -404,7 +404,7 @@ func (g *gatewayImpl) open(ctx context.Context) error {
 		return nil
 	})
 
-	t := newTransport(g.config.Compression, conn, g.config.Logger)
+	t := newTransport(g.config.Compression, conn, g.config.Logger, g.config.EnableRawEvents)
 	g.conn = t
 	// A new connection gets a fresh command budget.
 	g.rateLimiter = g.config.RateLimiterFunc()

@@ -1,11 +1,11 @@
 package discord
 
 import (
-	"bytes"
+	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"reflect"
 	"testing"
 
-	"github.com/disgoorg/json/v2"
 	"github.com/disgoorg/snowflake/v2"
 )
 
@@ -26,14 +26,14 @@ const unknownGuildChannelJSON = `{
 }`
 
 func TestUnmarshalChannel_UnknownType(t *testing.T) {
-	var v UnmarshalChannel
-	if err := json.Unmarshal([]byte(unknownGuildChannelJSON), &v); err != nil {
+	var v Channel
+	if err := json.Unmarshal([]byte(unknownGuildChannelJSON), &v, UnmarshalOptions); err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
 
-	c, ok := v.Channel.(UnknownChannel)
+	c, ok := v.(UnknownChannel)
 	if !ok {
-		t.Fatalf("expected UnknownChannel, got %T", v.Channel)
+		t.Fatalf("expected UnknownChannel, got %T", v)
 	}
 	if c.Type() != 99 || c.ID() != 1000000000000000001 || c.GuildID() != 1000000000000000000 {
 		t.Errorf("unexpected identity: type=%d id=%s guild=%s", c.Type(), c.ID(), c.GuildID())
@@ -78,13 +78,13 @@ func TestInteractionChannel_UnknownType(t *testing.T) {
 }
 
 func TestUnmarshalWebhook_UnknownType(t *testing.T) {
-	var v UnmarshalWebhook
-	if err := json.Unmarshal([]byte(`{"id":"1","type":99,"name":"hook","channel_id":"2","guild_id":"3","new_field":1}`), &v); err != nil {
+	var v Webhook
+	if err := json.Unmarshal([]byte(`{"id":"1","type":99,"name":"hook","channel_id":"2","guild_id":"3","new_field":1}`), &v, UnmarshalOptions); err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	w, ok := v.Webhook.(UnknownWebhook)
+	w, ok := v.(UnknownWebhook)
 	if !ok {
-		t.Fatalf("expected UnknownWebhook, got %T", v.Webhook)
+		t.Fatalf("expected UnknownWebhook, got %T", v)
 	}
 	if w.Type() != 99 || w.ID() != 1 || w.Name() != "hook" || w.ChannelID != 2 || w.GuildID != 3 {
 		t.Errorf("unexpected webhook: %+v", w)
@@ -92,13 +92,13 @@ func TestUnmarshalWebhook_UnknownType(t *testing.T) {
 }
 
 func TestUnmarshalIntegration_UnknownType(t *testing.T) {
-	var v UnmarshalIntegration
-	if err := json.Unmarshal([]byte(`{"id":"1","type":"new_kind","name":"thing","enabled":true}`), &v); err != nil {
+	var v Integration
+	if err := json.Unmarshal([]byte(`{"id":"1","type":"new_kind","name":"thing","enabled":true}`), &v, UnmarshalOptions); err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	i, ok := v.Integration.(UnknownIntegration)
+	i, ok := v.(UnknownIntegration)
 	if !ok {
-		t.Fatalf("expected UnknownIntegration, got %T", v.Integration)
+		t.Fatalf("expected UnknownIntegration, got %T", v)
 	}
 	if i.Type() != "new_kind" || i.ID() != 1 || i.Name != "thing" || !i.Enabled {
 		t.Errorf("unexpected integration: %+v", i)
@@ -106,13 +106,13 @@ func TestUnmarshalIntegration_UnknownType(t *testing.T) {
 }
 
 func TestUnmarshalApplicationCommand_UnknownType(t *testing.T) {
-	var v UnmarshalApplicationCommand
-	if err := json.Unmarshal([]byte(`{"id":"1","type":99,"application_id":"2","name":"launch","version":"3","default_member_permissions":"8"}`), &v); err != nil {
+	var v ApplicationCommand
+	if err := json.Unmarshal([]byte(`{"id":"1","type":99,"application_id":"2","name":"launch","version":"3","default_member_permissions":"8"}`), &v, UnmarshalOptions); err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	c, ok := v.ApplicationCommand.(UnknownApplicationCommand)
+	c, ok := v.(UnknownApplicationCommand)
 	if !ok {
-		t.Fatalf("expected UnknownApplicationCommand, got %T", v.ApplicationCommand)
+		t.Fatalf("expected UnknownApplicationCommand, got %T", v)
 	}
 	if c.Type() != 99 || c.ID() != 1 || c.ApplicationID() != 2 || c.Name() != "launch" || c.Version() != 3 || c.DefaultMemberPermissions() != PermissionAdministrator {
 		t.Errorf("unexpected command: %+v", c)
@@ -140,13 +140,13 @@ func TestApplicationCommandPermissions_UnknownType(t *testing.T) {
 }
 
 func TestUnmarshalApplicationCommand_UnknownOptionType(t *testing.T) {
-	var v UnmarshalApplicationCommand
-	if err := json.Unmarshal([]byte(`{"id":"1","type":1,"name":"cmd","options":[{"type":99,"name":"opt","description":"new"}]}`), &v); err != nil {
+	var v ApplicationCommand
+	if err := json.Unmarshal([]byte(`{"id":"1","type":1,"name":"cmd","options":[{"type":99,"name":"opt","description":"new"}]}`), &v, UnmarshalOptions); err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	cmd, ok := v.ApplicationCommand.(SlashCommand)
+	cmd, ok := v.(SlashCommand)
 	if !ok || len(cmd.Options) != 1 {
-		t.Fatalf("expected SlashCommand with 1 option, got %#v", v.ApplicationCommand)
+		t.Fatalf("expected SlashCommand with 1 option, got %#v", v)
 	}
 	o, ok := cmd.Options[0].(UnknownApplicationCommandOption)
 	if !ok {
@@ -164,55 +164,55 @@ func TestUnknownTypes_MarshalJSONKeepsPayload(t *testing.T) {
 	tests := []struct {
 		name   string
 		data   string
-		decode func([]byte) (json.Marshaler, error)
+		decode func([]byte) (json.MarshalerTo, error)
 		want   string
 	}{
 		{
 			name: "channel",
 			data: `{"id":"1","type":99,` + extra + `}`,
-			decode: func(data []byte) (json.Marshaler, error) {
-				var v UnmarshalChannel
-				if err := json.Unmarshal(data, &v); err != nil {
+			decode: func(data []byte) (json.MarshalerTo, error) {
+				var v Channel
+				if err := json.Unmarshal(data, &v, UnmarshalOptions); err != nil {
 					return nil, err
 				}
-				return ApplyGuildIDToChannel(v.Channel.(GuildChannel), 2), nil
+				return ApplyGuildIDToChannel(v.(GuildChannel), 2), nil
 			},
 			want: `{"id":"1","type":99,"guild_id":"2",` + extra + `}`,
 		},
 		{
 			name: "webhook",
 			data: `{"id":"1","type":99,` + extra + `}`,
-			decode: func(data []byte) (json.Marshaler, error) {
-				var v UnmarshalWebhook
-				err := json.Unmarshal(data, &v)
-				return v.Webhook, err
+			decode: func(data []byte) (json.MarshalerTo, error) {
+				var v Webhook
+				err := json.Unmarshal(data, &v, UnmarshalOptions)
+				return v, err
 			},
 		},
 		{
 			name: "integration",
 			data: `{"id":"1","type":"new_kind","account":{"id":"a","extra":1},` + extra + `}`,
-			decode: func(data []byte) (json.Marshaler, error) {
-				var v UnmarshalIntegration
-				err := json.Unmarshal(data, &v)
-				return v.Integration, err
+			decode: func(data []byte) (json.MarshalerTo, error) {
+				var v Integration
+				err := json.Unmarshal(data, &v, UnmarshalOptions)
+				return v, err
 			},
 		},
 		{
 			name: "application command",
 			data: `{"id":"1","type":99,` + extra + `}`,
-			decode: func(data []byte) (json.Marshaler, error) {
-				var v UnmarshalApplicationCommand
-				err := json.Unmarshal(data, &v)
-				return v.ApplicationCommand, err
+			decode: func(data []byte) (json.MarshalerTo, error) {
+				var v ApplicationCommand
+				err := json.Unmarshal(data, &v, UnmarshalOptions)
+				return v, err
 			},
 		},
 		{
 			name: "application command option",
 			data: `{"type":99,"name":"opt",` + extra + `}`,
-			decode: func(data []byte) (json.Marshaler, error) {
-				var v UnmarshalApplicationCommandOption
-				err := json.Unmarshal(data, &v)
-				return v.ApplicationCommandOption, err
+			decode: func(data []byte) (json.MarshalerTo, error) {
+				var v ApplicationCommandOption
+				err := json.Unmarshal(data, &v, UnmarshalOptions)
+				return v, err
 			},
 		},
 	}
@@ -237,13 +237,18 @@ func TestUnknownTypes_MarshalJSONKeepsPayload(t *testing.T) {
 	}
 }
 
-func decodeNumbers(t *testing.T, data []byte) map[string]any {
+func decodeNumbers(t *testing.T, data []byte) map[string]string {
 	t.Helper()
-	d := json.NewDecoder(bytes.NewReader(data))
-	d.UseNumber()
-	var out map[string]any
-	if err := d.Decode(&out); err != nil {
+	var raw map[string]jsontext.Value
+	if err := json.Unmarshal(data, &raw); err != nil {
 		t.Fatalf("unexpected error decoding %s: %v", data, err)
+	}
+	out := make(map[string]string, len(raw))
+	for k, v := range raw {
+		if err := v.Canonicalize(); err != nil {
+			t.Fatalf("unexpected error canonicalizing %s: %v", v, err)
+		}
+		out[k] = string(v)
 	}
 	return out
 }

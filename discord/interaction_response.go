@@ -45,7 +45,7 @@ type InteractionResponse struct {
 	// Type is the [InteractionResponseType] of the response.
 	Type InteractionResponseType `json:"type"`
 	// Data is an optional [InteractionResponseData]: a response message, autocomplete result or modal.
-	Data InteractionResponseData `json:"data,omitempty"`
+	Data InteractionResponseData `json:"data,omitzero"`
 }
 
 // ToBody returns the [InteractionResponse] ready for body.

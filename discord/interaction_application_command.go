@@ -1,10 +1,12 @@
 package discord
 
 import (
-	"fmt"
+	"encoding/json/jsontext"
+	"encoding/json/v2"
 
-	"github.com/disgoorg/json/v2"
 	"github.com/disgoorg/snowflake/v2"
+
+	"github.com/disgoorg/disgo/internal/jsonhelper"
 )
 
 var _ Interaction = (*ApplicationCommandInteraction)(nil)
@@ -18,21 +20,19 @@ type ApplicationCommandInteraction struct {
 	Data ApplicationCommandInteractionData `json:"data"`
 }
 
-// UnmarshalJSON unmarshals the [ApplicationCommandInteraction] and its data into the concrete [ApplicationCommandInteractionData] type.
+// UnmarshalJSONFrom unmarshals the [ApplicationCommandInteraction] and its data into the concrete [ApplicationCommandInteractionData] type.
 // For message commands in a guild, the [Message.GuildID] of the resolved messages is populated by disgo.
-func (i *ApplicationCommandInteraction) UnmarshalJSON(data []byte) error {
+func (i *ApplicationCommandInteraction) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	var interaction struct {
 		rawInteraction
-		Data json.RawMessage `json:"data"`
+		Data jsontext.Value `json:"data"`
 	}
-	if err := json.Unmarshal(data, &interaction); err != nil {
+	if err := json.UnmarshalDecode(dec, &interaction); err != nil {
 		return err
 	}
 
-	var cType struct {
-		Type ApplicationCommandType `json:"type"`
-	}
-	if err := json.Unmarshal(interaction.Data, &cType); err != nil {
+	var cType ApplicationCommandType
+	if err := jsonhelper.UnmarshalField(interaction.Data, "type", &cType); err != nil {
 		return err
 	}
 
@@ -40,7 +40,7 @@ func (i *ApplicationCommandInteraction) UnmarshalJSON(data []byte) error {
 		interactionData ApplicationCommandInteractionData
 		err             error
 	)
-	switch cType.Type {
+	switch cType {
 	case ApplicationCommandTypeSlash:
 		v := SlashCommandInteractionData{}
 		err = json.Unmarshal(interaction.Data, &v)
@@ -68,7 +68,9 @@ func (i *ApplicationCommandInteraction) UnmarshalJSON(data []byte) error {
 		interactionData = v
 
 	default:
-		return fmt.Errorf("unknown application rawInteraction data with type %d received", cType.Type)
+		v := UnknownApplicationCommandInteractionData{}
+		err = json.Unmarshal(interaction.Data, &v)
+		interactionData = v
 	}
 	if err != nil {
 		return err
@@ -99,9 +101,9 @@ func (i *ApplicationCommandInteraction) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
-// MarshalJSON marshals the [ApplicationCommandInteraction].
-func (i ApplicationCommandInteraction) MarshalJSON() ([]byte, error) {
-	return json.Marshal(struct {
+// MarshalJSONTo marshals the [ApplicationCommandInteraction].
+func (i ApplicationCommandInteraction) MarshalJSONTo(enc *jsontext.Encoder) error {
+	return json.MarshalEncode(enc, struct {
 		rawInteraction
 		Data ApplicationCommandInteractionData `json:"data"`
 	}{
@@ -180,30 +182,15 @@ type rawSlashCommandInteractionData struct {
 	ID       snowflake.ID                 `json:"id"`
 	Name     string                       `json:"name"`
 	Type     ApplicationCommandType       `json:"type"`
-	GuildID  *snowflake.ID                `json:"guild_id,omitempty"`
+	GuildID  *snowflake.ID                `json:"guild_id,omitzero"`
 	Resolved ResolvedData                 `json:"resolved"`
 	Options  []internalSlashCommandOption `json:"options"`
 }
 
-func (d *rawSlashCommandInteractionData) UnmarshalJSON(data []byte) error {
+func (d *rawSlashCommandInteractionData) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	type alias rawSlashCommandInteractionData
-	var v struct {
-		Options []UnmarshalSlashCommandOption `json:"options"`
-		alias
-	}
-	if err := json.Unmarshal(data, &v); err != nil {
-		return err
-	}
-
-	*d = rawSlashCommandInteractionData(v.alias)
-	if len(v.Options) > 0 {
-		d.Options = make([]internalSlashCommandOption, len(v.Options))
-		for i := range v.Options {
-			d.Options[i] = v.Options[i].internalSlashCommandOption
-		}
-	}
-
-	return nil
+	*d = rawSlashCommandInteractionData{}
+	return json.UnmarshalDecode(dec, (*alias)(d), UnmarshalOptions)
 }
 
 // SlashCommandInteractionData is the [ApplicationCommandInteractionData] of a slash command ([ApplicationCommandTypeSlash]).
@@ -224,11 +211,11 @@ type SlashCommandInteractionData struct {
 	Options map[string]SlashCommandOption
 }
 
-// UnmarshalJSON unmarshals the [SlashCommandInteractionData] and flattens its sub command group, sub command and options.
-func (d *SlashCommandInteractionData) UnmarshalJSON(data []byte) error {
+// UnmarshalJSONFrom unmarshals the [SlashCommandInteractionData] and flattens its sub command group, sub command and options.
+func (d *SlashCommandInteractionData) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	var iData rawSlashCommandInteractionData
 
-	if err := json.Unmarshal(data, &iData); err != nil {
+	if err := json.UnmarshalDecode(dec, &iData); err != nil {
 		return err
 	}
 	d.id = iData.ID
@@ -265,8 +252,8 @@ func (d *SlashCommandInteractionData) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
-// MarshalJSON marshals the [SlashCommandInteractionData], nesting the options into its sub command and sub command group again.
-func (d SlashCommandInteractionData) MarshalJSON() ([]byte, error) {
+// MarshalJSONTo marshals the [SlashCommandInteractionData], nesting the options into its sub command and sub command group again.
+func (d SlashCommandInteractionData) MarshalJSONTo(enc *jsontext.Encoder) error {
 	options := make([]internalSlashCommandOption, 0, len(d.Options))
 	for _, option := range d.Options {
 		options = append(options, option)
@@ -296,7 +283,7 @@ func (d SlashCommandInteractionData) MarshalJSON() ([]byte, error) {
 		options = []internalSlashCommandOption{groupCmd}
 	}
 
-	return json.Marshal(rawSlashCommandInteractionData{
+	return json.MarshalEncode(enc, rawSlashCommandInteractionData{
 		ID:       d.id,
 		Name:     d.name,
 		Type:     d.Type(),
@@ -604,7 +591,7 @@ type rawUserCommandInteractionData struct {
 	ID       snowflake.ID           `json:"id"`
 	Name     string                 `json:"name"`
 	Type     ApplicationCommandType `json:"type"`
-	GuildID  *snowflake.ID          `json:"guild_id,omitempty"`
+	GuildID  *snowflake.ID          `json:"guild_id,omitzero"`
 	Resolved UserCommandResolved    `json:"resolved"`
 	TargetID snowflake.ID           `json:"target_id"`
 }
@@ -621,10 +608,10 @@ type UserCommandInteractionData struct {
 	targetID snowflake.ID
 }
 
-// UnmarshalJSON unmarshals the [UserCommandInteractionData].
-func (d *UserCommandInteractionData) UnmarshalJSON(data []byte) error {
+// UnmarshalJSONFrom unmarshals the [UserCommandInteractionData].
+func (d *UserCommandInteractionData) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	var iData rawUserCommandInteractionData
-	if err := json.Unmarshal(data, &iData); err != nil {
+	if err := json.UnmarshalDecode(dec, &iData); err != nil {
 		return err
 	}
 	d.id = iData.ID
@@ -635,9 +622,9 @@ func (d *UserCommandInteractionData) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
-// MarshalJSON marshals the [UserCommandInteractionData].
-func (d *UserCommandInteractionData) MarshalJSON() ([]byte, error) {
-	return json.Marshal(rawUserCommandInteractionData{
+// MarshalJSONTo marshals the [UserCommandInteractionData].
+func (d *UserCommandInteractionData) MarshalJSONTo(enc *jsontext.Encoder) error {
+	return json.MarshalEncode(enc, rawUserCommandInteractionData{
 		ID:       d.id,
 		Name:     d.name,
 		Type:     d.Type(),
@@ -696,11 +683,11 @@ type UserCommandResolved struct {
 	Members map[snowflake.ID]ResolvedMember `json:"members,omitempty"`
 }
 
-// UnmarshalJSON unmarshals the [UserCommandResolved] and populates the [User] of each [ResolvedMember] from [UserCommandResolved.Users].
-func (r *UserCommandResolved) UnmarshalJSON(data []byte) error {
+// UnmarshalJSONFrom unmarshals the [UserCommandResolved] and populates the [User] of each [ResolvedMember] from [UserCommandResolved.Users].
+func (r *UserCommandResolved) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	type userCommandResolved UserCommandResolved
 	var v userCommandResolved
-	if err := json.Unmarshal(data, &v); err != nil {
+	if err := json.UnmarshalDecode(dec, &v); err != nil {
 		return err
 	}
 	*r = UserCommandResolved(v)
@@ -722,7 +709,7 @@ type rawMessageCommandInteractionData struct {
 	ID       snowflake.ID           `json:"id"`
 	Name     string                 `json:"name"`
 	Type     ApplicationCommandType `json:"type"`
-	GuildID  *snowflake.ID          `json:"guild_id,omitempty"`
+	GuildID  *snowflake.ID          `json:"guild_id,omitzero"`
 	Resolved MessageCommandResolved `json:"resolved"`
 	TargetID snowflake.ID           `json:"target_id"`
 }
@@ -739,10 +726,10 @@ type MessageCommandInteractionData struct {
 	targetID snowflake.ID
 }
 
-// UnmarshalJSON unmarshals the [MessageCommandInteractionData].
-func (d *MessageCommandInteractionData) UnmarshalJSON(data []byte) error {
+// UnmarshalJSONFrom unmarshals the [MessageCommandInteractionData].
+func (d *MessageCommandInteractionData) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	var iData rawMessageCommandInteractionData
-	if err := json.Unmarshal(data, &iData); err != nil {
+	if err := json.UnmarshalDecode(dec, &iData); err != nil {
 		return err
 	}
 	d.id = iData.ID
@@ -753,9 +740,9 @@ func (d *MessageCommandInteractionData) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
-// MarshalJSON marshals the [MessageCommandInteractionData].
-func (d *MessageCommandInteractionData) MarshalJSON() ([]byte, error) {
-	return json.Marshal(rawMessageCommandInteractionData{
+// MarshalJSONTo marshals the [MessageCommandInteractionData].
+func (d *MessageCommandInteractionData) MarshalJSONTo(enc *jsontext.Encoder) error {
+	return json.MarshalEncode(enc, rawMessageCommandInteractionData{
 		ID:       d.id,
 		Name:     d.name,
 		Type:     d.Type(),
@@ -822,10 +809,10 @@ type EntryPointCommandInteractionData struct {
 	name string
 }
 
-// UnmarshalJSON unmarshals the [EntryPointCommandInteractionData].
-func (d *EntryPointCommandInteractionData) UnmarshalJSON(data []byte) error {
+// UnmarshalJSONFrom unmarshals the [EntryPointCommandInteractionData].
+func (d *EntryPointCommandInteractionData) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	var iData rawEntryPointCommandInteractionData
-	if err := json.Unmarshal(data, &iData); err != nil {
+	if err := json.UnmarshalDecode(dec, &iData); err != nil {
 		return err
 	}
 	d.id = iData.ID
@@ -833,9 +820,9 @@ func (d *EntryPointCommandInteractionData) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
-// MarshalJSON marshals the [EntryPointCommandInteractionData].
-func (d *EntryPointCommandInteractionData) MarshalJSON() ([]byte, error) {
-	return json.Marshal(rawEntryPointCommandInteractionData{
+// MarshalJSONTo marshals the [EntryPointCommandInteractionData].
+func (d *EntryPointCommandInteractionData) MarshalJSONTo(enc *jsontext.Encoder) error {
+	return json.MarshalEncode(enc, rawEntryPointCommandInteractionData{
 		ID:   d.id,
 		Name: d.name,
 		Type: d.Type(),
@@ -863,3 +850,76 @@ func (d EntryPointCommandInteractionData) GuildID() *snowflake.ID {
 }
 
 func (EntryPointCommandInteractionData) applicationCommandInteractionData() {}
+
+var _ ApplicationCommandInteractionData = (*UnknownApplicationCommandInteractionData)(nil)
+
+// UnknownApplicationCommandInteractionData is the [ApplicationCommandInteractionData] of an [ApplicationCommandType] not known to disgo.
+type UnknownApplicationCommandInteractionData struct {
+	// CommandType is the [ApplicationCommandType] of the invoked command.
+	CommandType ApplicationCommandType
+	commandID   snowflake.ID
+	commandName string
+	guildID     *snowflake.ID
+	// Data is the raw JSON of the interaction data.
+	Data jsontext.Value
+}
+
+type rawUnknownApplicationCommandInteractionData struct {
+	ID      snowflake.ID           `json:"id"`
+	Name    string                 `json:"name"`
+	Type    ApplicationCommandType `json:"type"`
+	GuildID *snowflake.ID          `json:"guild_id,omitzero"`
+}
+
+// UnmarshalJSONFrom implements [json.UnmarshalerFrom].
+func (d *UnknownApplicationCommandInteractionData) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
+	data, err := dec.ReadValue()
+	if err != nil {
+		return err
+	}
+	var v rawUnknownApplicationCommandInteractionData
+	if err = json.Unmarshal(data, &v); err != nil {
+		return err
+	}
+	d.CommandType = v.Type
+	d.commandID = v.ID
+	d.commandName = v.Name
+	d.guildID = v.GuildID
+	d.Data = data.Clone()
+	return nil
+}
+
+// MarshalJSONTo implements [json.MarshalerTo]. It writes [UnknownApplicationCommandInteractionData.Data] if set.
+func (d UnknownApplicationCommandInteractionData) MarshalJSONTo(enc *jsontext.Encoder) error {
+	if len(d.Data) > 0 {
+		return enc.WriteValue(d.Data)
+	}
+	return json.MarshalEncode(enc, rawUnknownApplicationCommandInteractionData{
+		ID:      d.commandID,
+		Name:    d.commandName,
+		Type:    d.CommandType,
+		GuildID: d.guildID,
+	})
+}
+
+// Type returns the [ApplicationCommandType] of the invoked command.
+func (d UnknownApplicationCommandInteractionData) Type() ApplicationCommandType {
+	return d.CommandType
+}
+
+// CommandID returns the ID of the invoked command.
+func (d UnknownApplicationCommandInteractionData) CommandID() snowflake.ID {
+	return d.commandID
+}
+
+// CommandName returns the name of the invoked command.
+func (d UnknownApplicationCommandInteractionData) CommandName() string {
+	return d.commandName
+}
+
+// GuildID returns the ID of the [Guild] the command is registered to, if any.
+func (d UnknownApplicationCommandInteractionData) GuildID() *snowflake.ID {
+	return d.guildID
+}
+
+func (UnknownApplicationCommandInteractionData) applicationCommandInteractionData() {}

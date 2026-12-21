@@ -1,13 +1,15 @@
 package discord
 
 import (
-	"github.com/disgoorg/json/v2"
+	"encoding/json/jsontext"
+	"encoding/json/v2"
+
 	"github.com/disgoorg/snowflake/v2"
 )
 
 // ChannelCreate is the interface implemented by all channel create payloads.
 type ChannelCreate interface {
-	json.Marshaler
+	json.MarshalerTo
 	// Type returns the [ChannelType] of the channel to create.
 	Type() ChannelType
 	channelCreate()
@@ -33,26 +35,26 @@ type GuildTextChannelCreate struct {
 	// Name is the channel name (1-100 characters).
 	Name string `json:"name"`
 	// Topic is the channel topic (0-1024 characters).
-	Topic string `json:"topic,omitempty"`
+	Topic string `json:"topic,omitzero"`
 	// RateLimitPerUser is the amount of seconds a [User] has to wait before sending another [Message] (0-21600);
 	// bots, as well as users with the permission [PermissionBypassSlowmode], are unaffected.
-	RateLimitPerUser int `json:"rate_limit_per_user,omitempty"`
+	RateLimitPerUser int `json:"rate_limit_per_user,omitzero"`
 	// Position is the sorting position of the channel (channels with the same position are sorted by id).
-	Position int `json:"position,omitempty"`
+	Position int `json:"position,omitzero"`
 	// PermissionOverwrites are the channel's [PermissionOverwrite] values.
 	PermissionOverwrites []PermissionOverwrite `json:"permission_overwrites,omitempty"`
 	// ParentID is the id of the parent [GuildCategoryChannel] for a channel.
-	ParentID snowflake.ID `json:"parent_id,omitempty"`
+	ParentID snowflake.ID `json:"parent_id,omitzero"`
 	// NSFW is whether the channel is age-restricted.
-	NSFW bool `json:"nsfw,omitempty"`
+	NSFW bool `json:"nsfw,omitzero"`
 	// DefaultAutoArchiveDuration is the default [AutoArchiveDuration] that the clients use (not the API) for newly created threads in the channel,
 	// in minutes, to automatically archive the thread after recent activity.
-	DefaultAutoArchiveDuration AutoArchiveDuration `json:"default_auto_archive_duration,omitempty"`
+	DefaultAutoArchiveDuration AutoArchiveDuration `json:"default_auto_archive_duration,omitzero"`
 	// DefaultThreadRateLimitPerUser is the initial rate_limit_per_user to set on newly created threads in a channel.
 	// This field is copied to the thread at creation time and does not live update.
-	DefaultThreadRateLimitPerUser int `json:"default_thread_rate_limit_per_user,omitempty"`
+	DefaultThreadRateLimitPerUser int `json:"default_thread_rate_limit_per_user,omitzero"`
 	// Flags are the [ChannelFlags] combined as a bitfield.
-	Flags ChannelFlags `json:"flags,omitempty"`
+	Flags ChannelFlags `json:"flags,omitzero"`
 }
 
 // Type returns [ChannelTypeGuildText].
@@ -60,10 +62,10 @@ func (c GuildTextChannelCreate) Type() ChannelType {
 	return ChannelTypeGuildText
 }
 
-// MarshalJSON marshals the [GuildTextChannelCreate] to JSON including its channel type.
-func (c GuildTextChannelCreate) MarshalJSON() ([]byte, error) {
+// MarshalJSONTo marshals the [GuildTextChannelCreate] to JSON including its channel type.
+func (c GuildTextChannelCreate) MarshalJSONTo(enc *jsontext.Encoder) error {
 	type guildTextChannelCreate GuildTextChannelCreate
-	return json.Marshal(struct {
+	return json.MarshalEncode(enc, struct {
 		Type ChannelType `json:"type"`
 		guildTextChannelCreate
 	}{
@@ -87,26 +89,26 @@ type GuildVoiceChannelCreate struct {
 	// Name is the channel name (1-100 characters).
 	Name string `json:"name"`
 	// Bitrate is the bitrate (in bits per second) of the voice or stage channel; min 8000.
-	Bitrate int `json:"bitrate,omitempty"`
+	Bitrate int `json:"bitrate,omitzero"`
 	// UserLimit is the user limit of the voice channel.
-	UserLimit int `json:"user_limit,omitempty"`
+	UserLimit int `json:"user_limit,omitzero"`
 	// RateLimitPerUser is the amount of seconds a [User] has to wait before sending another [Message] (0-21600);
 	// bots, as well as users with the permission [PermissionBypassSlowmode], are unaffected.
-	RateLimitPerUser int `json:"rate_limit_per_user,omitempty"`
+	RateLimitPerUser int `json:"rate_limit_per_user,omitzero"`
 	// Position is the sorting position of the channel (channels with the same position are sorted by id).
-	Position int `json:"position,omitempty"`
+	Position int `json:"position,omitzero"`
 	// PermissionOverwrites are the channel's [PermissionOverwrite] values.
 	PermissionOverwrites []PermissionOverwrite `json:"permission_overwrites,omitempty"`
 	// ParentID is the id of the parent [GuildCategoryChannel] for a channel.
-	ParentID snowflake.ID `json:"parent_id,omitempty"`
+	ParentID snowflake.ID `json:"parent_id,omitzero"`
 	// NSFW is whether the channel is age-restricted.
-	NSFW bool `json:"nsfw,omitempty"`
+	NSFW bool `json:"nsfw,omitzero"`
 	// RTCRegion is the channel [VoiceRegion] id of the voice or stage channel, automatic when set to null.
-	RTCRegion string `json:"rtc_region,omitempty"`
+	RTCRegion string `json:"rtc_region,omitzero"`
 	// VideoQualityMode is the camera [VideoQualityMode] of the voice channel.
-	VideoQualityMode VideoQualityMode `json:"video_quality_mode,omitempty"`
+	VideoQualityMode VideoQualityMode `json:"video_quality_mode,omitzero"`
 	// Flags are the [ChannelFlags] combined as a bitfield.
-	Flags ChannelFlags `json:"flags,omitempty"`
+	Flags ChannelFlags `json:"flags,omitzero"`
 }
 
 // Type returns [ChannelTypeGuildVoice].
@@ -114,10 +116,10 @@ func (c GuildVoiceChannelCreate) Type() ChannelType {
 	return ChannelTypeGuildVoice
 }
 
-// MarshalJSON marshals the [GuildVoiceChannelCreate] to JSON including its channel type.
-func (c GuildVoiceChannelCreate) MarshalJSON() ([]byte, error) {
+// MarshalJSONTo marshals the [GuildVoiceChannelCreate] to JSON including its channel type.
+func (c GuildVoiceChannelCreate) MarshalJSONTo(enc *jsontext.Encoder) error {
 	type guildVoiceChannelCreate GuildVoiceChannelCreate
-	return json.Marshal(struct {
+	return json.MarshalEncode(enc, struct {
 		Type ChannelType `json:"type"`
 		guildVoiceChannelCreate
 	}{
@@ -141,9 +143,9 @@ type GuildCategoryChannelCreate struct {
 	// Name is the channel name (1-100 characters).
 	Name string `json:"name"`
 	// Topic is the channel topic (0-1024 characters).
-	Topic string `json:"topic,omitempty"`
+	Topic string `json:"topic,omitzero"`
 	// Position is the sorting position of the channel (channels with the same position are sorted by id).
-	Position int `json:"position,omitempty"`
+	Position int `json:"position,omitzero"`
 	// PermissionOverwrites are the channel's [PermissionOverwrite] values.
 	PermissionOverwrites []PermissionOverwrite `json:"permission_overwrites,omitempty"`
 }
@@ -153,10 +155,10 @@ func (c GuildCategoryChannelCreate) Type() ChannelType {
 	return ChannelTypeGuildCategory
 }
 
-// MarshalJSON marshals the [GuildCategoryChannelCreate] to JSON including its channel type.
-func (c GuildCategoryChannelCreate) MarshalJSON() ([]byte, error) {
+// MarshalJSONTo marshals the [GuildCategoryChannelCreate] to JSON including its channel type.
+func (c GuildCategoryChannelCreate) MarshalJSONTo(enc *jsontext.Encoder) error {
 	type guildCategoryChannelCreate GuildCategoryChannelCreate
-	return json.Marshal(struct {
+	return json.MarshalEncode(enc, struct {
 		Type ChannelType `json:"type"`
 		guildCategoryChannelCreate
 	}{
@@ -180,26 +182,26 @@ type GuildNewsChannelCreate struct {
 	// Name is the channel name (1-100 characters).
 	Name string `json:"name"`
 	// Topic is the channel topic (0-1024 characters).
-	Topic string `json:"topic,omitempty"`
+	Topic string `json:"topic,omitzero"`
 	// RateLimitPerUser is the amount of seconds a [User] has to wait before sending another [Message] (0-21600);
 	// bots, as well as users with the permission [PermissionBypassSlowmode], are unaffected.
-	RateLimitPerUser int `json:"rate_limit_per_user,omitempty"`
+	RateLimitPerUser int `json:"rate_limit_per_user,omitzero"`
 	// Position is the sorting position of the channel (channels with the same position are sorted by id).
-	Position int `json:"position,omitempty"`
+	Position int `json:"position,omitzero"`
 	// PermissionOverwrites are the channel's [PermissionOverwrite] values.
 	PermissionOverwrites []PermissionOverwrite `json:"permission_overwrites,omitempty"`
 	// ParentID is the id of the parent [GuildCategoryChannel] for a channel.
-	ParentID snowflake.ID `json:"parent_id,omitempty"`
+	ParentID snowflake.ID `json:"parent_id,omitzero"`
 	// NSFW is whether the channel is age-restricted.
-	NSFW bool `json:"nsfw,omitempty"`
+	NSFW bool `json:"nsfw,omitzero"`
 	// DefaultAutoArchiveDuration is the default [AutoArchiveDuration] that the clients use (not the API) for newly created threads in the channel,
 	// in minutes, to automatically archive the thread after recent activity.
-	DefaultAutoArchiveDuration AutoArchiveDuration `json:"default_auto_archive_duration,omitempty"`
+	DefaultAutoArchiveDuration AutoArchiveDuration `json:"default_auto_archive_duration,omitzero"`
 	// DefaultThreadRateLimitPerUser is the initial rate_limit_per_user to set on newly created threads in a channel.
 	// This field is copied to the thread at creation time and does not live update.
-	DefaultThreadRateLimitPerUser int `json:"default_thread_rate_limit_per_user,omitempty"`
+	DefaultThreadRateLimitPerUser int `json:"default_thread_rate_limit_per_user,omitzero"`
 	// Flags are the [ChannelFlags] combined as a bitfield.
-	Flags ChannelFlags `json:"flags,omitempty"`
+	Flags ChannelFlags `json:"flags,omitzero"`
 }
 
 // Type returns [ChannelTypeGuildNews].
@@ -207,10 +209,10 @@ func (c GuildNewsChannelCreate) Type() ChannelType {
 	return ChannelTypeGuildNews
 }
 
-// MarshalJSON marshals the [GuildNewsChannelCreate] to JSON including its channel type.
-func (c GuildNewsChannelCreate) MarshalJSON() ([]byte, error) {
+// MarshalJSONTo marshals the [GuildNewsChannelCreate] to JSON including its channel type.
+func (c GuildNewsChannelCreate) MarshalJSONTo(enc *jsontext.Encoder) error {
 	type guildNewsChannelCreate GuildNewsChannelCreate
-	return json.Marshal(struct {
+	return json.MarshalEncode(enc, struct {
 		Type ChannelType `json:"type"`
 		guildNewsChannelCreate
 	}{
@@ -234,24 +236,24 @@ type GuildStageVoiceChannelCreate struct {
 	// Name is the channel name (1-100 characters).
 	Name string `json:"name"`
 	// Bitrate is the bitrate (in bits per second) of the voice or stage channel; min 8000.
-	Bitrate int `json:"bitrate,omitempty"`
+	Bitrate int `json:"bitrate,omitzero"`
 	// UserLimit is the user limit of the voice channel.
-	UserLimit int `json:"user_limit,omitempty"`
+	UserLimit int `json:"user_limit,omitzero"`
 	// RateLimitPerUser is the amount of seconds a [User] has to wait before sending another [Message] (0-21600);
 	// bots, as well as users with the permission [PermissionBypassSlowmode], are unaffected.
-	RateLimitPerUser int `json:"rate_limit_per_user,omitempty"`
+	RateLimitPerUser int `json:"rate_limit_per_user,omitzero"`
 	// Position is the sorting position of the channel (channels with the same position are sorted by id).
-	Position int `json:"position,omitempty"`
+	Position int `json:"position,omitzero"`
 	// PermissionOverwrites are the channel's [PermissionOverwrite] values.
 	PermissionOverwrites []PermissionOverwrite `json:"permission_overwrites,omitempty"`
 	// ParentID is the id of the parent [GuildCategoryChannel] for a channel.
-	ParentID snowflake.ID `json:"parent_id,omitempty"`
+	ParentID snowflake.ID `json:"parent_id,omitzero"`
 	// NSFW is whether the channel is age-restricted.
-	NSFW bool `json:"nsfw,omitempty"`
+	NSFW bool `json:"nsfw,omitzero"`
 	// RTCRegion is the channel [VoiceRegion] id of the voice or stage channel, automatic when set to null.
-	RTCRegion string `json:"rtc_region,omitempty"`
+	RTCRegion string `json:"rtc_region,omitzero"`
 	// VideoQualityMode is the camera [VideoQualityMode] of the voice channel.
-	VideoQualityMode VideoQualityMode `json:"video_quality_mode,omitempty"`
+	VideoQualityMode VideoQualityMode `json:"video_quality_mode,omitzero"`
 }
 
 // Type returns [ChannelTypeGuildStageVoice].
@@ -259,10 +261,10 @@ func (c GuildStageVoiceChannelCreate) Type() ChannelType {
 	return ChannelTypeGuildStageVoice
 }
 
-// MarshalJSON marshals the [GuildStageVoiceChannelCreate] to JSON including its channel type.
-func (c GuildStageVoiceChannelCreate) MarshalJSON() ([]byte, error) {
+// MarshalJSONTo marshals the [GuildStageVoiceChannelCreate] to JSON including its channel type.
+func (c GuildStageVoiceChannelCreate) MarshalJSONTo(enc *jsontext.Encoder) error {
 	type guildStageVoiceChannelCreate GuildStageVoiceChannelCreate
-	return json.Marshal(struct {
+	return json.MarshalEncode(enc, struct {
 		Type ChannelType `json:"type"`
 		guildStageVoiceChannelCreate
 	}{
@@ -281,16 +283,16 @@ type GuildForumChannelCreate struct {
 	// Name is the channel name (1-100 characters).
 	Name string `json:"name"`
 	// Topic is the channel topic (0-1024 characters).
-	Topic string `json:"topic,omitempty"`
+	Topic string `json:"topic,omitzero"`
 	// Position is the sorting position of the channel (channels with the same position are sorted by id).
-	Position int `json:"position,omitempty"`
+	Position int `json:"position,omitzero"`
 	// PermissionOverwrites are the channel's [PermissionOverwrite] values.
 	PermissionOverwrites []PermissionOverwrite `json:"permission_overwrites,omitempty"`
 	// ParentID is the id of the parent [GuildCategoryChannel] for a channel.
-	ParentID snowflake.ID `json:"parent_id,omitempty"`
+	ParentID snowflake.ID `json:"parent_id,omitzero"`
 	// RateLimitPerUser is the amount of seconds a [User] has to wait before sending another [Message] (0-21600);
 	// bots, as well as users with the permission [PermissionBypassSlowmode], are unaffected.
-	RateLimitPerUser int `json:"rate_limit_per_user,omitempty"`
+	RateLimitPerUser int `json:"rate_limit_per_user,omitzero"`
 	// DefaultReactionEmoji is the emoji ([DefaultReactionEmoji]) to show in the add reaction button on a thread in a [ChannelTypeGuildForum] or a [ChannelTypeGuildMedia] channel.
 	DefaultReactionEmoji DefaultReactionEmoji `json:"default_reaction_emoji"`
 	// AvailableTags is the set of tags ([ChannelTag]) that can be used in a [ChannelTypeGuildForum] or a [ChannelTypeGuildMedia] channel.
@@ -301,9 +303,9 @@ type GuildForumChannelCreate struct {
 	DefaultForumLayout DefaultForumLayout `json:"default_forum_layout"`
 	// DefaultThreadRateLimitPerUser is the initial rate_limit_per_user to set on newly created threads in a channel.
 	// This field is copied to the thread at creation time and does not live update.
-	DefaultThreadRateLimitPerUser int `json:"default_thread_rate_limit_per_user,omitempty"`
+	DefaultThreadRateLimitPerUser int `json:"default_thread_rate_limit_per_user,omitzero"`
 	// Flags are the [ChannelFlags] combined as a bitfield.
-	Flags ChannelFlags `json:"flags,omitempty"`
+	Flags ChannelFlags `json:"flags,omitzero"`
 }
 
 // Type returns [ChannelTypeGuildForum].
@@ -311,10 +313,10 @@ func (c GuildForumChannelCreate) Type() ChannelType {
 	return ChannelTypeGuildForum
 }
 
-// MarshalJSON marshals the [GuildForumChannelCreate] to JSON including its channel type.
-func (c GuildForumChannelCreate) MarshalJSON() ([]byte, error) {
+// MarshalJSONTo marshals the [GuildForumChannelCreate] to JSON including its channel type.
+func (c GuildForumChannelCreate) MarshalJSONTo(enc *jsontext.Encoder) error {
 	type guildForumChannelCreate GuildForumChannelCreate
-	return json.Marshal(struct {
+	return json.MarshalEncode(enc, struct {
 		Type ChannelType `json:"type"`
 		guildForumChannelCreate
 	}{
@@ -333,16 +335,16 @@ type GuildMediaChannelCreate struct {
 	// Name is the channel name (1-100 characters).
 	Name string `json:"name"`
 	// Topic is the channel topic (0-1024 characters).
-	Topic string `json:"topic,omitempty"`
+	Topic string `json:"topic,omitzero"`
 	// Position is the sorting position of the channel (channels with the same position are sorted by id).
-	Position int `json:"position,omitempty"`
+	Position int `json:"position,omitzero"`
 	// PermissionOverwrites are the channel's [PermissionOverwrite] values.
 	PermissionOverwrites []PermissionOverwrite `json:"permission_overwrites,omitempty"`
 	// ParentID is the id of the parent [GuildCategoryChannel] for a channel.
-	ParentID snowflake.ID `json:"parent_id,omitempty"`
+	ParentID snowflake.ID `json:"parent_id,omitzero"`
 	// RateLimitPerUser is the amount of seconds a [User] has to wait before sending another [Message] (0-21600);
 	// bots, as well as users with the permission [PermissionBypassSlowmode], are unaffected.
-	RateLimitPerUser int `json:"rate_limit_per_user,omitempty"`
+	RateLimitPerUser int `json:"rate_limit_per_user,omitzero"`
 	// DefaultReactionEmoji is the emoji ([DefaultReactionEmoji]) to show in the add reaction button on a thread in a [ChannelTypeGuildForum] or a [ChannelTypeGuildMedia] channel.
 	DefaultReactionEmoji DefaultReactionEmoji `json:"default_reaction_emoji"`
 	// AvailableTags is the set of tags ([ChannelTag]) that can be used in a [ChannelTypeGuildForum] or a [ChannelTypeGuildMedia] channel.
@@ -351,9 +353,9 @@ type GuildMediaChannelCreate struct {
 	DefaultSortOrder DefaultSortOrder `json:"default_sort_order"`
 	// DefaultThreadRateLimitPerUser is the initial rate_limit_per_user to set on newly created threads in a channel.
 	// This field is copied to the thread at creation time and does not live update.
-	DefaultThreadRateLimitPerUser int `json:"default_thread_rate_limit_per_user,omitempty"`
+	DefaultThreadRateLimitPerUser int `json:"default_thread_rate_limit_per_user,omitzero"`
 	// Flags are the [ChannelFlags] combined as a bitfield.
-	Flags ChannelFlags `json:"flags,omitempty"`
+	Flags ChannelFlags `json:"flags,omitzero"`
 }
 
 // Type returns [ChannelTypeGuildMedia].
@@ -361,10 +363,10 @@ func (c GuildMediaChannelCreate) Type() ChannelType {
 	return ChannelTypeGuildMedia
 }
 
-// MarshalJSON marshals the [GuildMediaChannelCreate] to JSON including its channel type.
-func (c GuildMediaChannelCreate) MarshalJSON() ([]byte, error) {
+// MarshalJSONTo marshals the [GuildMediaChannelCreate] to JSON including its channel type.
+func (c GuildMediaChannelCreate) MarshalJSONTo(enc *jsontext.Encoder) error {
 	type guildMediaChannelCreate GuildMediaChannelCreate
-	return json.Marshal(struct {
+	return json.MarshalEncode(enc, struct {
 		Type ChannelType `json:"type"`
 		guildMediaChannelCreate
 	}{

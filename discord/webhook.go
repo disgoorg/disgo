@@ -1,12 +1,14 @@
 package discord
 
 import (
-	"slices"
+	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"time"
 
-	"github.com/disgoorg/json/v2"
 	"github.com/disgoorg/omit"
 	"github.com/disgoorg/snowflake/v2"
+
+	"github.com/disgoorg/disgo/internal/jsonhelper"
 )
 
 // WebhookType is the type of [Webhook].
@@ -27,9 +29,11 @@ const (
 // Webhook is a low-effort way to post messages ([Message]) to channels in Discord. They do not require a bot user or authentication to use.
 // It is implemented by [IncomingWebhook], [ChannelFollowerWebhook], [ApplicationWebhook] and [UnknownWebhook].
 //
+// Unmarshalling JSON into a Webhook needs [UnmarshalOptions]. disgo types containing a Webhook apply them on their own.
+//
 // See: https://discord.com/developers/docs/resources/webhook#webhook-object
 type Webhook interface {
-	json.Marshaler
+	json.MarshalerTo
 	// Type returns the [WebhookType] of the webhook.
 	Type() WebhookType
 	// ID returns the id of the webhook.
@@ -45,27 +49,20 @@ type Webhook interface {
 	webhook()
 }
 
-// UnmarshalWebhook is used to unmarshal a [Webhook] into its concrete type based on its [WebhookType].
-type UnmarshalWebhook struct {
-	Webhook
-}
-
-// UnmarshalJSON unmarshals the [UnmarshalWebhook].
-func (w *UnmarshalWebhook) UnmarshalJSON(data []byte) error {
-	var wType struct {
-		Type WebhookType `json:"type"`
+// UnmarshalJSONFrom unmarshals the [unmarshalWebhook].
+func unmarshalWebhook(dec *jsontext.Decoder) (Webhook, error) {
+	data, err := dec.ReadValue()
+	if err != nil {
+		return nil, err
+	}
+	var wType WebhookType
+	if err := jsonhelper.UnmarshalField(data, "type", &wType); err != nil {
+		return nil, err
 	}
 
-	if err := json.Unmarshal(data, &wType); err != nil {
-		return err
-	}
+	var webhook Webhook
 
-	var (
-		webhook Webhook
-		err     error
-	)
-
-	switch wType.Type {
+	switch wType {
 	case WebhookTypeIncoming:
 		var v IncomingWebhook
 		err = json.Unmarshal(data, &v)
@@ -88,11 +85,10 @@ func (w *UnmarshalWebhook) UnmarshalJSON(data []byte) error {
 	}
 
 	if err != nil {
-		return err
+		return nil, err
 	}
 
-	w.Webhook = webhook
-	return nil
+	return webhook, nil
 }
 
 var _ Webhook = (*IncomingWebhook)(nil)
@@ -105,21 +101,21 @@ type IncomingWebhook struct {
 	name   string
 	avatar *string
 	// ChannelID is the [Channel] id this webhook is for.
-	ChannelID snowflake.ID `json:"channel_id,omitempty"`
+	ChannelID snowflake.ID `json:"channel_id,omitzero"`
 	// GuildID is the [Guild] id this webhook is for.
-	GuildID snowflake.ID `json:"guild_id,omitempty"`
+	GuildID snowflake.ID `json:"guild_id,omitzero"`
 	// Token is the secure token of the webhook.
 	Token string `json:"token"`
 	// ApplicationID is the bot/OAuth2 [Application] that created this webhook.
-	ApplicationID snowflake.ID `json:"application_id,omitempty"`
+	ApplicationID snowflake.ID `json:"application_id,omitzero"`
 	// User is the [User] this webhook was created by (not returned when getting a webhook with its token).
-	User *User `json:"user,omitempty"`
+	User *User `json:"user,omitzero"`
 	// RawURL is the url used for executing the webhook (returned by the webhooks OAuth2 flow).
-	RawURL *string `json:"url,omitempty"`
+	RawURL *string `json:"url,omitzero"`
 }
 
-// UnmarshalJSON unmarshals the [IncomingWebhook].
-func (w *IncomingWebhook) UnmarshalJSON(data []byte) error {
+// UnmarshalJSONFrom unmarshals the [IncomingWebhook].
+func (w *IncomingWebhook) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	type incomingWebhook IncomingWebhook
 	var v struct {
 		ID     snowflake.ID `json:"id"`
@@ -127,7 +123,7 @@ func (w *IncomingWebhook) UnmarshalJSON(data []byte) error {
 		Avatar *string      `json:"avatar"`
 		incomingWebhook
 	}
-	if err := json.Unmarshal(data, &v); err != nil {
+	if err := json.UnmarshalDecode(dec, &v); err != nil {
 		return err
 	}
 	*w = IncomingWebhook(v.incomingWebhook)
@@ -137,10 +133,10 @@ func (w *IncomingWebhook) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
-// MarshalJSON marshals the [IncomingWebhook] including its type.
-func (w IncomingWebhook) MarshalJSON() ([]byte, error) {
+// MarshalJSONTo marshals the [IncomingWebhook] including its type.
+func (w IncomingWebhook) MarshalJSONTo(enc *jsontext.Encoder) error {
 	type incomingWebhook IncomingWebhook
-	return json.Marshal(struct {
+	return json.MarshalEncode(enc, struct {
 		Type WebhookType `json:"type"`
 		incomingWebhook
 	}{
@@ -213,21 +209,21 @@ type ChannelFollowerWebhook struct {
 	name   string
 	avatar *string
 	// ChannelID is the [Channel] id this webhook is for.
-	ChannelID snowflake.ID `json:"channel_id,omitempty"`
+	ChannelID snowflake.ID `json:"channel_id,omitzero"`
 	// GuildID is the [Guild] id this webhook is for.
-	GuildID snowflake.ID `json:"guild_id,omitempty"`
+	GuildID snowflake.ID `json:"guild_id,omitzero"`
 	// SourceGuild is the guild ([WebhookSourceGuild]) of the channel that this webhook is following.
 	// It will be absent if the webhook creator has since lost access to the guild where the followed channel resides.
-	SourceGuild *WebhookSourceGuild `json:"source_guild,omitempty"`
+	SourceGuild *WebhookSourceGuild `json:"source_guild,omitzero"`
 	// SourceChannel is the channel ([WebhookSourceChannel]) that this webhook is following.
 	// It will be absent if the webhook creator has since lost access to the guild where the followed channel resides.
-	SourceChannel *WebhookSourceChannel `json:"source_channel,omitempty"`
+	SourceChannel *WebhookSourceChannel `json:"source_channel,omitzero"`
 	// User is the [User] this webhook was created by (not returned when getting a webhook with its token).
-	User *User `json:"user,omitempty"`
+	User *User `json:"user,omitzero"`
 }
 
-// UnmarshalJSON unmarshals the [ChannelFollowerWebhook].
-func (w *ChannelFollowerWebhook) UnmarshalJSON(data []byte) error {
+// UnmarshalJSONFrom unmarshals the [ChannelFollowerWebhook].
+func (w *ChannelFollowerWebhook) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	type channelFollowerWebhook ChannelFollowerWebhook
 	var v struct {
 		ID     snowflake.ID `json:"id"`
@@ -235,7 +231,7 @@ func (w *ChannelFollowerWebhook) UnmarshalJSON(data []byte) error {
 		Avatar *string      `json:"avatar"`
 		channelFollowerWebhook
 	}
-	if err := json.Unmarshal(data, &v); err != nil {
+	if err := json.UnmarshalDecode(dec, &v); err != nil {
 		return err
 	}
 	*w = ChannelFollowerWebhook(v.channelFollowerWebhook)
@@ -245,10 +241,10 @@ func (w *ChannelFollowerWebhook) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
-// MarshalJSON marshals the [ChannelFollowerWebhook] including its type.
-func (w ChannelFollowerWebhook) MarshalJSON() ([]byte, error) {
+// MarshalJSONTo marshals the [ChannelFollowerWebhook] including its type.
+func (w ChannelFollowerWebhook) MarshalJSONTo(enc *jsontext.Encoder) error {
 	type channelFollowerWebhook ChannelFollowerWebhook
-	return json.Marshal(struct {
+	return json.MarshalEncode(enc, struct {
 		Type WebhookType `json:"type"`
 		channelFollowerWebhook
 	}{
@@ -319,15 +315,15 @@ type ApplicationWebhook struct {
 	name   string
 	avatar *string
 	// ApplicationID is the bot/OAuth2 [Application] that created this webhook.
-	ApplicationID snowflake.ID `json:"application_id,omitempty"`
+	ApplicationID snowflake.ID `json:"application_id,omitzero"`
 	// ChannelID is the [Channel] id this webhook is for, if any.
-	ChannelID snowflake.ID `json:"channel_id,omitempty"`
+	ChannelID snowflake.ID `json:"channel_id,omitzero"`
 	// GuildID is the [Guild] id this webhook is for, if any.
-	GuildID snowflake.ID `json:"guild_id,omitempty"`
+	GuildID snowflake.ID `json:"guild_id,omitzero"`
 }
 
-// UnmarshalJSON unmarshals the [ApplicationWebhook].
-func (w *ApplicationWebhook) UnmarshalJSON(data []byte) error {
+// UnmarshalJSONFrom unmarshals the [ApplicationWebhook].
+func (w *ApplicationWebhook) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	type applicationWebhook ApplicationWebhook
 	var v struct {
 		ID     snowflake.ID `json:"id"`
@@ -335,7 +331,7 @@ func (w *ApplicationWebhook) UnmarshalJSON(data []byte) error {
 		Avatar *string      `json:"avatar"`
 		applicationWebhook
 	}
-	if err := json.Unmarshal(data, &v); err != nil {
+	if err := json.UnmarshalDecode(dec, &v); err != nil {
 		return err
 	}
 	*w = ApplicationWebhook(v.applicationWebhook)
@@ -345,10 +341,10 @@ func (w *ApplicationWebhook) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
-// MarshalJSON marshals the [ApplicationWebhook] including its type.
-func (w ApplicationWebhook) MarshalJSON() ([]byte, error) {
+// MarshalJSONTo marshals the [ApplicationWebhook] including its type.
+func (w ApplicationWebhook) MarshalJSONTo(enc *jsontext.Encoder) error {
 	type applicationWebhook ApplicationWebhook
-	return json.Marshal(struct {
+	return json.MarshalEncode(enc, struct {
 		Type WebhookType `json:"type"`
 		applicationWebhook
 	}{
@@ -419,15 +415,19 @@ type UnknownWebhook struct {
 	name        string
 	avatar      *string
 	// ChannelID is the [Channel] id this webhook is for, if any.
-	ChannelID snowflake.ID `json:"channel_id,omitempty"`
+	ChannelID snowflake.ID `json:"channel_id,omitzero"`
 	// GuildID is the [Guild] id this webhook is for, if any.
-	GuildID snowflake.ID `json:"guild_id,omitempty"`
+	GuildID snowflake.ID `json:"guild_id,omitzero"`
 	// Data is the full raw JSON payload of the webhook.
-	Data json.RawMessage `json:"-"`
+	Data jsontext.Value `json:"-"`
 }
 
-// UnmarshalJSON unmarshals the [UnknownWebhook].
-func (w *UnknownWebhook) UnmarshalJSON(data []byte) error {
+// UnmarshalJSONFrom unmarshals the [UnknownWebhook].
+func (w *UnknownWebhook) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
+	data, err := dec.ReadValue()
+	if err != nil {
+		return err
+	}
 	type unknownWebhook UnknownWebhook
 	var v struct {
 		ID     snowflake.ID `json:"id"`
@@ -444,17 +444,17 @@ func (w *UnknownWebhook) UnmarshalJSON(data []byte) error {
 	w.webhookType = v.Type
 	w.name = v.Name
 	w.avatar = v.Avatar
-	w.Data = slices.Clone(data)
+	w.Data = data.Clone()
 	return nil
 }
 
-// MarshalJSON returns [UnknownWebhook.Data] if set, otherwise it marshals the [UnknownWebhook].
-func (w UnknownWebhook) MarshalJSON() ([]byte, error) {
+// MarshalJSONTo returns [UnknownWebhook.Data] if set, otherwise it marshals the [UnknownWebhook].
+func (w UnknownWebhook) MarshalJSONTo(enc *jsontext.Encoder) error {
 	if len(w.Data) > 0 {
-		return w.Data, nil
+		return enc.WriteValue(w.Data)
 	}
 	type unknownWebhook UnknownWebhook
-	return json.Marshal(struct {
+	return json.MarshalEncode(enc, struct {
 		ID     snowflake.ID `json:"id"`
 		Type   WebhookType  `json:"type"`
 		Name   string       `json:"name"`
@@ -548,7 +548,7 @@ type WebhookCreate struct {
 	// It must not contain the substrings clyde or discord (case-insensitive).
 	Name string `json:"name"`
 	// Avatar is the image ([Icon]) for the default webhook avatar.
-	Avatar *Icon `json:"avatar,omitempty"`
+	Avatar *Icon `json:"avatar,omitzero"`
 }
 
 // WebhookUpdate is used to modify a [Webhook].
@@ -556,11 +556,11 @@ type WebhookCreate struct {
 // See: https://discord.com/developers/docs/resources/webhook#modify-webhook
 type WebhookUpdate struct {
 	// Name is the default name of the webhook.
-	Name *string `json:"name,omitempty"`
+	Name *string `json:"name,omitzero"`
 	// Avatar is the image ([Icon]) for the default webhook avatar.
 	Avatar omit.Omit[*Icon] `json:"avatar,omitzero"`
 	// ChannelID is the new [Channel] id this webhook should be moved to.
-	ChannelID *snowflake.ID `json:"channel_id,omitempty"`
+	ChannelID *snowflake.ID `json:"channel_id,omitzero"`
 }
 
 // WebhookUpdateWithToken is used to modify a [Webhook] with its token.
@@ -569,7 +569,7 @@ type WebhookUpdate struct {
 // See: https://discord.com/developers/docs/resources/webhook#modify-webhook-with-token
 type WebhookUpdateWithToken struct {
 	// Name is the default name of the webhook.
-	Name *string `json:"name,omitempty"`
+	Name *string `json:"name,omitzero"`
 	// Avatar is the image ([Icon]) for the default webhook avatar.
 	Avatar omit.Omit[*Icon] `json:"avatar,omitzero"`
 }

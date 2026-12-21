@@ -1,13 +1,12 @@
 package discord
 
 import (
+	"encoding/json/v2"
 	"testing"
-
-	"github.com/disgoorg/json/v2"
 )
 
 type iconTest struct {
-	Icon *Icon `json:"icon,omitempty"`
+	Icon *Icon `json:"icon,omitzero"`
 }
 
 func TestIcon_MarshalJSON(t *testing.T) {

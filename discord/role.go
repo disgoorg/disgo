@@ -18,11 +18,11 @@ type Role struct {
 	ID snowflake.ID `json:"id"`
 	// GuildID is the id of the [Guild] this role belongs to.
 	// It is not present in the API and populated by disgo.
-	GuildID snowflake.ID `json:"guild_id,omitempty"`
+	GuildID snowflake.ID `json:"guild_id,omitzero"`
 	// Name is the role name.
 	Name string `json:"name"`
 	// Description is the role description. It is not documented by Discord.
-	Description *string `json:"description,omitempty"`
+	Description *string `json:"description,omitzero"`
 	// Color is the integer representation of the hexadecimal color code.
 	// It is deprecated by Discord, using [RoleColors] is recommended.
 	Color int `json:"color"`
@@ -43,7 +43,7 @@ type Role struct {
 	// Mentionable is whether this role is mentionable.
 	Mentionable bool `json:"mentionable"`
 	// Tags are the tags ([RoleTag]) this role has.
-	Tags *RoleTag `json:"tags,omitempty"`
+	Tags *RoleTag `json:"tags,omitzero"`
 	// Flags are the [RoleFlags] combined as a bitfield.
 	Flags RoleFlags `json:"flags"`
 }
@@ -93,13 +93,13 @@ type RoleColors struct {
 // See: https://discord.com/developers/docs/topics/permissions#role-object-role-tags-structure
 type RoleTag struct {
 	// BotID is the id of the bot this role belongs to.
-	BotID *snowflake.ID `json:"bot_id,omitempty"`
+	BotID *snowflake.ID `json:"bot_id,omitzero"`
 	// IntegrationID is the id of the [Integration] this role belongs to.
-	IntegrationID *snowflake.ID `json:"integration_id,omitempty"`
+	IntegrationID *snowflake.ID `json:"integration_id,omitzero"`
 	// PremiumSubscriber is whether this is the guild's Booster role.
 	PremiumSubscriber bool `json:"premium_subscriber"`
 	// SubscriptionListingID is the id of this role's subscription [SKU] and listing.
-	SubscriptionListingID *snowflake.ID `json:"subscription_listing_id,omitempty"`
+	SubscriptionListingID *snowflake.ID `json:"subscription_listing_id,omitzero"`
 	// AvailableForPurchase is whether this role is available for purchase.
 	AvailableForPurchase bool `json:"available_for_purchase"`
 	// GuildConnections is whether this role is a guild's linked role.
@@ -123,21 +123,21 @@ const (
 // See: https://discord.com/developers/docs/resources/guild#create-guild-role
 type RoleCreate struct {
 	// Name is the name of the role, max 100 characters. Defaults to "new role".
-	Name string `json:"name,omitempty"`
+	Name string `json:"name,omitzero"`
 	// Permissions is the bitwise value of the enabled/disabled permissions. Defaults to the @everyone permissions in the guild.
-	Permissions *Permissions `json:"permissions,omitempty"`
+	Permissions *Permissions `json:"permissions,omitzero"`
 	// Color is the RGB color value. It is deprecated by Discord, using [RoleCreate.Colors] is recommended.
-	Color int `json:"color,omitempty"`
+	Color int `json:"color,omitzero"`
 	// Colors are the role's colors ([RoleColors]).
-	Colors RoleColors `json:"colors,omitempty"`
+	Colors RoleColors `json:"colors"`
 	// Hoist is whether the role should be displayed separately in the sidebar.
-	Hoist bool `json:"hoist,omitempty"`
+	Hoist bool `json:"hoist,omitzero"`
 	// Icon is the role's icon image ([Icon]) (if the guild has the [GuildFeatureRoleIcons] feature).
-	Icon *Icon `json:"icon,omitempty"`
+	Icon *Icon `json:"icon,omitzero"`
 	// Emoji is the role's unicode emoji as a standard emoji (if the guild has the [GuildFeatureRoleIcons] feature).
-	Emoji string `json:"unicode_emoji,omitempty"`
+	Emoji string `json:"unicode_emoji,omitzero"`
 	// Mentionable is whether the role should be mentionable.
-	Mentionable bool `json:"mentionable,omitempty"`
+	Mentionable bool `json:"mentionable,omitzero"`
 }
 
 // RoleUpdate is the payload to modify a guild [Role].
@@ -145,21 +145,21 @@ type RoleCreate struct {
 // See: https://discord.com/developers/docs/resources/guild#modify-guild-role
 type RoleUpdate struct {
 	// Name is the name of the role, max 100 characters.
-	Name *string `json:"name,omitempty"`
+	Name *string `json:"name,omitzero"`
 	// Permissions is the bitwise value of the enabled/disabled permissions.
-	Permissions *Permissions `json:"permissions,omitempty"`
+	Permissions *Permissions `json:"permissions,omitzero"`
 	// Color is the RGB color value. It is deprecated by Discord, using [RoleUpdate.Colors] is recommended.
-	Color *int `json:"color,omitempty"`
+	Color *int `json:"color,omitzero"`
 	// Colors are the role's colors ([RoleColors]).
 	Colors omit.Omit[*RoleColors] `json:"colors,omitzero"`
 	// Hoist is whether the role should be displayed separately in the sidebar.
-	Hoist *bool `json:"hoist,omitempty"`
+	Hoist *bool `json:"hoist,omitzero"`
 	// Icon is the role's icon image ([Icon]) (if the guild has the [GuildFeatureRoleIcons] feature).
 	Icon omit.Omit[*Icon] `json:"icon,omitzero"`
 	// Emoji is the role's unicode emoji as a standard emoji (if the guild has the [GuildFeatureRoleIcons] feature).
-	Emoji *string `json:"unicode_emoji,omitempty"`
+	Emoji *string `json:"unicode_emoji,omitzero"`
 	// Mentionable is whether the role should be mentionable.
-	Mentionable *bool `json:"mentionable,omitempty"`
+	Mentionable *bool `json:"mentionable,omitzero"`
 }
 
 // RolePositionUpdate is the payload to modify the position of a guild [Role].
@@ -169,7 +169,7 @@ type RolePositionUpdate struct {
 	// ID is the role id.
 	ID snowflake.ID `json:"id"`
 	// Position is the sorting position of the role (roles with the same position are sorted by id).
-	Position *int `json:"position,omitempty"`
+	Position *int `json:"position,omitzero"`
 }
 
 // PartialRole holds basic info about a [Role].

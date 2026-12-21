@@ -1,10 +1,12 @@
 package discord
 
 import (
-	"fmt"
+	"encoding/json/jsontext"
+	"encoding/json/v2"
 
-	"github.com/disgoorg/json/v2"
 	"github.com/disgoorg/snowflake/v2"
+
+	"github.com/disgoorg/disgo/internal/jsonhelper"
 )
 
 var _ Interaction = (*ComponentInteraction)(nil)
@@ -21,21 +23,19 @@ type ComponentInteraction struct {
 	Message Message `json:"message"`
 }
 
-// UnmarshalJSON unmarshals the [ComponentInteraction] and its data into the concrete [ComponentInteractionData] type.
-func (i *ComponentInteraction) UnmarshalJSON(data []byte) error {
+// UnmarshalJSONFrom unmarshals the [ComponentInteraction] and its data into the concrete [ComponentInteractionData] type.
+func (i *ComponentInteraction) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	var interaction struct {
 		rawInteraction
-		Data    json.RawMessage `json:"data"`
-		Message Message         `json:"message"`
+		Data    jsontext.Value `json:"data"`
+		Message Message        `json:"message"`
 	}
-	if err := json.Unmarshal(data, &interaction); err != nil {
+	if err := json.UnmarshalDecode(dec, &interaction); err != nil {
 		return err
 	}
 
-	var cType struct {
-		Type ComponentType `json:"component_type"`
-	}
-	if err := json.Unmarshal(interaction.Data, &cType); err != nil {
+	var cType ComponentType
+	if err := jsonhelper.UnmarshalField(interaction.Data, "component_type", &cType); err != nil {
 		return err
 	}
 
@@ -43,7 +43,7 @@ func (i *ComponentInteraction) UnmarshalJSON(data []byte) error {
 		interactionData ComponentInteractionData
 		err             error
 	)
-	switch cType.Type {
+	switch cType {
 	case ComponentTypeButton:
 		var v ButtonInteractionData
 		err = json.Unmarshal(interaction.Data, &v)
@@ -80,7 +80,9 @@ func (i *ComponentInteraction) UnmarshalJSON(data []byte) error {
 		interactionData = v
 
 	default:
-		return fmt.Errorf("unknown component interaction data with type %d received", cType.Type)
+		v := UnknownComponentInteractionData{}
+		err = json.Unmarshal(interaction.Data, &v)
+		interactionData = v
 	}
 	if err != nil {
 		return err
@@ -113,9 +115,9 @@ func (i *ComponentInteraction) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
-// MarshalJSON marshals the [ComponentInteraction].
-func (i ComponentInteraction) MarshalJSON() ([]byte, error) {
-	return json.Marshal(struct {
+// MarshalJSONTo marshals the [ComponentInteraction].
+func (i ComponentInteraction) MarshalJSONTo(enc *jsontext.Encoder) error {
+	return json.MarshalEncode(enc, struct {
 		rawInteraction
 		Data    ComponentInteractionData `json:"data"`
 		Message Message                  `json:"message"`
@@ -225,19 +227,19 @@ type ButtonInteractionData struct {
 	customID string
 }
 
-// UnmarshalJSON unmarshals the [ButtonInteractionData].
-func (d *ButtonInteractionData) UnmarshalJSON(data []byte) error {
+// UnmarshalJSONFrom unmarshals the [ButtonInteractionData].
+func (d *ButtonInteractionData) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	var v rawButtonInteractionData
-	if err := json.Unmarshal(data, &v); err != nil {
+	if err := json.UnmarshalDecode(dec, &v); err != nil {
 		return err
 	}
 	d.customID = v.Custom
 	return nil
 }
 
-// MarshalJSON marshals the [ButtonInteractionData].
-func (d *ButtonInteractionData) MarshalJSON() ([]byte, error) {
-	return json.Marshal(rawButtonInteractionData{
+// MarshalJSONTo marshals the [ButtonInteractionData].
+func (d *ButtonInteractionData) MarshalJSONTo(enc *jsontext.Encoder) error {
+	return json.MarshalEncode(enc, rawButtonInteractionData{
 		Custom: d.customID,
 	})
 }
@@ -264,19 +266,19 @@ type MenuActionItemInteractionData struct {
 	customID string
 }
 
-// UnmarshalJSON unmarshals the [MenuActionItemInteractionData].
-func (d *MenuActionItemInteractionData) UnmarshalJSON(data []byte) error {
+// UnmarshalJSONFrom unmarshals the [MenuActionItemInteractionData].
+func (d *MenuActionItemInteractionData) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	var v rawMenuActionItemInteractionData
-	if err := json.Unmarshal(data, &v); err != nil {
+	if err := json.UnmarshalDecode(dec, &v); err != nil {
 		return err
 	}
 	d.customID = v.CustomID
 	return nil
 }
 
-// MarshalJSON marshals the [MenuActionItemInteractionData].
-func (d MenuActionItemInteractionData) MarshalJSON() ([]byte, error) {
-	return json.Marshal(rawMenuActionItemInteractionData{
+// MarshalJSONTo marshals the [MenuActionItemInteractionData].
+func (d MenuActionItemInteractionData) MarshalJSONTo(enc *jsontext.Encoder) error {
+	return json.MarshalEncode(enc, rawMenuActionItemInteractionData{
 		ComponentType: d.Type(),
 		CustomID:      d.customID,
 	})
@@ -331,10 +333,10 @@ type StringSelectMenuInteractionData struct {
 	Values []string
 }
 
-// UnmarshalJSON unmarshals the [StringSelectMenuInteractionData].
-func (d *StringSelectMenuInteractionData) UnmarshalJSON(data []byte) error {
+// UnmarshalJSONFrom unmarshals the [StringSelectMenuInteractionData].
+func (d *StringSelectMenuInteractionData) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	var v stringSelectMenuInteractionData
-	if err := json.Unmarshal(data, &v); err != nil {
+	if err := json.UnmarshalDecode(dec, &v); err != nil {
 		return err
 	}
 	d.customID = v.CustomID
@@ -342,9 +344,9 @@ func (d *StringSelectMenuInteractionData) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
-// MarshalJSON marshals the [StringSelectMenuInteractionData].
-func (d StringSelectMenuInteractionData) MarshalJSON() ([]byte, error) {
-	return json.Marshal(stringSelectMenuInteractionData{
+// MarshalJSONTo marshals the [StringSelectMenuInteractionData].
+func (d StringSelectMenuInteractionData) MarshalJSONTo(enc *jsontext.Encoder) error {
+	return json.MarshalEncode(enc, stringSelectMenuInteractionData{
 		ComponentType: d.Type(),
 		CustomID:      d.customID,
 		Values:        d.Values,
@@ -385,10 +387,10 @@ type UserSelectMenuResolved struct {
 	Members map[snowflake.ID]ResolvedMember `json:"members"`
 }
 
-// UnmarshalJSON unmarshals the [UserSelectMenuInteractionData].
-func (d *UserSelectMenuInteractionData) UnmarshalJSON(data []byte) error {
+// UnmarshalJSONFrom unmarshals the [UserSelectMenuInteractionData].
+func (d *UserSelectMenuInteractionData) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	var v snowflakeSelectMenuInteractionData
-	if err := json.Unmarshal(data, &v); err != nil {
+	if err := json.UnmarshalDecode(dec, &v); err != nil {
 		return err
 	}
 	d.customID = v.CustomID
@@ -400,9 +402,9 @@ func (d *UserSelectMenuInteractionData) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
-// MarshalJSON marshals the [UserSelectMenuInteractionData].
-func (d UserSelectMenuInteractionData) MarshalJSON() ([]byte, error) {
-	return json.Marshal(snowflakeSelectMenuInteractionData{
+// MarshalJSONTo marshals the [UserSelectMenuInteractionData].
+func (d UserSelectMenuInteractionData) MarshalJSONTo(enc *jsontext.Encoder) error {
+	return json.MarshalEncode(enc, snowflakeSelectMenuInteractionData{
 		ComponentType: d.Type(),
 		CustomID:      d.customID,
 		Resolved: selectMenuResolved{
@@ -468,10 +470,10 @@ type RoleSelectMenuResolved struct {
 	Roles map[snowflake.ID]Role `json:"roles"`
 }
 
-// UnmarshalJSON unmarshals the [RoleSelectMenuInteractionData].
-func (d *RoleSelectMenuInteractionData) UnmarshalJSON(data []byte) error {
+// UnmarshalJSONFrom unmarshals the [RoleSelectMenuInteractionData].
+func (d *RoleSelectMenuInteractionData) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	var v snowflakeSelectMenuInteractionData
-	if err := json.Unmarshal(data, &v); err != nil {
+	if err := json.UnmarshalDecode(dec, &v); err != nil {
 		return err
 	}
 	d.customID = v.CustomID
@@ -482,9 +484,9 @@ func (d *RoleSelectMenuInteractionData) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
-// MarshalJSON marshals the [RoleSelectMenuInteractionData].
-func (d RoleSelectMenuInteractionData) MarshalJSON() ([]byte, error) {
-	return json.Marshal(snowflakeSelectMenuInteractionData{
+// MarshalJSONTo marshals the [RoleSelectMenuInteractionData].
+func (d RoleSelectMenuInteractionData) MarshalJSONTo(enc *jsontext.Encoder) error {
+	return json.MarshalEncode(enc, snowflakeSelectMenuInteractionData{
 		ComponentType: d.Type(),
 		CustomID:      d.customID,
 		Resolved: selectMenuResolved{
@@ -541,10 +543,10 @@ type MentionableSelectMenuResolved struct {
 	Roles map[snowflake.ID]Role `json:"roles"`
 }
 
-// UnmarshalJSON unmarshals the [MentionableSelectMenuInteractionData].
-func (d *MentionableSelectMenuInteractionData) UnmarshalJSON(data []byte) error {
+// UnmarshalJSONFrom unmarshals the [MentionableSelectMenuInteractionData].
+func (d *MentionableSelectMenuInteractionData) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	var v snowflakeSelectMenuInteractionData
-	if err := json.Unmarshal(data, &v); err != nil {
+	if err := json.UnmarshalDecode(dec, &v); err != nil {
 		return err
 	}
 	d.customID = v.CustomID
@@ -557,9 +559,9 @@ func (d *MentionableSelectMenuInteractionData) UnmarshalJSON(data []byte) error 
 	return nil
 }
 
-// MarshalJSON marshals the [MentionableSelectMenuInteractionData].
-func (d MentionableSelectMenuInteractionData) MarshalJSON() ([]byte, error) {
-	return json.Marshal(snowflakeSelectMenuInteractionData{
+// MarshalJSONTo marshals the [MentionableSelectMenuInteractionData].
+func (d MentionableSelectMenuInteractionData) MarshalJSONTo(enc *jsontext.Encoder) error {
+	return json.MarshalEncode(enc, snowflakeSelectMenuInteractionData{
 		ComponentType: d.Type(),
 		CustomID:      d.customID,
 		Resolved: selectMenuResolved{
@@ -636,10 +638,10 @@ type ChannelSelectMenuResolved struct {
 	Channels map[snowflake.ID]ResolvedChannel `json:"channels"`
 }
 
-// UnmarshalJSON unmarshals the [ChannelSelectMenuInteractionData].
-func (d *ChannelSelectMenuInteractionData) UnmarshalJSON(data []byte) error {
+// UnmarshalJSONFrom unmarshals the [ChannelSelectMenuInteractionData].
+func (d *ChannelSelectMenuInteractionData) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	var v snowflakeSelectMenuInteractionData
-	if err := json.Unmarshal(data, &v); err != nil {
+	if err := json.UnmarshalDecode(dec, &v); err != nil {
 		return err
 	}
 	d.customID = v.CustomID
@@ -648,9 +650,9 @@ func (d *ChannelSelectMenuInteractionData) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
-// MarshalJSON marshals the [ChannelSelectMenuInteractionData].
-func (d ChannelSelectMenuInteractionData) MarshalJSON() ([]byte, error) {
-	return json.Marshal(snowflakeSelectMenuInteractionData{
+// MarshalJSONTo marshals the [ChannelSelectMenuInteractionData].
+func (d ChannelSelectMenuInteractionData) MarshalJSONTo(enc *jsontext.Encoder) error {
+	return json.MarshalEncode(enc, snowflakeSelectMenuInteractionData{
 		ComponentType: d.Type(),
 		CustomID:      d.customID,
 		Resolved: selectMenuResolved{
@@ -683,3 +685,59 @@ func (d ChannelSelectMenuInteractionData) CustomID() string {
 
 func (ChannelSelectMenuInteractionData) componentInteractionData()  {}
 func (ChannelSelectMenuInteractionData) selectMenuInteractionData() {}
+
+var _ ComponentInteractionData = (*UnknownComponentInteractionData)(nil)
+
+// UnknownComponentInteractionData is the [ComponentInteractionData] of a [ComponentType] not known to disgo.
+type UnknownComponentInteractionData struct {
+	// ComponentType is the [ComponentType] of the component.
+	ComponentType ComponentType
+	customID      string
+	// Data is the raw JSON of the interaction data.
+	Data jsontext.Value
+}
+
+// UnmarshalJSONFrom implements [json.UnmarshalerFrom].
+func (d *UnknownComponentInteractionData) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
+	data, err := dec.ReadValue()
+	if err != nil {
+		return err
+	}
+	var v struct {
+		ComponentType ComponentType `json:"component_type"`
+		CustomID      string        `json:"custom_id"`
+	}
+	if err = json.Unmarshal(data, &v); err != nil {
+		return err
+	}
+	d.ComponentType = v.ComponentType
+	d.customID = v.CustomID
+	d.Data = data.Clone()
+	return nil
+}
+
+// MarshalJSONTo implements [json.MarshalerTo]. It writes [UnknownComponentInteractionData.Data] if set.
+func (d UnknownComponentInteractionData) MarshalJSONTo(enc *jsontext.Encoder) error {
+	if len(d.Data) > 0 {
+		return enc.WriteValue(d.Data)
+	}
+	return json.MarshalEncode(enc, struct {
+		ComponentType ComponentType `json:"component_type"`
+		CustomID      string        `json:"custom_id"`
+	}{
+		ComponentType: d.ComponentType,
+		CustomID:      d.customID,
+	})
+}
+
+// Type returns the [ComponentType] of the component.
+func (d UnknownComponentInteractionData) Type() ComponentType {
+	return d.ComponentType
+}
+
+// CustomID returns the developer-defined identifier of the component.
+func (d UnknownComponentInteractionData) CustomID() string {
+	return d.customID
+}
+
+func (UnknownComponentInteractionData) componentInteractionData() {}

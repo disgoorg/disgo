@@ -1,11 +1,13 @@
 package discord
 
 import (
-	"slices"
+	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"time"
 
-	"github.com/disgoorg/json/v2"
 	"github.com/disgoorg/snowflake/v2"
+
+	"github.com/disgoorg/disgo/internal/jsonhelper"
 )
 
 // IntegrationType is the type of [Integration].
@@ -56,9 +58,11 @@ type IntegrationApplication struct {
 // Integration represents a guild integration.
 // It is implemented by [TwitchIntegration], [YouTubeIntegration], [BotIntegration], [GuildSubscriptionIntegration] and [UnknownIntegration].
 //
+// Unmarshalling JSON into an Integration needs [UnmarshalOptions]. disgo types containing an Integration apply them on their own.
+//
 // See: https://discord.com/developers/docs/resources/guild#integration-object
 type Integration interface {
-	json.Marshaler
+	json.MarshalerTo
 	// Type returns the [IntegrationType] of the [Integration].
 	Type() IntegrationType
 	// ID returns the id of the [Integration].
@@ -67,28 +71,21 @@ type Integration interface {
 	CreatedAt() time.Time
 }
 
-// UnmarshalIntegration is a helper struct to unmarshal an [Integration] into its concrete type based on its [IntegrationType].
-type UnmarshalIntegration struct {
-	Integration
-}
-
-// UnmarshalJSON unmarshals the [Integration] into its concrete type based on its [IntegrationType].
+// UnmarshalJSONFrom unmarshals the [Integration] into its concrete type based on its [IntegrationType].
 // Unknown types are unmarshalled into an [UnknownIntegration].
-func (i *UnmarshalIntegration) UnmarshalJSON(data []byte) error {
-	var cType struct {
-		Type IntegrationType `json:"type"`
+func unmarshalIntegration(dec *jsontext.Decoder) (Integration, error) {
+	data, err := dec.ReadValue()
+	if err != nil {
+		return nil, err
+	}
+	var cType IntegrationType
+	if err := jsonhelper.UnmarshalField(data, "type", &cType); err != nil {
+		return nil, err
 	}
 
-	if err := json.Unmarshal(data, &cType); err != nil {
-		return err
-	}
+	var integration Integration
 
-	var (
-		integration Integration
-		err         error
-	)
-
-	switch cType.Type {
+	switch cType {
 	case IntegrationTypeTwitch:
 		var v TwitchIntegration
 		err = json.Unmarshal(data, &v)
@@ -116,11 +113,10 @@ func (i *UnmarshalIntegration) UnmarshalJSON(data []byte) error {
 	}
 
 	if err != nil {
-		return err
+		return nil, err
 	}
 
-	i.Integration = integration
-	return nil
+	return integration, nil
 }
 
 // TwitchIntegration is an [Integration] of type [IntegrationTypeTwitch].
@@ -155,10 +151,10 @@ type TwitchIntegration struct {
 	Revoked bool `json:"revoked"`
 }
 
-// MarshalJSON marshals the [TwitchIntegration] including its type field.
-func (i TwitchIntegration) MarshalJSON() ([]byte, error) {
+// MarshalJSONTo marshals the [TwitchIntegration] including its type field.
+func (i TwitchIntegration) MarshalJSONTo(enc *jsontext.Encoder) error {
 	type twitchIntegration TwitchIntegration
-	return json.Marshal(struct {
+	return json.MarshalEncode(enc, struct {
 		Type IntegrationType `json:"type"`
 		twitchIntegration
 	}{
@@ -212,10 +208,10 @@ type YouTubeIntegration struct {
 	Revoked bool `json:"revoked"`
 }
 
-// MarshalJSON marshals the [YouTubeIntegration] including its type field.
-func (i YouTubeIntegration) MarshalJSON() ([]byte, error) {
+// MarshalJSONTo marshals the [YouTubeIntegration] including its type field.
+func (i YouTubeIntegration) MarshalJSONTo(enc *jsontext.Encoder) error {
 	type youTubeIntegration YouTubeIntegration
-	return json.Marshal(struct {
+	return json.MarshalEncode(enc, struct {
 		Type IntegrationType `json:"type"`
 		youTubeIntegration
 	}{
@@ -269,10 +265,10 @@ type BotIntegration struct {
 	Scopes []OAuth2Scope `json:"scopes"`
 }
 
-// MarshalJSON marshals the [BotIntegration] including its type field.
-func (i BotIntegration) MarshalJSON() ([]byte, error) {
+// MarshalJSONTo marshals the [BotIntegration] including its type field.
+func (i BotIntegration) MarshalJSONTo(enc *jsontext.Encoder) error {
 	type botIntegration BotIntegration
-	return json.Marshal(struct {
+	return json.MarshalEncode(enc, struct {
 		Type IntegrationType `json:"type"`
 		botIntegration
 	}{
@@ -310,10 +306,10 @@ type GuildSubscriptionIntegration struct {
 	Account IntegrationAccount `json:"account"`
 }
 
-// MarshalJSON marshals the [GuildSubscriptionIntegration] including its type field.
-func (i GuildSubscriptionIntegration) MarshalJSON() ([]byte, error) {
+// MarshalJSONTo marshals the [GuildSubscriptionIntegration] including its type field.
+func (i GuildSubscriptionIntegration) MarshalJSONTo(enc *jsontext.Encoder) error {
 	type subscriptionIntegration GuildSubscriptionIntegration
-	return json.Marshal(struct {
+	return json.MarshalEncode(enc, struct {
 		Type IntegrationType `json:"type"`
 		subscriptionIntegration
 	}{
@@ -351,28 +347,32 @@ type UnknownIntegration struct {
 	// Account is the integration account information.
 	Account IntegrationAccount `json:"account"`
 	// Data is the full raw JSON payload of the integration.
-	Data json.RawMessage `json:"-"`
+	Data jsontext.Value `json:"-"`
 }
 
-// UnmarshalJSON unmarshals the [UnknownIntegration] and keeps a copy of the raw payload in [UnknownIntegration.Data].
-func (i *UnknownIntegration) UnmarshalJSON(data []byte) error {
+// UnmarshalJSONFrom unmarshals the [UnknownIntegration] and keeps a copy of the raw payload in [UnknownIntegration.Data].
+func (i *UnknownIntegration) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
+	data, err := dec.ReadValue()
+	if err != nil {
+		return err
+	}
 	type unknownIntegration UnknownIntegration
 	var v unknownIntegration
 	if err := json.Unmarshal(data, &v); err != nil {
 		return err
 	}
 	*i = UnknownIntegration(v)
-	i.Data = slices.Clone(data)
+	i.Data = data.Clone()
 	return nil
 }
 
-// MarshalJSON returns [UnknownIntegration.Data] if set, otherwise it marshals the known fields.
-func (i UnknownIntegration) MarshalJSON() ([]byte, error) {
+// MarshalJSONTo returns [UnknownIntegration.Data] if set, otherwise it marshals the known fields.
+func (i UnknownIntegration) MarshalJSONTo(enc *jsontext.Encoder) error {
 	if len(i.Data) > 0 {
-		return i.Data, nil
+		return enc.WriteValue(i.Data)
 	}
 	type unknownIntegration UnknownIntegration
-	return json.Marshal(unknownIntegration(i))
+	return json.MarshalEncode(enc, unknownIntegration(i))
 }
 
 // Type returns the raw [IntegrationType] of the [UnknownIntegration].

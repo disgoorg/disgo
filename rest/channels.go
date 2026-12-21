@@ -233,20 +233,12 @@ type channelImpl struct {
 }
 
 func (s *channelImpl) GetChannel(channelID snowflake.ID, opts ...RequestOpt) (channel discord.Channel, err error) {
-	var ch discord.UnmarshalChannel
-	err = s.client.Do(GetChannel.Compile(nil, channelID), nil, &ch, opts...)
-	if err == nil {
-		channel = ch.Channel
-	}
+	err = s.client.Do(GetChannel.Compile(nil, channelID), nil, &channel, opts...)
 	return
 }
 
 func (s *channelImpl) UpdateChannel(channelID snowflake.ID, channelUpdate discord.ChannelUpdate, opts ...RequestOpt) (channel discord.Channel, err error) {
-	var ch discord.UnmarshalChannel
-	err = s.client.Do(UpdateChannel.Compile(nil, channelID), channelUpdate, &ch, opts...)
-	if err == nil {
-		channel = ch.Channel
-	}
+	err = s.client.Do(UpdateChannel.Compile(nil, channelID), channelUpdate, &channel, opts...)
 	return
 }
 
@@ -255,14 +247,7 @@ func (s *channelImpl) DeleteChannel(channelID snowflake.ID, opts ...RequestOpt) 
 }
 
 func (s *channelImpl) GetWebhooks(channelID snowflake.ID, opts ...RequestOpt) (webhooks []discord.Webhook, err error) {
-	var whs []discord.UnmarshalWebhook
-	err = s.client.Do(GetChannelWebhooks.Compile(nil, channelID), nil, &whs, opts...)
-	if err == nil {
-		webhooks = make([]discord.Webhook, len(whs))
-		for i := range whs {
-			webhooks[i] = whs[i].Webhook
-		}
-	}
+	err = s.client.Do(GetChannelWebhooks.Compile(nil, channelID), nil, &webhooks, opts...)
 	return
 }
 

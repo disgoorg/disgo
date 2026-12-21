@@ -4,13 +4,13 @@ import (
 	"bytes"
 	"context"
 	"encoding/hex"
+	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"io"
 	"log/slog"
 	"net/http"
 	"sync"
 	"time"
-
-	"github.com/disgoorg/json/v2"
 
 	"github.com/disgoorg/disgo/discord"
 )
@@ -32,19 +32,14 @@ type EventInteractionCreate struct {
 	discord.Interaction
 }
 
-// UnmarshalJSON unmarshals the [EventInteractionCreate] from JSON using [discord.UnmarshalInteraction].
-func (e *EventInteractionCreate) UnmarshalJSON(data []byte) error {
-	interaction, err := discord.UnmarshalInteraction(data)
-	if err != nil {
-		return err
-	}
-	e.Interaction = interaction
-	return nil
+// UnmarshalJSONFrom unmarshals the [EventInteractionCreate] into the concrete [discord.Interaction] type.
+func (e *EventInteractionCreate) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
+	return json.UnmarshalDecode(dec, &e.Interaction, discord.UnmarshalOptions)
 }
 
-// MarshalJSON marshals the underlying [discord.Interaction] to JSON.
-func (e EventInteractionCreate) MarshalJSON() ([]byte, error) {
-	return json.Marshal(e.Interaction)
+// MarshalJSONTo marshals the underlying [discord.Interaction] to JSON.
+func (e EventInteractionCreate) MarshalJSONTo(enc *jsontext.Encoder) error {
+	return json.MarshalEncode(enc, e.Interaction)
 }
 
 // VerifyRequest verifies the X-Signature-Ed25519 and X-Signature-Timestamp headers of an interaction request using the given [Verifier] and [PublicKey].
@@ -129,7 +124,7 @@ func HandleInteraction(verifier Verifier, publicKey PublicKey, logger *slog.Logg
 		}
 
 		var v EventInteractionCreate
-		if err := json.NewDecoder(rqBody).Decode(&v); err != nil {
+		if err := json.UnmarshalRead(rqBody, &v); err != nil {
 			logger.Error("error while decoding interaction", slog.Any("err", err))
 			http.Error(w, "Internal Server Error", http.StatusInternalServerError)
 			return
@@ -211,7 +206,7 @@ func HandleInteraction(verifier Verifier, publicKey PublicKey, logger *slog.Logg
 			_, err = io.Copy(rsWriter, multiPart.Buffer)
 		} else {
 			w.Header().Set("Content-Type", "application/json")
-			err = json.NewEncoder(rsWriter).Encode(body)
+			err = json.MarshalWrite(rsWriter, body)
 		}
 		if err != nil {
 			errorChannel <- err

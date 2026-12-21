@@ -1,10 +1,13 @@
 package discord
 
 import (
+	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"fmt"
 
-	"github.com/disgoorg/json/v2"
 	"github.com/disgoorg/snowflake/v2"
+
+	"github.com/disgoorg/disgo/internal/jsonhelper"
 )
 
 type internalSlashCommandOption interface {
@@ -12,27 +15,20 @@ type internalSlashCommandOption interface {
 	slashCommandOption()
 }
 
-// UnmarshalSlashCommandOption is used to unmarshal a slash command option into [SlashCommandOptionSubCommand],
-// [SlashCommandOptionSubCommandGroup] or [SlashCommandOption] depending on its [ApplicationCommandOptionType].
-type UnmarshalSlashCommandOption struct {
-	internalSlashCommandOption
-}
-
-// UnmarshalJSON unmarshals the slash command option into its concrete type based on its [ApplicationCommandOptionType].
-func (o *UnmarshalSlashCommandOption) UnmarshalJSON(data []byte) error {
-	var oType struct {
-		Type ApplicationCommandOptionType `json:"type"`
+// UnmarshalJSONFrom unmarshals the slash command option into its concrete type based on its [ApplicationCommandOptionType].
+func unmarshalSlashCommandOption(dec *jsontext.Decoder) (internalSlashCommandOption, error) {
+	data, err := dec.ReadValue()
+	if err != nil {
+		return nil, err
 	}
-	if err := json.Unmarshal(data, &oType); err != nil {
-		return err
+	var oType ApplicationCommandOptionType
+	if err := jsonhelper.UnmarshalField(data, "type", &oType); err != nil {
+		return nil, err
 	}
 
-	var (
-		slashCommandOption internalSlashCommandOption
-		err                error
-	)
+	var slashCommandOption internalSlashCommandOption
 
-	switch oType.Type {
+	switch oType {
 	case ApplicationCommandOptionTypeSubCommand:
 		var v SlashCommandOptionSubCommand
 		err = json.Unmarshal(data, &v)
@@ -49,11 +45,10 @@ func (o *UnmarshalSlashCommandOption) UnmarshalJSON(data []byte) error {
 		slashCommandOption = v
 	}
 	if err != nil {
-		return err
+		return nil, err
 	}
 
-	o.internalSlashCommandOption = slashCommandOption
-	return nil
+	return slashCommandOption, nil
 }
 
 var _ internalSlashCommandOption = (*SlashCommandOptionSubCommand)(nil)
@@ -105,7 +100,7 @@ type SlashCommandOption struct {
 	// Type is the value of the application command option type ([ApplicationCommandOptionType]).
 	Type ApplicationCommandOptionType `json:"type"`
 	// Value is the raw JSON value of the option resulting from user input.
-	Value json.RawMessage `json:"value"`
+	Value jsontext.Value `json:"value"`
 }
 
 func (o SlashCommandOption) name() string {

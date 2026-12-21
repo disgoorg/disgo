@@ -2,10 +2,10 @@ package discord
 
 import (
 	"encoding/base64"
+	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"fmt"
 	"io"
-
-	"github.com/disgoorg/json/v2"
 )
 
 // SoundType is the MIME type of a [Sound].
@@ -33,8 +33,8 @@ func (t SoundType) Header() string {
 }
 
 var (
-	_ json.Marshaler = (*Sound)(nil)
-	_ fmt.Stringer   = (*Sound)(nil)
+	_ json.MarshalerTo = (*Sound)(nil)
+	_ fmt.Stringer     = (*Sound)(nil)
 )
 
 // NewSound reads all data from the given reader and returns a new base64 encoded [Sound] of the given [SoundType].
@@ -63,9 +63,9 @@ type Sound struct {
 	Data []byte
 }
 
-// MarshalJSON marshals the [Sound] as a data URI string.
-func (s Sound) MarshalJSON() ([]byte, error) {
-	return json.Marshal(s.String())
+// MarshalJSONTo marshals the [Sound] as a data URI string.
+func (s Sound) MarshalJSONTo(enc *jsontext.Encoder) error {
+	return json.MarshalEncode(enc, s.String())
 }
 
 // String returns the [Sound] as a data URI string, or an empty string if no data is set.

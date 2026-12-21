@@ -1,14 +1,15 @@
 package gateway
 
 import (
+	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"fmt"
-	"strconv"
 
-	"github.com/disgoorg/json/v2"
 	"github.com/disgoorg/snowflake/v2"
 
 	"github.com/disgoorg/disgo/discord"
 	"github.com/disgoorg/disgo/internal/flags"
+	"github.com/disgoorg/disgo/internal/jsonhelper"
 )
 
 // Message is a Gateway event payload. Gateway event payloads have a common structure, but the contents of the
@@ -19,106 +20,153 @@ type Message struct {
 	// Op is the Gateway [Opcode], which indicates the payload type.
 	Op Opcode `json:"op"`
 	// S is the sequence number of the event used for resuming sessions and heartbeating. Only set when Op is [OpcodeDispatch].
-	S int `json:"s,omitempty"`
+	S int `json:"s,omitzero"`
 	// T is the event name ([EventType]). Only set when Op is [OpcodeDispatch].
-	T EventType `json:"t,omitempty"`
+	T EventType `json:"t,omitzero"`
 	// D is the event data ([MessageData]).
-	D MessageData `json:"d,omitempty"`
-	// RawD is the raw, undecoded event data. It is populated by disgo when unmarshalling.
-	RawD json.RawMessage `json:"-"`
+	D MessageData `json:"d,omitzero"`
+	// RawD is the raw, undecoded event data. It is populated when unmarshalling with [Message.UnmarshalJSONFrom],
+	// and by the [Gateway] only if raw events are enabled (see [WithEnableRawEvents]).
+	RawD jsontext.Value `json:"-"`
 }
 
-// UnmarshalJSON unmarshals the payload and decodes D into the [MessageData] type matching Op (and T for dispatch events).
-func (e *Message) UnmarshalJSON(data []byte) error {
-	var v struct {
-		Op Opcode          `json:"op"`
-		S  int             `json:"s,omitempty"`
-		T  EventType       `json:"t,omitempty"`
-		D  json.RawMessage `json:"d,omitempty"`
-	}
-	if err := json.Unmarshal(data, &v); err != nil {
+// UnmarshalJSONFrom unmarshals the payload and decodes D into the [MessageData] type matching Op (and T for dispatch events).
+func (e *Message) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
+	return e.unmarshalFrom(dec, true)
+}
+
+// unmarshalFrom unmarshals the payload from dec.
+// Discord sends op and t before d, so d is decoded straight from dec into its [MessageData] type, unless keepRawD is set.
+// RawD is only populated if keepRawD is set.
+func (e *Message) unmarshalFrom(dec *jsontext.Decoder, keepRawD bool) error {
+	var (
+		op            Opcode
+		s             int
+		t             EventType
+		haveOp, haveT bool
+		rawD          jsontext.Value
+		messageData   MessageData
+		decoded       bool
+	)
+	err := jsonhelper.ReadObject(dec, func(name string) error {
+		switch name {
+		case "op":
+			haveOp = true
+			return json.UnmarshalDecode(dec, &op)
+		case "s":
+			return json.UnmarshalDecode(dec, &s)
+		case "t":
+			haveT = true
+			return json.UnmarshalDecode(dec, &t)
+		case "d":
+			if !keepRawD && haveOp && (haveT || op != OpcodeDispatch) {
+				decoded = true
+				var err error
+				if messageData, err = unmarshalMessageData(op, t, jsonhelper.DecodeFrom(dec)); err != nil {
+					return fmt.Errorf("failed to unmarshal message data: op %d, t %q: %w", op, t, err)
+				}
+				return nil
+			}
+			var err error
+			rawD, err = jsonhelper.ReadRaw(dec)
+			return err
+		default:
+			return dec.SkipValue()
+		}
+	})
+	if err != nil {
 		return err
 	}
+	if !decoded {
+		if messageData, err = unmarshalMessageData(op, t, jsonhelper.DecodeBytes(rawD)); err != nil {
+			return fmt.Errorf("failed to unmarshal message data: %s: %w", rawDString(rawD), err)
+		}
+	}
+	e.Op = op
+	e.S = s
+	e.T = t
+	e.D = messageData
+	if keepRawD {
+		e.RawD = rawD
+	}
+	return nil
+}
 
+// unmarshalMessageData decodes the d of a payload into the [MessageData] type matching op (and t for dispatch events).
+func unmarshalMessageData(op Opcode, t EventType, decode jsonhelper.DecodeFunc) (MessageData, error) {
 	var (
 		messageData MessageData
 		err         error
 	)
 
-	switch v.Op {
+	switch op {
 	case OpcodeDispatch:
-		messageData, err = UnmarshalEventData(v.D, v.T)
+		messageData, err = unmarshalEventData(t, decode)
 
 	case OpcodeHeartbeat:
 		var d MessageDataHeartbeat
-		err = json.Unmarshal(v.D, &d)
+		err = decode(&d)
 		messageData = d
 
 	case OpcodeIdentify:
 		var d MessageDataIdentify
-		err = json.Unmarshal(v.D, &d)
+		err = decode(&d)
 		messageData = d
 
 	case OpcodePresenceUpdate:
 		var d MessageDataPresenceUpdate
-		err = json.Unmarshal(v.D, &d)
+		err = decode(&d)
 		messageData = d
 
 	case OpcodeVoiceStateUpdate:
 		var d MessageDataVoiceStateUpdate
-		err = json.Unmarshal(v.D, &d)
+		err = decode(&d)
 		messageData = d
 
 	case OpcodeResume:
 		var d MessageDataResume
-		err = json.Unmarshal(v.D, &d)
+		err = decode(&d)
 		messageData = d
 
 	case OpcodeReconnect:
+		err = decode(nil)
 		messageData = MessageDataReconnect{}
 
 	case OpcodeRequestGuildMembers:
 		var d MessageDataRequestGuildMembers
-		err = json.Unmarshal(v.D, &d)
+		err = decode(&d)
 		messageData = d
 
 	case OpcodeInvalidSession:
 		var d MessageDataInvalidSession
-		err = json.Unmarshal(v.D, &d)
+		err = decode(&d)
 		messageData = d
 
 	case OpcodeHello:
 		var d MessageDataHello
-		err = json.Unmarshal(v.D, &d)
+		err = decode(&d)
 		messageData = d
 
 	case OpcodeHeartbeatACK:
+		err = decode(nil)
 		messageData = MessageDataHeartbeatACK{}
 
 	case OpcodeRequestSoundboardSounds:
 		var d MessageDataRequestSoundboardSounds
-		err = json.Unmarshal(v.D, &d)
+		err = decode(&d)
 		messageData = d
 
 	case OpcodeRequestChannelInfo:
 		var d MessageDataRequestChannelInfo
-		err = json.Unmarshal(v.D, &d)
+		err = decode(&d)
 		messageData = d
 
 	default:
 		var d MessageDataUnknown
-		err = json.Unmarshal(v.D, &d)
+		err = decode(&d)
 		messageData = d
 	}
-	if err != nil {
-		return fmt.Errorf("failed to unmarshal message data: %s: %w", string(data), err)
-	}
-	e.Op = v.Op
-	e.S = v.S
-	e.T = v.T
-	e.D = messageData
-	e.RawD = v.D
-	return nil
+	return messageData, err
 }
 
 // MessageData is the interface implemented by all Gateway event payload data (d) types.
@@ -126,9 +174,9 @@ type MessageData interface {
 	messageData()
 }
 
-// UnmarshalEventData unmarshals the data of a dispatch event into the [EventData] type matching the given [EventType].
-// Unknown event types are unmarshalled into [EventUnknown].
-func UnmarshalEventData(data []byte, eventType EventType) (EventData, error) {
+// unmarshalEventData decodes the data of a dispatch event into the [EventData] type matching eventType.
+// Unknown event types are decoded into [EventUnknown].
+func unmarshalEventData(eventType EventType, decode jsonhelper.DecodeFunc) (EventData, error) {
 	var (
 		eventData EventData
 		err       error
@@ -136,7 +184,7 @@ func UnmarshalEventData(data []byte, eventType EventType) (EventData, error) {
 	switch eventType {
 	case EventTypeReady:
 		var d EventReady
-		err = json.Unmarshal(data, &d)
+		err = decode(&d)
 		eventData = d
 
 	case EventTypeResumed:
@@ -144,413 +192,411 @@ func UnmarshalEventData(data []byte, eventType EventType) (EventData, error) {
 
 	case EventTypeRateLimited:
 		var d EventRateLimited
-		err = json.Unmarshal(data, &d)
+		err = decode(&d)
 		eventData = d
 
 	case EventTypeApplicationCommandPermissionsUpdate:
 		var d EventApplicationCommandPermissionsUpdate
-		err = json.Unmarshal(data, &d)
+		err = decode(&d)
 		eventData = d
 
 	case EventTypeAutoModerationRuleCreate:
 		var d EventAutoModerationRuleCreate
-		err = json.Unmarshal(data, &d)
+		err = decode(&d)
 		eventData = d
 
 	case EventTypeAutoModerationRuleUpdate:
 		var d EventAutoModerationRuleUpdate
-		err = json.Unmarshal(data, &d)
+		err = decode(&d)
 		eventData = d
 
 	case EventTypeAutoModerationRuleDelete:
 		var d EventAutoModerationRuleDelete
-		err = json.Unmarshal(data, &d)
+		err = decode(&d)
 		eventData = d
 
 	case EventTypeAutoModerationActionExecution:
 		var d EventAutoModerationActionExecution
-		err = json.Unmarshal(data, &d)
+		err = decode(&d)
 		eventData = d
 
 	case EventTypeChannelCreate:
 		var d EventChannelCreate
-		err = json.Unmarshal(data, &d)
+		err = decode(&d)
 		eventData = d
 
 	case EventTypeChannelUpdate:
 		var d EventChannelUpdate
-		err = json.Unmarshal(data, &d)
+		err = decode(&d)
 		eventData = d
 
 	case EventTypeChannelDelete:
 		var d EventChannelDelete
-		err = json.Unmarshal(data, &d)
+		err = decode(&d)
 		eventData = d
 
 	case EventTypeChannelInfo:
 		var d EventChannelInfo
-		err = json.Unmarshal(data, &d)
+		err = decode(&d)
 		eventData = d
 
 	case EventTypeChannelPinsUpdate:
 		var d EventChannelPinsUpdate
-		err = json.Unmarshal(data, &d)
+		err = decode(&d)
 		eventData = d
 
 	case EventTypeEntitlementCreate:
 		var d EventEntitlementCreate
-		err = json.Unmarshal(data, &d)
+		err = decode(&d)
 		eventData = d
 
 	case EventTypeEntitlementUpdate:
 		var d EventEntitlementUpdate
-		err = json.Unmarshal(data, &d)
+		err = decode(&d)
 		eventData = d
 
 	case EventTypeEntitlementDelete:
 		var d EventEntitlementDelete
-		err = json.Unmarshal(data, &d)
+		err = decode(&d)
 		eventData = d
 
 	case EventTypeThreadCreate:
 		var d EventThreadCreate
-		err = json.Unmarshal(data, &d)
+		err = decode(&d)
 		eventData = d
 
 	case EventTypeThreadUpdate:
 		var d EventThreadUpdate
-		err = json.Unmarshal(data, &d)
+		err = decode(&d)
 		eventData = d
 
 	case EventTypeThreadDelete:
 		var d EventThreadDelete
-		err = json.Unmarshal(data, &d)
+		err = decode(&d)
 		eventData = d
 
 	case EventTypeThreadListSync:
 		var d EventThreadListSync
-		err = json.Unmarshal(data, &d)
+		err = decode(&d)
 		eventData = d
 
 	case EventTypeThreadMemberUpdate:
 		var d EventThreadMemberUpdate
-		err = json.Unmarshal(data, &d)
+		err = decode(&d)
 		eventData = d
 
 	case EventTypeThreadMembersUpdate:
 		var d EventThreadMembersUpdate
-		err = json.Unmarshal(data, &d)
+		err = decode(&d)
 		eventData = d
 
 	case EventTypeGuildCreate:
 		var d EventGuildCreate
-		err = json.Unmarshal(data, &d)
+		err = decode(&d)
 		eventData = d
 
 	case EventTypeGuildUpdate:
 		var d EventGuildUpdate
-		err = json.Unmarshal(data, &d)
+		err = decode(&d)
 		eventData = d
 
 	case EventTypeGuildDelete:
 		var d EventGuildDelete
-		err = json.Unmarshal(data, &d)
+		err = decode(&d)
 		eventData = d
 
 	case EventTypeGuildAuditLogEntryCreate:
 		var d EventGuildAuditLogEntryCreate
-		err = json.Unmarshal(data, &d)
+		err = decode(&d)
 		eventData = d
 
 	case EventTypeGuildBanAdd:
 		var d EventGuildBanAdd
-		err = json.Unmarshal(data, &d)
+		err = decode(&d)
 		eventData = d
 
 	case EventTypeGuildBanRemove:
 		var d EventGuildBanRemove
-		err = json.Unmarshal(data, &d)
+		err = decode(&d)
 		eventData = d
 
 	case EventTypeGuildEmojisUpdate:
 		var d EventGuildEmojisUpdate
-		err = json.Unmarshal(data, &d)
+		err = decode(&d)
 		eventData = d
 
 	case EventTypeGuildStickersUpdate:
 		var d EventGuildStickersUpdate
-		err = json.Unmarshal(data, &d)
+		err = decode(&d)
 		eventData = d
 
 	case EventTypeGuildIntegrationsUpdate:
 		var d EventGuildIntegrationsUpdate
-		err = json.Unmarshal(data, &d)
+		err = decode(&d)
 		eventData = d
 
 	case EventTypeGuildMemberAdd:
 		var d EventGuildMemberAdd
-		err = json.Unmarshal(data, &d)
+		err = decode(&d)
 		eventData = d
 
 	case EventTypeGuildMemberRemove:
 		var d EventGuildMemberRemove
-		err = json.Unmarshal(data, &d)
+		err = decode(&d)
 		eventData = d
 
 	case EventTypeGuildMemberUpdate:
 		var d EventGuildMemberUpdate
-		err = json.Unmarshal(data, &d)
+		err = decode(&d)
 		eventData = d
 
 	case EventTypeGuildMembersChunk:
 		var d EventGuildMembersChunk
-		err = json.Unmarshal(data, &d)
+		err = decode(&d)
 		eventData = d
 
 	case EventTypeGuildRoleCreate:
 		var d EventGuildRoleCreate
-		err = json.Unmarshal(data, &d)
+		err = decode(&d)
 		eventData = d
 
 	case EventTypeGuildRoleUpdate:
 		var d EventGuildRoleUpdate
-		err = json.Unmarshal(data, &d)
+		err = decode(&d)
 		eventData = d
 
 	case EventTypeGuildRoleDelete:
 		var d EventGuildRoleDelete
-		err = json.Unmarshal(data, &d)
+		err = decode(&d)
 		eventData = d
 
 	case EventTypeGuildScheduledEventCreate:
 		var d EventGuildScheduledEventCreate
-		err = json.Unmarshal(data, &d)
+		err = decode(&d)
 		eventData = d
 
 	case EventTypeGuildScheduledEventUpdate:
 		var d EventGuildScheduledEventUpdate
-		err = json.Unmarshal(data, &d)
+		err = decode(&d)
 		eventData = d
 
 	case EventTypeGuildScheduledEventDelete:
 		var d EventGuildScheduledEventDelete
-		err = json.Unmarshal(data, &d)
+		err = decode(&d)
 		eventData = d
 
 	case EventTypeGuildScheduledEventUserAdd:
 		var d EventGuildScheduledEventUserAdd
-		err = json.Unmarshal(data, &d)
+		err = decode(&d)
 		eventData = d
 
 	case EventTypeGuildScheduledEventUserRemove:
 		var d EventGuildScheduledEventUserRemove
-		err = json.Unmarshal(data, &d)
+		err = decode(&d)
 		eventData = d
 
 	case EventTypeGuildSoundboardSoundCreate:
 		var d EventGuildSoundboardSoundCreate
-		err = json.Unmarshal(data, &d)
+		err = decode(&d)
 		eventData = d
 
 	case EventTypeGuildSoundboardSoundUpdate:
 		var d EventGuildSoundboardSoundUpdate
-		err = json.Unmarshal(data, &d)
+		err = decode(&d)
 		eventData = d
 
 	case EventTypeGuildSoundboardSoundDelete:
 		var d EventGuildSoundboardSoundDelete
-		err = json.Unmarshal(data, &d)
+		err = decode(&d)
 		eventData = d
 
 	case EventTypeGuildSoundboardSoundsUpdate:
 		var d EventGuildSoundboardSoundsUpdate
-		err = json.Unmarshal(data, &d)
+		err = decode(&d)
 		eventData = d
 
 	case EventTypeIntegrationCreate:
 		var d EventIntegrationCreate
-		err = json.Unmarshal(data, &d)
+		err = decode(&d)
 		eventData = d
 
 	case EventTypeIntegrationUpdate:
 		var d EventIntegrationUpdate
-		err = json.Unmarshal(data, &d)
+		err = decode(&d)
 		eventData = d
 
 	case EventTypeIntegrationDelete:
 		var d EventIntegrationDelete
-		err = json.Unmarshal(data, &d)
+		err = decode(&d)
 		eventData = d
 
 	case EventTypeInteractionCreate:
 		var d EventInteractionCreate
-		err = json.Unmarshal(data, &d)
+		err = decode(&d)
 		eventData = d
 
 	case EventTypeInviteCreate:
 		var d EventInviteCreate
-		err = json.Unmarshal(data, &d)
+		err = decode(&d)
 		eventData = d
 
 	case EventTypeInviteDelete:
 		var d EventInviteDelete
-		err = json.Unmarshal(data, &d)
+		err = decode(&d)
 		eventData = d
 
 	case EventTypeMessageCreate:
 		var d EventMessageCreate
-		err = json.Unmarshal(data, &d)
+		err = decode(&d)
 		eventData = d
 
 	case EventTypeMessageUpdate:
 		var d EventMessageUpdate
-		err = json.Unmarshal(data, &d)
+		err = decode(&d)
 		eventData = d
 
 	case EventTypeMessageDelete:
 		var d EventMessageDelete
-		err = json.Unmarshal(data, &d)
+		err = decode(&d)
 		eventData = d
 
 	case EventTypeMessageDeleteBulk:
 		var d EventMessageDeleteBulk
-		err = json.Unmarshal(data, &d)
+		err = decode(&d)
 		eventData = d
 
 	case EventTypeMessagePollVoteAdd:
 		var d EventMessagePollVoteAdd
-		err = json.Unmarshal(data, &d)
+		err = decode(&d)
 		eventData = d
 
 	case EventTypeMessagePollVoteRemove:
 		var d EventMessagePollVoteRemove
-		err = json.Unmarshal(data, &d)
+		err = decode(&d)
 		eventData = d
 
 	case EventTypeMessageReactionAdd:
 		var d EventMessageReactionAdd
-		err = json.Unmarshal(data, &d)
+		err = decode(&d)
 		eventData = d
 
 	case EventTypeMessageReactionRemove:
 		var d EventMessageReactionRemove
-		err = json.Unmarshal(data, &d)
+		err = decode(&d)
 		eventData = d
 
 	case EventTypeMessageReactionRemoveAll:
 		var d EventMessageReactionRemoveAll
-		err = json.Unmarshal(data, &d)
+		err = decode(&d)
 		eventData = d
 
 	case EventTypeMessageReactionRemoveEmoji:
 		var d EventMessageReactionRemoveEmoji
-		err = json.Unmarshal(data, &d)
+		err = decode(&d)
 		eventData = d
 
 	case EventTypePresenceUpdate:
 		var d EventPresenceUpdate
-		err = json.Unmarshal(data, &d)
+		err = decode(&d)
 		eventData = d
 
 	case EventTypeSoundboardSounds:
 		var d EventSoundboardSounds
-		err = json.Unmarshal(data, &d)
+		err = decode(&d)
 		eventData = d
 
 	case EventTypeStageInstanceCreate:
 		var d EventStageInstanceCreate
-		err = json.Unmarshal(data, &d)
+		err = decode(&d)
 		eventData = d
 
 	case EventTypeStageInstanceUpdate:
 		var d EventStageInstanceUpdate
-		err = json.Unmarshal(data, &d)
+		err = decode(&d)
 		eventData = d
 
 	case EventTypeStageInstanceDelete:
 		var d EventStageInstanceDelete
-		err = json.Unmarshal(data, &d)
+		err = decode(&d)
 		eventData = d
 
 	case EventTypeSubscriptionCreate:
 		var d EventSubscriptionCreate
-		err = json.Unmarshal(data, &d)
+		err = decode(&d)
 		eventData = d
 
 	case EventTypeSubscriptionUpdate:
 		var d EventSubscriptionUpdate
-		err = json.Unmarshal(data, &d)
+		err = decode(&d)
 		eventData = d
 
 	case EventTypeSubscriptionDelete:
 		var d EventSubscriptionDelete
-		err = json.Unmarshal(data, &d)
+		err = decode(&d)
 		eventData = d
 
 	case EventTypeTypingStart:
 		var d EventTypingStart
-		err = json.Unmarshal(data, &d)
+		err = decode(&d)
 		eventData = d
 
 	case EventTypeUserUpdate:
 		var d EventUserUpdate
-		err = json.Unmarshal(data, &d)
+		err = decode(&d)
 		eventData = d
 
 	case EventTypeVoiceChannelEffectSend:
 		var d EventVoiceChannelEffectSend
-		err = json.Unmarshal(data, &d)
+		err = decode(&d)
 		eventData = d
 
 	case EventTypeVoiceChannelStatusUpdate:
 		var d EventVoiceChannelStatusUpdate
-		err = json.Unmarshal(data, &d)
+		err = decode(&d)
 		eventData = d
 
 	case EventTypeVoiceChannelStartTimeUpdate:
 		var d EventVoiceChannelStartTimeUpdate
-		err = json.Unmarshal(data, &d)
+		err = decode(&d)
 		eventData = d
 
 	case EventTypeVoiceStateUpdate:
 		var d EventVoiceStateUpdate
-		err = json.Unmarshal(data, &d)
+		err = decode(&d)
 		eventData = d
 
 	case EventTypeVoiceServerUpdate:
 		var d EventVoiceServerUpdate
-		err = json.Unmarshal(data, &d)
+		err = decode(&d)
 		eventData = d
 
 	case EventTypeWebhooksUpdate:
 		var d EventWebhooksUpdate
-		err = json.Unmarshal(data, &d)
+		err = decode(&d)
 		eventData = d
 
 	default:
 		var d EventUnknown
-		err = json.Unmarshal(data, &d)
+		err = decode(&d)
 		eventData = d
 	}
 
-	if err != nil {
-		return nil, fmt.Errorf("failed to unmarshal event data: %s: %w", string(data), err)
-	}
-
-	return eventData, nil
+	return eventData, err
 }
 
 // MessageDataUnknown is the raw data of a Gateway payload with an opcode not known to disgo.
-type MessageDataUnknown json.RawMessage
+type MessageDataUnknown jsontext.Value
 
-// MarshalJSON returns the raw JSON data.
-func (m MessageDataUnknown) MarshalJSON() ([]byte, error) {
-	return json.RawMessage(m).MarshalJSON()
+// MarshalJSONTo writes the raw JSON data.
+func (m MessageDataUnknown) MarshalJSONTo(enc *jsontext.Encoder) error {
+	return jsonhelper.WriteRaw(enc, jsontext.Value(m))
 }
 
-// UnmarshalJSON stores a copy of the raw JSON data.
-func (m *MessageDataUnknown) UnmarshalJSON(data []byte) error {
-	return (*json.RawMessage)(m).UnmarshalJSON(data)
+// UnmarshalJSONFrom stores a copy of the raw JSON data.
+func (m *MessageDataUnknown) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
+	data, err := jsonhelper.ReadRaw(dec)
+	*m = MessageDataUnknown(data)
+	return err
 }
 
 func (MessageDataUnknown) messageData() {}
@@ -561,12 +607,12 @@ func (MessageDataUnknown) messageData() {}
 // See: https://discord.com/developers/docs/events/gateway-events#heartbeat
 type MessageDataHeartbeat int
 
-// MarshalJSON marshals the sequence number, or null if no sequence number has been received yet (0).
-func (m MessageDataHeartbeat) MarshalJSON() ([]byte, error) {
+// MarshalJSONTo marshals the sequence number, or null if no sequence number has been received yet (0).
+func (m MessageDataHeartbeat) MarshalJSONTo(enc *jsontext.Encoder) error {
 	if m == 0 {
-		return []byte("null"), nil
+		return enc.WriteToken(jsontext.Null)
 	}
-	return []byte(strconv.Itoa(int(m))), nil
+	return enc.WriteToken(jsontext.Int(int64(m)))
 }
 
 func (MessageDataHeartbeat) messageData() {}
@@ -580,18 +626,18 @@ type MessageDataIdentify struct {
 	// Properties are the connection properties ([IdentifyCommandDataProperties]).
 	Properties IdentifyCommandDataProperties `json:"properties"`
 	// Compress is whether this connection supports compression of packets.
-	Compress bool `json:"compress,omitempty"`
+	Compress bool `json:"compress,omitzero"`
 	// LargeThreshold is a value between 50 and 250, the total number of members where the gateway will stop sending
 	// offline members in the guild member list.
-	LargeThreshold int `json:"large_threshold,omitempty"`
+	LargeThreshold int `json:"large_threshold,omitzero"`
 	// Shard is used for guild sharding, as (shard_id, num_shards).
-	Shard *[2]int `json:"shard,omitempty"`
+	Shard *[2]int `json:"shard,omitzero"`
 	// Intents are the Gateway [Intents] you wish to receive.
 	Intents Intents `json:"intents"`
 	// Presence is the presence structure ([MessageDataPresenceUpdate]) for initial presence information.
-	Presence *MessageDataPresenceUpdate `json:"presence,omitempty"`
+	Presence *MessageDataPresenceUpdate `json:"presence,omitzero"`
 	// Capabilities is a bitfield ([GatewayCapabilities]) representing capabilities of your gateway client.
-	Capabilities GatewayCapabilities `json:"capabilities,omitempty"`
+	Capabilities GatewayCapabilities `json:"capabilities,omitzero"`
 }
 
 func (MessageDataIdentify) messageData() {}
@@ -806,16 +852,16 @@ type MessageDataRequestGuildMembers struct {
 	GuildID snowflake.ID `json:"guild_id"`
 	// Query is the string that username starts with, or an empty string to return all members.
 	// One of Query or UserIDs is required.
-	Query *string `json:"query,omitempty"`
+	Query *string `json:"query,omitzero"`
 	// Limit is the maximum number of members to send matching the Query; a limit of 0 can be used with an empty
 	// string Query to return all members. Required when specifying Query.
-	Limit *int `json:"limit,omitempty"`
+	Limit *int `json:"limit,omitzero"`
 	// Presences is used to specify if we want the presences of the matched members.
-	Presences bool `json:"presences,omitempty"`
+	Presences bool `json:"presences,omitzero"`
 	// UserIDs is used to specify which users you wish to fetch. One of Query or UserIDs is required.
 	UserIDs []snowflake.ID `json:"user_ids,omitempty"`
 	// Nonce is used to identify the Guild Members Chunk response ([EventGuildMembersChunk]). It can only be up to 32 bytes.
-	Nonce string `json:"nonce,omitempty"`
+	Nonce string `json:"nonce,omitzero"`
 }
 
 func (MessageDataRequestGuildMembers) messageData() {}
@@ -869,3 +915,11 @@ type MessageDataRequestChannelInfo struct {
 }
 
 func (MessageDataRequestChannelInfo) messageData() {}
+
+// rawDString returns raw d for error messages, or "missing d" if there is none.
+func rawDString(rawD jsontext.Value) string {
+	if len(rawD) == 0 {
+		return "missing d"
+	}
+	return string(rawD)
+}

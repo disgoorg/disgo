@@ -2,10 +2,12 @@ package gateway
 
 import (
 	"bytes"
+	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"testing"
 
 	"github.com/disgoorg/disgo/discord"
-	"github.com/disgoorg/json/v2"
+	"github.com/disgoorg/disgo/internal/jsonhelper"
 )
 
 // A dispatch that fails to decode makes the gateway reconnect and replay it, so
@@ -24,7 +26,7 @@ func TestUnmarshalEventData_UnknownChannelType(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(string(tt.eventType), func(t *testing.T) {
-			e, err := UnmarshalEventData([]byte(tt.data), tt.eventType)
+			e, err := unmarshalEventData(tt.eventType, jsonhelper.DecodeBytes([]byte(tt.data)))
 			if err != nil {
 				t.Fatalf("unexpected error: %v", err)
 			}
@@ -53,7 +55,7 @@ func TestUnmarshalEventData_UnknownChannelType(t *testing.T) {
 }
 
 func TestUnknownRawMessageTypesMarshal(t *testing.T) {
-	payload := json.RawMessage(`{"guild_id":"1","self_mute":false}`)
+	payload := jsontext.Value(`{"guild_id":"1","self_mute":false}`)
 
 	tests := []struct {
 		name  string
@@ -75,7 +77,7 @@ func TestUnknownRawMessageTypesMarshal(t *testing.T) {
 		})
 	}
 
-	event, err := UnmarshalEventData([]byte(`{"opcode":99,"retry_after":1.5,"meta":{"future":true}}`), EventTypeRateLimited)
+	event, err := unmarshalEventData(EventTypeRateLimited, jsonhelper.DecodeBytes([]byte(`{"opcode":99,"retry_after":1.5,"meta":{"future":true}}`)))
 	if err != nil {
 		t.Fatal(err)
 	}

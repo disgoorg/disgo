@@ -1,11 +1,13 @@
 package discord
 
 import (
+	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"fmt"
 	"io"
 	"slices"
 
-	"github.com/disgoorg/json/v2"
+	"github.com/disgoorg/omit"
 	"github.com/disgoorg/snowflake/v2"
 )
 
@@ -19,7 +21,7 @@ func NewMessageUpdateV2(components ...LayoutComponent) MessageUpdate {
 	flags := MessageFlagIsComponentsV2
 	return MessageUpdate{
 		Flags:      &flags,
-		Components: &components,
+		Components: omit.New(components),
 	}
 }
 
@@ -29,43 +31,28 @@ func NewMessageUpdateV2(components ...LayoutComponent) MessageUpdate {
 // See: https://discord.com/developers/docs/resources/message#edit-message
 type MessageUpdate struct {
 	// Content is the message contents (up to 2000 characters).
-	Content *string `json:"content,omitempty"`
+	Content *string `json:"content,omitzero"`
 	// Embeds are up to 10 rich embeds ([Embed]) (up to 6000 characters).
-	Embeds *[]Embed `json:"embeds,omitempty"`
+	Embeds omit.Omit[[]Embed] `json:"embeds,omitzero"`
 	// Components are the components ([LayoutComponent]) to include with the message.
-	Components *[]LayoutComponent `json:"components,omitempty"`
+	Components omit.Omit[[]LayoutComponent] `json:"components,omitzero"`
 	// Attachments are the attached files to keep and their metadata ([AttachmentUpdate]).
-	Attachments *[]AttachmentUpdate `json:"attachments,omitempty"`
+	Attachments omit.Omit[[]AttachmentUpdate] `json:"attachments,omitzero"`
 	// Files are the files ([File]) to upload with the message. They are sent as multipart/form-data and not part of the JSON body.
 	Files []*File `json:"-"`
 	// AllowedMentions are the [AllowedMentions] for the message.
-	AllowedMentions *AllowedMentions `json:"allowed_mentions,omitempty"`
+	AllowedMentions *AllowedMentions `json:"allowed_mentions,omitzero"`
 	// Flags are the [MessageFlags] of the message (only [MessageFlagSuppressEmbeds] and [MessageFlagIsComponentsV2] can be edited).
 	// Be careful not to override the current flags when editing messages from other users - this will result in a permission error.
 	// Use [MessageFlags.Add] for flags like discord.MessageFlagSuppressEmbeds.
-	Flags *MessageFlags `json:"flags,omitempty"`
+	Flags *MessageFlags `json:"flags,omitzero"`
 }
 
-// UnmarshalJSON unmarshals the [MessageUpdate], decoding its components.
-func (m *MessageUpdate) UnmarshalJSON(data []byte) error {
+// UnmarshalJSONFrom unmarshals the [MessageUpdate], decoding its components.
+func (m *MessageUpdate) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	type messageUpdate MessageUpdate
-	var v struct {
-		Components *[]UnmarshalComponent `json:"components"`
-		messageUpdate
-	}
-
-	if err := json.Unmarshal(data, &v); err != nil {
-		return err
-	}
-
-	*m = MessageUpdate(v.messageUpdate)
-
-	if v.Components != nil && len(*v.Components) > 0 {
-		components := unmarshalComponents(*v.Components)
-		m.Components = &components
-	}
-
-	return nil
+	*m = MessageUpdate{}
+	return json.UnmarshalDecode(dec, (*messageUpdate)(m), UnmarshalOptions)
 }
 
 func (MessageUpdate) interactionCallbackData() {}
@@ -74,10 +61,10 @@ func (MessageUpdate) interactionCallbackData() {}
 func (m MessageUpdate) ToBody() (any, error) {
 	if len(m.Files) > 0 {
 		for _, attachmentCreate := range parseAttachments(m.Files) {
-			if m.Attachments == nil {
-				m.Attachments = new([]AttachmentUpdate)
+			if !m.Attachments.OK {
+				m.Attachments = omit.New([]AttachmentUpdate(nil))
 			}
-			*m.Attachments = append(*m.Attachments, attachmentCreate)
+			m.Attachments.Value = append(m.Attachments.Value, attachmentCreate)
 		}
 		return PayloadWithFiles(m, m.Files...)
 	}
@@ -88,11 +75,12 @@ func (m MessageUpdate) ToBody() (any, error) {
 func (m MessageUpdate) ToResponseBody(response InteractionResponse) (any, error) {
 	if len(m.Files) > 0 {
 		for _, attachmentCreate := range parseAttachments(m.Files) {
-			if m.Attachments == nil {
-				m.Attachments = &[]AttachmentUpdate{}
+			if !m.Attachments.OK {
+				m.Attachments = omit.New([]AttachmentUpdate{})
 			}
-			*m.Attachments = append(*m.Attachments, attachmentCreate)
+			m.Attachments.Value = append(m.Attachments.Value, attachmentCreate)
 		}
+		response.Data = m
 		return PayloadWithFiles(response, m.Files...)
 	}
 	return response, nil
@@ -116,66 +104,66 @@ func (m MessageUpdate) ClearContent() MessageUpdate {
 
 // WithEmbeds returns a new [MessageUpdate] with the provided [Embed] values.
 func (m MessageUpdate) WithEmbeds(embeds ...Embed) MessageUpdate {
-	m.Embeds = &embeds
+	m.Embeds = omit.New(embeds)
 	return m
 }
 
 // WithEmbed returns a new [MessageUpdate] with the provided [Embed] at the index.
 func (m MessageUpdate) WithEmbed(i int, embed Embed) MessageUpdate {
-	if m.Embeds == nil {
-		m.Embeds = &[]Embed{}
+	if !m.Embeds.OK {
+		m.Embeds = omit.New([]Embed{})
 	}
-	if len(*m.Embeds) > i {
-		newEmbeds := slices.Insert(*m.Embeds, i, embed)
-		m.Embeds = &newEmbeds
+	if len(m.Embeds.Value) > i {
+		newEmbeds := slices.Insert(m.Embeds.Value, i, embed)
+		m.Embeds = omit.New(newEmbeds)
 	}
 	return m
 }
 
 // AddEmbeds returns a new [MessageUpdate] with the provided embeds added.
 func (m MessageUpdate) AddEmbeds(embeds ...Embed) MessageUpdate {
-	if m.Embeds == nil {
-		m.Embeds = &[]Embed{}
+	if !m.Embeds.OK {
+		m.Embeds = omit.New([]Embed{})
 	}
-	newEmbeds := append(slices.Clone(*m.Embeds), embeds...)
-	m.Embeds = &newEmbeds
+	newEmbeds := append(slices.Clone(m.Embeds.Value), embeds...)
+	m.Embeds = omit.New(newEmbeds)
 	return m
 }
 
 // ClearEmbeds returns a new [MessageUpdate] with no embeds.
 func (m MessageUpdate) ClearEmbeds() MessageUpdate {
-	m.Embeds = &[]Embed{}
+	m.Embeds = omit.New([]Embed{})
 	return m
 }
 
 // RemoveEmbed returns a new [MessageUpdate] with the embed at the index removed.
 func (m MessageUpdate) RemoveEmbed(i int) MessageUpdate {
-	if m.Embeds == nil {
-		m.Embeds = &[]Embed{}
+	if !m.Embeds.OK {
+		m.Embeds = omit.New([]Embed{})
 	}
-	if len(*m.Embeds) > i {
-		newEmbeds := slices.Delete(slices.Clone(*m.Embeds), i, i+1)
-		m.Embeds = &newEmbeds
+	if len(m.Embeds.Value) > i {
+		newEmbeds := slices.Delete(slices.Clone(m.Embeds.Value), i, i+1)
+		m.Embeds = omit.New(newEmbeds)
 	}
 	return m
 }
 
 // WithComponents returns a new [MessageUpdate] with the provided [LayoutComponent] values.
 func (m MessageUpdate) WithComponents(components ...LayoutComponent) MessageUpdate {
-	m.Components = &components
+	m.Components = omit.New(components)
 	return m
 }
 
 // UpdateComponent returns a new [MessageUpdate] with the provided [LayoutComponent] at the index.
 func (m MessageUpdate) UpdateComponent(id int, component LayoutComponent) MessageUpdate {
-	if m.Components == nil {
+	if !m.Components.OK {
 		return m
 	}
-	for i, cc := range *m.Components {
+	for i, cc := range m.Components.Value {
 		if cc.GetID() == id {
-			newComponents := slices.Clone(*m.Components)
+			newComponents := slices.Clone(m.Components.Value)
 			newComponents[i] = component
-			m.Components = &newComponents
+			m.Components = omit.New(newComponents)
 			return m
 		}
 	}
@@ -184,33 +172,33 @@ func (m MessageUpdate) UpdateComponent(id int, component LayoutComponent) Messag
 
 // AddActionRow returns a new [MessageUpdate] with a new [ActionRowComponent] containing the provided [ActionRowSubComponent] values added.
 func (m MessageUpdate) AddActionRow(components ...ActionRowSubComponent) MessageUpdate {
-	if m.Components == nil {
-		m.Components = &[]LayoutComponent{}
+	if !m.Components.OK {
+		m.Components = omit.New([]LayoutComponent{})
 	}
-	newComponents := append(slices.Clone(*m.Components), NewActionRow(components...))
-	m.Components = &newComponents
+	newComponents := append(slices.Clone(m.Components.Value), NewActionRow(components...))
+	m.Components = omit.New(newComponents)
 	return m
 }
 
 // AddComponents returns a new [MessageUpdate] with the provided [LayoutComponent] values added.
 func (m MessageUpdate) AddComponents(containers ...LayoutComponent) MessageUpdate {
-	if m.Components == nil {
-		m.Components = &[]LayoutComponent{}
+	if !m.Components.OK {
+		m.Components = omit.New([]LayoutComponent{})
 	}
-	newComponents := append(slices.Clone(*m.Components), containers...)
-	m.Components = &newComponents
+	newComponents := append(slices.Clone(m.Components.Value), containers...)
+	m.Components = omit.New(newComponents)
 	return m
 }
 
 // RemoveComponent returns a new [MessageUpdate] with the [LayoutComponent] with the provided ID removed.
 func (m MessageUpdate) RemoveComponent(id int) MessageUpdate {
-	if m.Components == nil {
+	if !m.Components.OK {
 		return m
 	}
-	for i, cc := range *m.Components {
+	for i, cc := range m.Components.Value {
 		if cc.GetID() == id {
-			newComponents := slices.Delete(slices.Clone(*m.Components), i, i+1)
-			m.Components = &newComponents
+			newComponents := slices.Delete(slices.Clone(m.Components.Value), i, i+1)
+			m.Components = omit.New(newComponents)
 			return m
 		}
 	}
@@ -219,7 +207,7 @@ func (m MessageUpdate) RemoveComponent(id int) MessageUpdate {
 
 // ClearComponents returns a new [MessageUpdate] with no [LayoutComponent] values.
 func (m MessageUpdate) ClearComponents() MessageUpdate {
-	m.Components = &[]LayoutComponent{}
+	m.Components = omit.New([]LayoutComponent{})
 	return m
 }
 
@@ -266,31 +254,31 @@ func (m MessageUpdate) RemoveFile(i int) MessageUpdate {
 
 // RetainAttachments returns a new [MessageUpdate] that retains the provided [Attachment] values.
 func (m MessageUpdate) RetainAttachments(attachments ...Attachment) MessageUpdate {
-	if m.Attachments == nil {
-		m.Attachments = &[]AttachmentUpdate{}
+	if !m.Attachments.OK {
+		m.Attachments = omit.New([]AttachmentUpdate{})
 	}
-	newAttachments := slices.Clone(*m.Attachments)
+	newAttachments := slices.Clone(m.Attachments.Value)
 	for _, attachment := range attachments {
 		newAttachments = append(newAttachments, AttachmentKeep{
 			ID: attachment.ID,
 		})
 	}
-	m.Attachments = &newAttachments
+	m.Attachments = omit.New(newAttachments)
 	return m
 }
 
 // RetainAttachmentsByID returns a new [MessageUpdate] that retains the [Attachment] values with the provided IDs.
 func (m MessageUpdate) RetainAttachmentsByID(attachmentIDs ...snowflake.ID) MessageUpdate {
-	if m.Attachments == nil {
-		m.Attachments = &[]AttachmentUpdate{}
+	if !m.Attachments.OK {
+		m.Attachments = omit.New([]AttachmentUpdate{})
 	}
-	newAttachments := slices.Clone(*m.Attachments)
+	newAttachments := slices.Clone(m.Attachments.Value)
 	for _, attachmentID := range attachmentIDs {
 		newAttachments = append(newAttachments, AttachmentKeep{
 			ID: attachmentID,
 		})
 	}
-	m.Attachments = &newAttachments
+	m.Attachments = omit.New(newAttachments)
 	return m
 }
 
@@ -298,11 +286,11 @@ func (m MessageUpdate) RetainAttachmentsByID(attachmentIDs ...snowflake.ID) Mess
 // optionally update its description and/or spoiler status. Use [NewAttachmentKeep] together with [AttachmentKeep.WithDescription] and/or
 // [AttachmentKeep.WithSpoiler] to build the update.
 func (m MessageUpdate) UpdateAttachment(attachment AttachmentKeep) MessageUpdate {
-	if m.Attachments == nil {
-		m.Attachments = &[]AttachmentUpdate{}
+	if !m.Attachments.OK {
+		m.Attachments = omit.New([]AttachmentUpdate{})
 	}
-	newAttachments := append(slices.Clone(*m.Attachments), attachment)
-	m.Attachments = &newAttachments
+	newAttachments := append(slices.Clone(m.Attachments.Value), attachment)
+	m.Attachments = omit.New(newAttachments)
 	return m
 }
 
