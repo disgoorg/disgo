@@ -389,7 +389,7 @@ type GatewayMessageDataResume struct {
 	// Token is the voice token of the voice connection.
 	Token string `json:"token"`
 	// SeqAck is the sequence number of the last numbered message received from the gateway.
-	SeqAck int `json:"seq"`
+	SeqAck int `json:"seq_ack"`
 }
 
 func (GatewayMessageDataResume) voiceGatewayMessageData() {}
