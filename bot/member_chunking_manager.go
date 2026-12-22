@@ -86,10 +86,10 @@ type MemberChunkingManager interface {
 	// Discord sends no more chunks for requests of the previous session:
 	// a request that got no chunks yet is sent again, the others end with [ErrMemberChunkingInterrupted].
 	HandleReady(shardID int)
-	// HandleGuildCreate handles a [gateway.EventGuildCreate] for the given guild: for a guild becoming ready, becoming available again or being joined.
-	// It requests all members of the guild if the [MemberChunkingFilter] allows it. The members only go to the cache.
-	// Presences are requested as well if the shard has the [gateway.IntentGuildPresences].
-	HandleGuildCreate(guildID snowflake.ID)
+	// HandleGuildCreate handles a [gateway.EventGuildCreate]: for a guild becoming ready, becoming available again or being joined.
+	// It requests all members of the guild if the [MemberChunkingFilter] allows it and the event does not already contain every member.
+	// The members only go to the cache. Presences are requested as well if the shard has the [gateway.IntentGuildPresences].
+	HandleGuildCreate(event gateway.EventGuildCreate)
 
 	// RequestMembers requests members ([discord.Member]) from the given guildID and userIDs.
 	// presences requests the members' presences as well and requires the [gateway.IntentGuildPresences].
@@ -302,8 +302,13 @@ func (m *memberChunkingManagerImpl) HandleReady(shardID int) {
 	}
 }
 
-func (m *memberChunkingManagerImpl) HandleGuildCreate(guildID snowflake.ID) {
+func (m *memberChunkingManagerImpl) HandleGuildCreate(event gateway.EventGuildCreate) {
+	guildID := event.ID
 	if !m.memberChunkingFilter(guildID) {
+		return
+	}
+	// small guilds can come with every member already, then there is nothing left to request
+	if event.MemberCount > 0 && len(event.Members) >= event.MemberCount {
 		return
 	}
 

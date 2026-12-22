@@ -84,7 +84,7 @@ func gatewayHandlerGuildCreate(client *bot.Client, sequenceNumber int, shardID i
 				GenericEvent: events.NewGenericEvent(client, sequenceNumber, shardID),
 			})
 		}
-		chunkGuildOnCreate(client, event.ID)
+		chunkGuildOnCreate(client, event)
 		return
 	}
 	if wasUnavailable {
@@ -99,14 +99,14 @@ func gatewayHandlerGuildCreate(client *bot.Client, sequenceNumber int, shardID i
 			Guild:        event.CacheGuild,
 		})
 	}
-	chunkGuildOnCreate(client, event.ID)
+	chunkGuildOnCreate(client, event)
 }
 
 // chunkGuildOnCreate lets the [bot.MemberChunkingManager] chunk the guild.
 // Every GUILD_CREATE replaces the guild's cached members, so it runs for ready, available and joined guilds alike.
-func chunkGuildOnCreate(client *bot.Client, guildID snowflake.ID) {
+func chunkGuildOnCreate(client *bot.Client, event gateway.EventGuildCreate) {
 	if client.MemberChunkingManager != nil {
-		client.MemberChunkingManager.HandleGuildCreate(guildID)
+		client.MemberChunkingManager.HandleGuildCreate(event)
 	}
 }
 

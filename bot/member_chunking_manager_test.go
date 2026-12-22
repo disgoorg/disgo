@@ -334,8 +334,8 @@ func TestMemberChunkingManager_GuildCreateChunksIntoCache(t *testing.T) {
 	}
 
 	// the filter keeps guild 2 from being chunked
-	m.HandleGuildCreate(2)
-	m.HandleGuildCreate(1)
+	m.HandleGuildCreate(guildCreate(2, 3))
+	m.HandleGuildCreate(guildCreate(1, 3))
 
 	sent := shard.next(t)
 	if sent.command.GuildID != 1 || sent.command.Query == nil || *sent.command.Query != "" || sent.command.Limit == nil || *sent.command.Limit != 0 {
@@ -379,4 +379,11 @@ func TestMemberChunkingManager_CancelledWhileQueuedIsNotSent(t *testing.T) {
 	shard.next(t)
 	cancel()
 	shard.none(t, 200*time.Millisecond)
+}
+
+func guildCreate(guildID snowflake.ID, memberCount int) gateway.EventGuildCreate {
+	var event gateway.EventGuildCreate
+	event.ID = guildID
+	event.MemberCount = memberCount
+	return event
 }
