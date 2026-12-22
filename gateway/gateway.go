@@ -635,6 +635,7 @@ func (g *gatewayImpl) sendHeartbeat() {
 	g.heartbeatMu.Unlock()
 	ctx, cancel := context.WithTimeout(context.Background(), timeout)
 	defer cancel()
+	g.setLastHeartbeatSent(time.Now())
 	if err := g.sendInternal(ctx, InternalCommandType, OpcodeHeartbeat, MessageDataHeartbeat(sequence)); err != nil {
 		if errors.Is(err, discord.ErrShardNotConnected) || errors.Is(err, syscall.EPIPE) {
 			return
@@ -643,7 +644,6 @@ func (g *gatewayImpl) sendHeartbeat() {
 		g.closeAndReconnect("heartbeat timeout")
 		return
 	}
-	g.setLastHeartbeatSent(time.Now())
 }
 
 func (g *gatewayImpl) identify() error {

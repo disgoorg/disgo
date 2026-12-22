@@ -593,21 +593,21 @@ func (g *gatewayImpl) sendHeartbeat(timeout time.Duration) {
 
 	nonce := time.Now().UnixMilli()
 	g.setLastNonce(nonce)
+	g.setLastHeartbeatSent(time.Now())
 	ctx, cancel := context.WithTimeout(context.Background(), timeout)
 	defer cancel()
 
-	if err := g.Send(ctx, OpcodeHeartbeat, GatewayMessageDataHeartbeat{
+	if err := g.sendInternal(ctx, OpcodeHeartbeat, GatewayMessageDataHeartbeat{
 		T:      nonce,
 		SeqAck: g.getSeq(),
 	}); err != nil {
-		if !errors.Is(err, ErrGatewayNotConnected) || errors.Is(err, syscall.EPIPE) {
+		if errors.Is(err, ErrGatewayNotConnected) || errors.Is(err, syscall.EPIPE) {
 			return
 		}
 		g.config.Logger.Error("failed to send heartbeat", slog.Any("err", err))
 		g.closeAndReconnect("heartbeat timeout")
 		return
 	}
-	g.setLastHeartbeatSent(time.Now())
 }
 
 func (g *gatewayImpl) identify() error {
