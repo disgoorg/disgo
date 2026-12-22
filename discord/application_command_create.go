@@ -3,8 +3,11 @@ package discord
 import (
 	"encoding/json/jsontext"
 	"encoding/json/v2"
+	"fmt"
 
 	"github.com/disgoorg/omit"
+
+	"github.com/disgoorg/disgo/internal/jsonhelper"
 )
 
 // ApplicationCommandCreate is used to create a new global or [Guild] [ApplicationCommand].
@@ -18,6 +21,29 @@ type ApplicationCommandCreate interface {
 	// CommandName returns the name of the command.
 	CommandName() string
 	applicationCommandCreate()
+}
+
+// unmarshalApplicationCommandCreate unmarshals the next value of dec into the concrete [ApplicationCommandCreate] type depending on its [ApplicationCommandType].
+// A missing type is a slash command, like for Discord.
+func unmarshalApplicationCommandCreate(dec *jsontext.Decoder) (ApplicationCommandCreate, error) {
+	t := ApplicationCommandTypeSlash
+	dec, err := jsonhelper.PeekField(dec, "type", &t)
+	if err != nil {
+		return nil, err
+	}
+
+	switch t {
+	case ApplicationCommandTypeSlash:
+		return unmarshalTo[SlashCommandCreate](dec)
+	case ApplicationCommandTypeUser:
+		return unmarshalTo[UserCommandCreate](dec)
+	case ApplicationCommandTypeMessage:
+		return unmarshalTo[MessageCommandCreate](dec)
+	case ApplicationCommandTypePrimaryEntryPoint:
+		return unmarshalTo[EntryPointCommandCreate](dec)
+	default:
+		return nil, fmt.Errorf("unknown application command type %d", t)
+	}
 }
 
 // SlashCommandCreate is used to create a [SlashCommand].

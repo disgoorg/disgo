@@ -116,12 +116,9 @@ type Interaction interface {
 
 // unmarshalInteraction unmarshals the next value of dec into the concrete [Interaction] type.
 func unmarshalInteraction(dec *jsontext.Decoder) (Interaction, error) {
-	data, err := dec.ReadValue()
-	if err != nil {
-		return nil, err
-	}
 	var iType InteractionType
-	if err := jsonhelper.UnmarshalField(data, "type", &iType); err != nil {
+	dec, err := jsonhelper.PeekField(dec, "type", &iType)
+	if err != nil {
 		return nil, err
 	}
 
@@ -130,32 +127,32 @@ func unmarshalInteraction(dec *jsontext.Decoder) (Interaction, error) {
 	switch iType {
 	case InteractionTypePing:
 		v := PingInteraction{}
-		err = json.Unmarshal(data, &v)
+		err = json.UnmarshalDecode(dec, &v)
 		interaction = v
 
 	case InteractionTypeApplicationCommand:
 		v := ApplicationCommandInteraction{}
-		err = json.Unmarshal(data, &v)
+		err = json.UnmarshalDecode(dec, &v)
 		interaction = v
 
 	case InteractionTypeComponent:
 		v := ComponentInteraction{}
-		err = json.Unmarshal(data, &v)
+		err = json.UnmarshalDecode(dec, &v)
 		interaction = v
 
 	case InteractionTypeAutocomplete:
 		v := AutocompleteInteraction{}
-		err = json.Unmarshal(data, &v)
+		err = json.UnmarshalDecode(dec, &v)
 		interaction = v
 
 	case InteractionTypeModalSubmit:
 		v := ModalSubmitInteraction{}
-		err = json.Unmarshal(data, &v)
+		err = json.UnmarshalDecode(dec, &v)
 		interaction = v
 
 	default:
 		v := UnknownInteraction{}
-		err = json.Unmarshal(data, &v)
+		err = json.UnmarshalDecode(dec, &v)
 		interaction = v
 	}
 	if err != nil {

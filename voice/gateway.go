@@ -851,7 +851,7 @@ func (g *gatewayImpl) parseMessage(mt int, r io.Reader) (GatewayMessage, error) 
 	var message GatewayMessage
 	switch mt {
 	case websocket.TextMessage:
-		return message, message.unmarshalFrom(jsontext.NewDecoder(r), false)
+		return message, message.UnmarshalJSONFrom(jsontext.NewDecoder(r))
 	case websocket.BinaryMessage:
 		return message, message.UnmarshalBinary(r)
 	default:

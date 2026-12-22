@@ -24,8 +24,8 @@ func GetGatewayHandlers() map[gateway.EventType]bot.GatewayEventHandler {
 }
 
 var allEventHandlers = []bot.GatewayEventHandler{
-	bot.NewGatewayEventHandler(gateway.EventTypeRaw, gatewayHandlerRaw),
 	bot.NewGatewayEventHandler(gateway.EventTypeHeartbeatAck, gatewayHandlerHeartbeatAck),
+	bot.NewGatewayEventHandler(gateway.EventTypeUnknown, gatewayHandlerUnknown),
 	bot.NewGatewayEventHandler(gateway.EventTypeReady, gatewayHandlerReady),
 	bot.NewGatewayEventHandler(gateway.EventTypeResumed, gatewayHandlerResumed),
 	bot.NewGatewayEventHandler(gateway.EventTypeRateLimited, gatewayHandlerRateLimited),

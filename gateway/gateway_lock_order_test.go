@@ -7,10 +7,10 @@ import (
 
 type lockCheckTransport struct{}
 
-func (lockCheckTransport) ReceiveMessage() (*Message, error) { return nil, nil }
-func (lockCheckTransport) WriteMessage(Message) error        { return nil }
-func (lockCheckTransport) WriteClose(int, string) error      { return nil }
-func (lockCheckTransport) Close() error                      { return nil }
+func (lockCheckTransport) ReceiveMessage() (*rawMessage, error) { return nil, nil }
+func (lockCheckTransport) WriteMessage(Message) error           { return nil }
+func (lockCheckTransport) WriteClose(int, string) error         { return nil }
+func (lockCheckTransport) Close() error                         { return nil }
 
 // lockCheckRateLimiter runs inside sendInternal, while connMu is held.
 type lockCheckRateLimiter struct {

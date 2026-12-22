@@ -51,12 +51,9 @@ type Webhook interface {
 
 // UnmarshalJSONFrom unmarshals the [unmarshalWebhook].
 func unmarshalWebhook(dec *jsontext.Decoder) (Webhook, error) {
-	data, err := dec.ReadValue()
-	if err != nil {
-		return nil, err
-	}
 	var wType WebhookType
-	if err := jsonhelper.UnmarshalField(data, "type", &wType); err != nil {
+	dec, err := jsonhelper.PeekField(dec, "type", &wType)
+	if err != nil {
 		return nil, err
 	}
 
@@ -65,22 +62,22 @@ func unmarshalWebhook(dec *jsontext.Decoder) (Webhook, error) {
 	switch wType {
 	case WebhookTypeIncoming:
 		var v IncomingWebhook
-		err = json.Unmarshal(data, &v)
+		err = json.UnmarshalDecode(dec, &v)
 		webhook = v
 
 	case WebhookTypeChannelFollower:
 		var v ChannelFollowerWebhook
-		err = json.Unmarshal(data, &v)
+		err = json.UnmarshalDecode(dec, &v)
 		webhook = v
 
 	case WebhookTypeApplication:
 		var v ApplicationWebhook
-		err = json.Unmarshal(data, &v)
+		err = json.UnmarshalDecode(dec, &v)
 		webhook = v
 
 	default:
 		var v UnknownWebhook
-		err = json.Unmarshal(data, &v)
+		err = json.UnmarshalDecode(dec, &v)
 		webhook = v
 	}
 

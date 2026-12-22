@@ -17,12 +17,9 @@ type internalSlashCommandOption interface {
 
 // UnmarshalJSONFrom unmarshals the slash command option into its concrete type based on its [ApplicationCommandOptionType].
 func unmarshalSlashCommandOption(dec *jsontext.Decoder) (internalSlashCommandOption, error) {
-	data, err := dec.ReadValue()
-	if err != nil {
-		return nil, err
-	}
 	var oType ApplicationCommandOptionType
-	if err := jsonhelper.UnmarshalField(data, "type", &oType); err != nil {
+	dec, err := jsonhelper.PeekField(dec, "type", &oType)
+	if err != nil {
 		return nil, err
 	}
 
@@ -31,17 +28,17 @@ func unmarshalSlashCommandOption(dec *jsontext.Decoder) (internalSlashCommandOpt
 	switch oType {
 	case ApplicationCommandOptionTypeSubCommand:
 		var v SlashCommandOptionSubCommand
-		err = json.Unmarshal(data, &v)
+		err = json.UnmarshalDecode(dec, &v)
 		slashCommandOption = v
 
 	case ApplicationCommandOptionTypeSubCommandGroup:
 		var v SlashCommandOptionSubCommandGroup
-		err = json.Unmarshal(data, &v)
+		err = json.UnmarshalDecode(dec, &v)
 		slashCommandOption = v
 
 	default:
 		var v SlashCommandOption
-		err = json.Unmarshal(data, &v)
+		err = json.UnmarshalDecode(dec, &v)
 		slashCommandOption = v
 	}
 	if err != nil {

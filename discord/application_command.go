@@ -74,12 +74,9 @@ type ApplicationCommand interface {
 // unmarshalApplicationCommand unmarshals the next value of dec into the concrete [ApplicationCommand] type.
 // It unmarshals the [ApplicationCommand] into the concrete type depending on its [ApplicationCommandType].
 func unmarshalApplicationCommand(dec *jsontext.Decoder) (ApplicationCommand, error) {
-	data, err := dec.ReadValue()
-	if err != nil {
-		return nil, err
-	}
 	var cType ApplicationCommandType
-	if err := jsonhelper.UnmarshalField(data, "type", &cType); err != nil {
+	dec, err := jsonhelper.PeekField(dec, "type", &cType)
+	if err != nil {
 		return nil, err
 	}
 
@@ -88,27 +85,27 @@ func unmarshalApplicationCommand(dec *jsontext.Decoder) (ApplicationCommand, err
 	switch cType {
 	case ApplicationCommandTypeSlash:
 		var v SlashCommand
-		err = json.Unmarshal(data, &v)
+		err = json.UnmarshalDecode(dec, &v)
 		applicationCommand = v
 
 	case ApplicationCommandTypeUser:
 		var v UserCommand
-		err = json.Unmarshal(data, &v)
+		err = json.UnmarshalDecode(dec, &v)
 		applicationCommand = v
 
 	case ApplicationCommandTypeMessage:
 		var v MessageCommand
-		err = json.Unmarshal(data, &v)
+		err = json.UnmarshalDecode(dec, &v)
 		applicationCommand = v
 
 	case ApplicationCommandTypePrimaryEntryPoint:
 		var v EntryPointCommand
-		err = json.Unmarshal(data, &v)
+		err = json.UnmarshalDecode(dec, &v)
 		applicationCommand = v
 
 	default:
 		var v UnknownApplicationCommand
-		err = json.Unmarshal(data, &v)
+		err = json.UnmarshalDecode(dec, &v)
 		applicationCommand = v
 	}
 

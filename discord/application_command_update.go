@@ -3,8 +3,11 @@ package discord
 import (
 	"encoding/json/jsontext"
 	"encoding/json/v2"
+	"fmt"
 
 	"github.com/disgoorg/omit"
+
+	"github.com/disgoorg/disgo/internal/jsonhelper"
 )
 
 // ApplicationCommandUpdate is used to edit a global or [Guild] [ApplicationCommand].
@@ -18,6 +21,29 @@ type ApplicationCommandUpdate interface {
 	// CommandName returns the name of the command.
 	CommandName() *string
 	applicationCommandUpdate()
+}
+
+// unmarshalApplicationCommandUpdate unmarshals the next value of dec into the concrete [ApplicationCommandUpdate] type depending on its [ApplicationCommandType].
+// A missing type is a slash command, like for Discord.
+func unmarshalApplicationCommandUpdate(dec *jsontext.Decoder) (ApplicationCommandUpdate, error) {
+	t := ApplicationCommandTypeSlash
+	dec, err := jsonhelper.PeekField(dec, "type", &t)
+	if err != nil {
+		return nil, err
+	}
+
+	switch t {
+	case ApplicationCommandTypeSlash:
+		return unmarshalTo[SlashCommandUpdate](dec)
+	case ApplicationCommandTypeUser:
+		return unmarshalTo[UserCommandUpdate](dec)
+	case ApplicationCommandTypeMessage:
+		return unmarshalTo[MessageCommandUpdate](dec)
+	case ApplicationCommandTypePrimaryEntryPoint:
+		return unmarshalTo[EntryPointCommandUpdate](dec)
+	default:
+		return nil, fmt.Errorf("unknown application command type %d", t)
+	}
 }
 
 // SlashCommandUpdate is used to edit a [SlashCommand].

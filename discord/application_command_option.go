@@ -1,6 +1,7 @@
 package discord
 
 import (
+	"bytes"
 	"encoding/json/jsontext"
 	"encoding/json/v2"
 
@@ -58,12 +59,9 @@ type ApplicationCommandOption interface {
 // unmarshalApplicationCommandOption unmarshals the next value of dec into the concrete [ApplicationCommandOption] type.
 // It unmarshals the [ApplicationCommandOption] into the concrete type depending on its [ApplicationCommandOptionType].
 func unmarshalApplicationCommandOption(dec *jsontext.Decoder) (ApplicationCommandOption, error) {
-	data, err := dec.ReadValue()
-	if err != nil {
-		return nil, err
-	}
 	var oType ApplicationCommandOptionType
-	if err := jsonhelper.UnmarshalField(data, "type", &oType); err != nil {
+	dec, err := jsonhelper.PeekField(dec, "type", &oType)
+	if err != nil {
 		return nil, err
 	}
 
@@ -72,62 +70,62 @@ func unmarshalApplicationCommandOption(dec *jsontext.Decoder) (ApplicationComman
 	switch oType {
 	case ApplicationCommandOptionTypeSubCommand:
 		var v ApplicationCommandOptionSubCommand
-		err = json.Unmarshal(data, &v)
+		err = json.UnmarshalDecode(dec, &v)
 		applicationCommandOption = v
 
 	case ApplicationCommandOptionTypeSubCommandGroup:
 		var v ApplicationCommandOptionSubCommandGroup
-		err = json.Unmarshal(data, &v)
+		err = json.UnmarshalDecode(dec, &v)
 		applicationCommandOption = v
 
 	case ApplicationCommandOptionTypeString:
 		var v ApplicationCommandOptionString
-		err = json.Unmarshal(data, &v)
+		err = json.UnmarshalDecode(dec, &v)
 		applicationCommandOption = v
 
 	case ApplicationCommandOptionTypeInt:
 		var v ApplicationCommandOptionInt
-		err = json.Unmarshal(data, &v)
+		err = json.UnmarshalDecode(dec, &v)
 		applicationCommandOption = v
 
 	case ApplicationCommandOptionTypeBool:
 		var v ApplicationCommandOptionBool
-		err = json.Unmarshal(data, &v)
+		err = json.UnmarshalDecode(dec, &v)
 		applicationCommandOption = v
 
 	case ApplicationCommandOptionTypeUser:
 		var v ApplicationCommandOptionUser
-		err = json.Unmarshal(data, &v)
+		err = json.UnmarshalDecode(dec, &v)
 		applicationCommandOption = v
 
 	case ApplicationCommandOptionTypeChannel:
 		var v ApplicationCommandOptionChannel
-		err = json.Unmarshal(data, &v)
+		err = json.UnmarshalDecode(dec, &v)
 		applicationCommandOption = v
 
 	case ApplicationCommandOptionTypeRole:
 		var v ApplicationCommandOptionRole
-		err = json.Unmarshal(data, &v)
+		err = json.UnmarshalDecode(dec, &v)
 		applicationCommandOption = v
 
 	case ApplicationCommandOptionTypeMentionable:
 		var v ApplicationCommandOptionMentionable
-		err = json.Unmarshal(data, &v)
+		err = json.UnmarshalDecode(dec, &v)
 		applicationCommandOption = v
 
 	case ApplicationCommandOptionTypeFloat:
 		var v ApplicationCommandOptionFloat
-		err = json.Unmarshal(data, &v)
+		err = json.UnmarshalDecode(dec, &v)
 		applicationCommandOption = v
 
 	case ApplicationCommandOptionTypeAttachment:
 		var v ApplicationCommandOptionAttachment
-		err = json.Unmarshal(data, &v)
+		err = json.UnmarshalDecode(dec, &v)
 		applicationCommandOption = v
 
 	default:
 		var v UnknownApplicationCommandOption
-		err = json.Unmarshal(data, &v)
+		err = json.UnmarshalDecode(dec, &v)
 		applicationCommandOption = v
 	}
 
@@ -673,6 +671,24 @@ type ApplicationCommandOptionChoice interface {
 	ChoiceName() string
 
 	applicationCommandOptionChoice()
+}
+
+// unmarshalApplicationCommandOptionChoice unmarshals the next value of dec into the concrete [ApplicationCommandOptionChoice] type depending on its value.
+// JSON does not tell whole floats from integers, so those become an [ApplicationCommandOptionChoiceInt].
+func unmarshalApplicationCommandOptionChoice(dec *jsontext.Decoder) (ApplicationCommandOptionChoice, error) {
+	var value jsontext.Value
+	dec, err := jsonhelper.PeekField(dec, "value", &value)
+	if err != nil {
+		return nil, err
+	}
+	switch {
+	case value.Kind() == '"':
+		return unmarshalTo[ApplicationCommandOptionChoiceString](dec)
+	case bytes.ContainsAny(value, ".eE"):
+		return unmarshalTo[ApplicationCommandOptionChoiceFloat](dec)
+	default:
+		return unmarshalTo[ApplicationCommandOptionChoiceInt](dec)
+	}
 }
 
 var _ ApplicationCommandOptionChoice = (*ApplicationCommandOptionChoiceInt)(nil)

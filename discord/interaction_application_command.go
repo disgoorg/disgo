@@ -3,6 +3,7 @@ package discord
 import (
 	"encoding/json/jsontext"
 	"encoding/json/v2"
+	"errors"
 
 	"github.com/disgoorg/snowflake/v2"
 
@@ -25,55 +26,20 @@ type ApplicationCommandInteraction struct {
 func (i *ApplicationCommandInteraction) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	var interaction struct {
 		rawInteraction
-		Data jsontext.Value `json:"data"`
+		Data ApplicationCommandInteractionData `json:"data"`
 	}
-	if err := json.UnmarshalDecode(dec, &interaction); err != nil {
+	if err := json.UnmarshalDecode(dec, &interaction, UnmarshalOptions); err != nil {
 		return err
 	}
-
-	var cType ApplicationCommandType
-	if err := jsonhelper.UnmarshalField(interaction.Data, "type", &cType); err != nil {
-		return err
+	if interaction.Data == nil {
+		return errors.New("interaction has no data")
 	}
-
-	var (
-		interactionData ApplicationCommandInteractionData
-		err             error
-	)
-	switch cType {
-	case ApplicationCommandTypeSlash:
-		v := SlashCommandInteractionData{}
-		err = json.Unmarshal(interaction.Data, &v)
-		interactionData = v
-
-	case ApplicationCommandTypeUser:
-		v := UserCommandInteractionData{}
-		err = json.Unmarshal(interaction.Data, &v)
-		interactionData = v
-
-	case ApplicationCommandTypeMessage:
-		v := MessageCommandInteractionData{}
-		err = json.Unmarshal(interaction.Data, &v)
-		interactionData = v
-		if interaction.GuildID != nil {
-			for id := range v.Resolved.Messages {
-				msg := v.Resolved.Messages[id]
-				msg.GuildID = interaction.GuildID
-				v.Resolved.Messages[id] = msg
-			}
+	if v, ok := interaction.Data.(MessageCommandInteractionData); ok && interaction.GuildID != nil {
+		for id := range v.Resolved.Messages {
+			msg := v.Resolved.Messages[id]
+			msg.GuildID = interaction.GuildID
+			v.Resolved.Messages[id] = msg
 		}
-	case ApplicationCommandTypePrimaryEntryPoint:
-		v := EntryPointCommandInteractionData{}
-		err = json.Unmarshal(interaction.Data, &v)
-		interactionData = v
-
-	default:
-		v := UnknownApplicationCommandInteractionData{}
-		err = json.Unmarshal(interaction.Data, &v)
-		interactionData = v
-	}
-	if err != nil {
-		return err
 	}
 
 	i.id = interaction.ID
@@ -97,7 +63,7 @@ func (i *ApplicationCommandInteraction) UnmarshalJSONFrom(dec *jsontext.Decoder)
 		i.member.GuildID = *i.guildID
 	}
 
-	i.Data = interactionData
+	i.Data = interaction.Data
 	return nil
 }
 
@@ -176,6 +142,28 @@ type ApplicationCommandInteractionData interface {
 	GuildID() *snowflake.ID
 
 	applicationCommandInteractionData()
+}
+
+// unmarshalApplicationCommandInteractionData unmarshals the next value of dec into the concrete [ApplicationCommandInteractionData] type depending on its [ApplicationCommandType].
+func unmarshalApplicationCommandInteractionData(dec *jsontext.Decoder) (ApplicationCommandInteractionData, error) {
+	var t ApplicationCommandType
+	dec, err := jsonhelper.PeekField(dec, "type", &t)
+	if err != nil {
+		return nil, err
+	}
+
+	switch t {
+	case ApplicationCommandTypeSlash:
+		return unmarshalTo[SlashCommandInteractionData](dec)
+	case ApplicationCommandTypeUser:
+		return unmarshalTo[UserCommandInteractionData](dec)
+	case ApplicationCommandTypeMessage:
+		return unmarshalTo[MessageCommandInteractionData](dec)
+	case ApplicationCommandTypePrimaryEntryPoint:
+		return unmarshalTo[EntryPointCommandInteractionData](dec)
+	default:
+		return unmarshalTo[UnknownApplicationCommandInteractionData](dec)
+	}
 }
 
 type rawSlashCommandInteractionData struct {

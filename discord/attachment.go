@@ -1,11 +1,13 @@
 package discord
 
 import (
+	"encoding/json/jsontext"
 	"time"
 
 	"github.com/disgoorg/snowflake/v2"
 
 	"github.com/disgoorg/disgo/internal/flags"
+	"github.com/disgoorg/disgo/internal/jsonhelper"
 )
 
 // Attachment is a file attached to a [Message].
@@ -118,6 +120,19 @@ func (f AttachmentFlags) Missing(bits ...AttachmentFlags) bool {
 // See: https://discord.com/developers/docs/resources/message#attachment-object-attachment-request-structure
 type AttachmentUpdate interface {
 	attachmentUpdate()
+}
+
+// unmarshalAttachmentUpdate unmarshals the next value of dec into an [AttachmentKeep] if its id is a snowflake string, or an [AttachmentCreate] if it is a number.
+func unmarshalAttachmentUpdate(dec *jsontext.Decoder) (AttachmentUpdate, error) {
+	var id jsontext.Value
+	dec, err := jsonhelper.PeekField(dec, "id", &id)
+	if err != nil {
+		return nil, err
+	}
+	if id.Kind() == '"' {
+		return unmarshalTo[AttachmentKeep](dec)
+	}
+	return unmarshalTo[AttachmentCreate](dec)
 }
 
 // NewAttachmentKeep returns a new [AttachmentKeep] with the provided ID and no other fields set.

@@ -1,5 +1,14 @@
 package discord
 
+import (
+	"bytes"
+	"encoding/json/jsontext"
+	"encoding/json/v2"
+	"fmt"
+
+	"github.com/disgoorg/disgo/internal/jsonhelper"
+)
+
 // InteractionResponseType is the type of an [InteractionResponse] (interaction callback type), indicating whether it's responding immediately or deferring to edit your response later.
 //
 // See: https://discord.com/developers/docs/interactions/receiving-and-responding#interaction-response-object-interaction-callback-type
@@ -48,6 +57,41 @@ type InteractionResponse struct {
 	Data InteractionResponseData `json:"data,omitzero"`
 }
 
+// UnmarshalJSONFrom unmarshals the [InteractionResponse] and its data into the [InteractionResponseData] type matching its [InteractionResponseType].
+// Data is nil if there is none or the type does not use it.
+func (r *InteractionResponse) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
+	var response struct {
+		Type InteractionResponseType `json:"type"`
+		Data jsontext.Value          `json:"data"`
+	}
+	if err := json.UnmarshalDecode(dec, &response); err != nil {
+		return err
+	}
+
+	*r = InteractionResponse{Type: response.Type}
+	if len(response.Data) == 0 || response.Data.Kind() == 'n' {
+		return nil
+	}
+
+	dataDec := jsontext.NewDecoder(bytes.NewBuffer(response.Data), dec.Options())
+	var err error
+	switch response.Type {
+	case InteractionResponseTypeCreateMessage, InteractionResponseTypeDeferredCreateMessage:
+		r.Data, err = unmarshalTo[MessageCreate](dataDec)
+	case InteractionResponseTypeUpdateMessage, InteractionResponseTypeDeferredUpdateMessage:
+		r.Data, err = unmarshalTo[MessageUpdate](dataDec)
+	case InteractionResponseTypeAutocompleteResult:
+		r.Data, err = unmarshalTo[AutocompleteResult](dataDec)
+	case InteractionResponseTypeModal:
+		r.Data, err = unmarshalTo[ModalCreate](dataDec)
+	case InteractionResponseTypeAcknowledge, InteractionResponseTypePong, InteractionResponseTypeLaunchActivity:
+		// These have no data.
+	default:
+		return fmt.Errorf("unknown interaction response type %d", response.Type)
+	}
+	return err
+}
+
 // ToBody returns the [InteractionResponse] ready for body.
 func (r InteractionResponse) ToBody() (any, error) {
 	if v, ok := r.Data.(InteractionResponseCreator); ok {
@@ -79,6 +123,13 @@ type AutocompleteResult struct {
 	Choices []AutocompleteChoice `json:"choices"`
 }
 
+// UnmarshalJSONFrom unmarshals the [AutocompleteResult], decoding its choices.
+func (r *AutocompleteResult) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
+	type autocompleteResult AutocompleteResult
+	*r = AutocompleteResult{}
+	return json.UnmarshalDecode(dec, (*autocompleteResult)(r), UnmarshalOptions)
+}
+
 func (AutocompleteResult) interactionCallbackData() {}
 
 // AutocompleteChoice is an application command option choice returned in an [AutocompleteResult].
@@ -90,6 +141,24 @@ type AutocompleteChoice interface {
 	ChoiceName() string
 
 	autoCompleteChoice()
+}
+
+// unmarshalAutocompleteChoice unmarshals the next value of dec into the concrete [AutocompleteChoice] type depending on its value.
+// JSON does not tell whole floats from integers, so those become an [AutocompleteChoiceInt].
+func unmarshalAutocompleteChoice(dec *jsontext.Decoder) (AutocompleteChoice, error) {
+	var value jsontext.Value
+	dec, err := jsonhelper.PeekField(dec, "value", &value)
+	if err != nil {
+		return nil, err
+	}
+	switch {
+	case value.Kind() == '"':
+		return unmarshalTo[AutocompleteChoiceString](dec)
+	case bytes.ContainsAny(value, ".eE"):
+		return unmarshalTo[AutocompleteChoiceFloat](dec)
+	default:
+		return unmarshalTo[AutocompleteChoiceInt](dec)
+	}
 }
 
 // AutocompleteChoiceString is an [AutocompleteChoice] with a string value.

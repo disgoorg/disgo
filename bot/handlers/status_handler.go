@@ -11,17 +11,17 @@ import (
 	"github.com/disgoorg/disgo/voice"
 )
 
-func gatewayHandlerRaw(client *bot.Client, sequenceNumber int, shardID int, event gateway.EventRaw) {
-	client.EventManager.DispatchEvent(&events.Raw{
-		GenericEvent: events.NewGenericEvent(client, sequenceNumber, shardID),
-		EventRaw:     event,
-	})
-}
-
 func gatewayHandlerHeartbeatAck(client *bot.Client, sequenceNumber int, shardID int, event gateway.EventHeartbeatAck) {
 	client.EventManager.DispatchEvent(&events.HeartbeatAck{
 		GenericEvent:      events.NewGenericEvent(client, sequenceNumber, shardID),
 		EventHeartbeatAck: event,
+	})
+}
+
+func gatewayHandlerUnknown(client *bot.Client, sequenceNumber int, shardID int, event gateway.EventUnknown) {
+	client.EventManager.DispatchEvent(&events.Unknown{
+		GenericEvent: events.NewGenericEvent(client, sequenceNumber, shardID),
+		EventUnknown: event,
 	})
 }
 

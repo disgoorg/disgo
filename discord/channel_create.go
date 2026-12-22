@@ -3,8 +3,11 @@ package discord
 import (
 	"encoding/json/jsontext"
 	"encoding/json/v2"
+	"fmt"
 
 	"github.com/disgoorg/snowflake/v2"
+
+	"github.com/disgoorg/disgo/internal/jsonhelper"
 )
 
 // ChannelCreate is the interface implemented by all channel create payloads.
@@ -21,6 +24,34 @@ type ChannelCreate interface {
 type GuildChannelCreate interface {
 	ChannelCreate
 	guildChannelCreate()
+}
+
+// unmarshalChannelCreate unmarshals the next value of dec into the concrete [ChannelCreate] type depending on its [ChannelType].
+func unmarshalChannelCreate(dec *jsontext.Decoder) (ChannelCreate, error) {
+	var t ChannelType
+	dec, err := jsonhelper.PeekField(dec, "type", &t)
+	if err != nil {
+		return nil, err
+	}
+
+	switch t {
+	case ChannelTypeGuildText:
+		return unmarshalTo[GuildTextChannelCreate](dec)
+	case ChannelTypeGuildVoice:
+		return unmarshalTo[GuildVoiceChannelCreate](dec)
+	case ChannelTypeGuildCategory:
+		return unmarshalTo[GuildCategoryChannelCreate](dec)
+	case ChannelTypeGuildNews:
+		return unmarshalTo[GuildNewsChannelCreate](dec)
+	case ChannelTypeGuildStageVoice:
+		return unmarshalTo[GuildStageVoiceChannelCreate](dec)
+	case ChannelTypeGuildForum:
+		return unmarshalTo[GuildForumChannelCreate](dec)
+	case ChannelTypeGuildMedia:
+		return unmarshalTo[GuildMediaChannelCreate](dec)
+	default:
+		return nil, fmt.Errorf("unknown channel type %d", t)
+	}
 }
 
 var (

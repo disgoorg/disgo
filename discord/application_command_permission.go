@@ -55,12 +55,9 @@ func (p *ApplicationCommandPermissions) UnmarshalJSONFrom(dec *jsontext.Decoder)
 
 // unmarshalApplicationCommandPermission unmarshals the next value of dec into the concrete [ApplicationCommandPermission] type.
 func unmarshalApplicationCommandPermission(dec *jsontext.Decoder) (ApplicationCommandPermission, error) {
-	data, err := dec.ReadValue()
-	if err != nil {
-		return nil, err
-	}
 	var pType ApplicationCommandPermissionType
-	if err := jsonhelper.UnmarshalField(data, "type", &pType); err != nil {
+	dec, err := jsonhelper.PeekField(dec, "type", &pType)
+	if err != nil {
 		return nil, err
 	}
 
@@ -69,22 +66,22 @@ func unmarshalApplicationCommandPermission(dec *jsontext.Decoder) (ApplicationCo
 	switch pType {
 	case ApplicationCommandPermissionTypeRole:
 		var v ApplicationCommandPermissionRole
-		err = json.Unmarshal(data, &v)
+		err = json.UnmarshalDecode(dec, &v)
 		applicationCommandPermission = v
 
 	case ApplicationCommandPermissionTypeUser:
 		var v ApplicationCommandPermissionUser
-		err = json.Unmarshal(data, &v)
+		err = json.UnmarshalDecode(dec, &v)
 		applicationCommandPermission = v
 
 	case ApplicationCommandPermissionTypeChannel:
 		var v ApplicationCommandPermissionChannel
-		err = json.Unmarshal(data, &v)
+		err = json.UnmarshalDecode(dec, &v)
 		applicationCommandPermission = v
 
 	default:
 		var v UnknownApplicationCommandPermission
-		err = json.Unmarshal(data, &v)
+		err = json.UnmarshalDecode(dec, &v)
 		applicationCommandPermission = v
 	}
 

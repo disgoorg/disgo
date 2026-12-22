@@ -3,6 +3,7 @@ package discord
 import (
 	"encoding/json/jsontext"
 	"encoding/json/v2"
+	"errors"
 
 	"github.com/disgoorg/snowflake/v2"
 
@@ -27,65 +28,14 @@ type ComponentInteraction struct {
 func (i *ComponentInteraction) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	var interaction struct {
 		rawInteraction
-		Data    jsontext.Value `json:"data"`
-		Message Message        `json:"message"`
+		Data    ComponentInteractionData `json:"data"`
+		Message Message                  `json:"message"`
 	}
-	if err := json.UnmarshalDecode(dec, &interaction); err != nil {
+	if err := json.UnmarshalDecode(dec, &interaction, UnmarshalOptions); err != nil {
 		return err
 	}
-
-	var cType ComponentType
-	if err := jsonhelper.UnmarshalField(interaction.Data, "component_type", &cType); err != nil {
-		return err
-	}
-
-	var (
-		interactionData ComponentInteractionData
-		err             error
-	)
-	switch cType {
-	case ComponentTypeButton:
-		var v ButtonInteractionData
-		err = json.Unmarshal(interaction.Data, &v)
-		interactionData = v
-
-	case ComponentTypeMenuActionItem:
-		var v MenuActionItemInteractionData
-		err = json.Unmarshal(interaction.Data, &v)
-		interactionData = v
-
-	case ComponentTypeStringSelectMenu:
-		var v StringSelectMenuInteractionData
-		err = json.Unmarshal(interaction.Data, &v)
-		interactionData = v
-
-	case ComponentTypeUserSelectMenu:
-		var v UserSelectMenuInteractionData
-		err = json.Unmarshal(interaction.Data, &v)
-		interactionData = v
-
-	case ComponentTypeRoleSelectMenu:
-		var v RoleSelectMenuInteractionData
-		err = json.Unmarshal(interaction.Data, &v)
-		interactionData = v
-
-	case ComponentTypeMentionableSelectMenu:
-		var v MentionableSelectMenuInteractionData
-		err = json.Unmarshal(interaction.Data, &v)
-		interactionData = v
-
-	case ComponentTypeChannelSelectMenu:
-		var v ChannelSelectMenuInteractionData
-		err = json.Unmarshal(interaction.Data, &v)
-		interactionData = v
-
-	default:
-		v := UnknownComponentInteractionData{}
-		err = json.Unmarshal(interaction.Data, &v)
-		interactionData = v
-	}
-	if err != nil {
-		return err
+	if interaction.Data == nil {
+		return errors.New("interaction has no data")
 	}
 
 	i.id = interaction.ID
@@ -109,7 +59,7 @@ func (i *ComponentInteraction) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 		i.member.GuildID = *i.guildID
 	}
 
-	i.Data = interactionData
+	i.Data = interaction.Data
 	i.Message = interaction.Message
 	i.Message.GuildID = i.guildID
 	return nil
@@ -215,6 +165,34 @@ type ComponentInteractionData interface {
 	componentInteractionData()
 }
 
+// unmarshalComponentInteractionData unmarshals the next value of dec into the concrete [ComponentInteractionData] type depending on its [ComponentType].
+func unmarshalComponentInteractionData(dec *jsontext.Decoder) (ComponentInteractionData, error) {
+	var t ComponentType
+	dec, err := jsonhelper.PeekField(dec, "component_type", &t)
+	if err != nil {
+		return nil, err
+	}
+
+	switch t {
+	case ComponentTypeButton:
+		return unmarshalTo[ButtonInteractionData](dec)
+	case ComponentTypeMenuActionItem:
+		return unmarshalTo[MenuActionItemInteractionData](dec)
+	case ComponentTypeStringSelectMenu:
+		return unmarshalTo[StringSelectMenuInteractionData](dec)
+	case ComponentTypeUserSelectMenu:
+		return unmarshalTo[UserSelectMenuInteractionData](dec)
+	case ComponentTypeRoleSelectMenu:
+		return unmarshalTo[RoleSelectMenuInteractionData](dec)
+	case ComponentTypeMentionableSelectMenu:
+		return unmarshalTo[MentionableSelectMenuInteractionData](dec)
+	case ComponentTypeChannelSelectMenu:
+		return unmarshalTo[ChannelSelectMenuInteractionData](dec)
+	default:
+		return unmarshalTo[UnknownComponentInteractionData](dec)
+	}
+}
+
 type rawButtonInteractionData struct {
 	ComponentType ComponentType `json:"component_type"`
 	Custom        string        `json:"custom_id"`
@@ -240,7 +218,8 @@ func (d *ButtonInteractionData) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 // MarshalJSONTo marshals the [ButtonInteractionData].
 func (d *ButtonInteractionData) MarshalJSONTo(enc *jsontext.Encoder) error {
 	return json.MarshalEncode(enc, rawButtonInteractionData{
-		Custom: d.customID,
+		ComponentType: d.Type(),
+		Custom:        d.customID,
 	})
 }
 

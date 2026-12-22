@@ -210,12 +210,9 @@ type GuildAudioChannel interface {
 // UnmarshalJSONFrom unmarshals the JSON into the concrete [Channel] type matching its [ChannelType].
 // Unknown channel types are unmarshalled into an [UnknownChannel].
 func unmarshalChannel(dec *jsontext.Decoder) (Channel, error) {
-	data, err := dec.ReadValue()
-	if err != nil {
-		return nil, err
-	}
 	var cType ChannelType
-	if err := jsonhelper.UnmarshalField(data, "type", &cType); err != nil {
+	dec, err := jsonhelper.PeekField(dec, "type", &cType)
+	if err != nil {
 		return nil, err
 	}
 
@@ -224,57 +221,57 @@ func unmarshalChannel(dec *jsontext.Decoder) (Channel, error) {
 	switch cType {
 	case ChannelTypeGuildText:
 		var v GuildTextChannel
-		err = json.Unmarshal(data, &v)
+		err = json.UnmarshalDecode(dec, &v)
 		channel = v
 
 	case ChannelTypeDM:
 		var v DMChannel
-		err = json.Unmarshal(data, &v)
+		err = json.UnmarshalDecode(dec, &v)
 		channel = v
 
 	case ChannelTypeGuildVoice:
 		var v GuildVoiceChannel
-		err = json.Unmarshal(data, &v)
+		err = json.UnmarshalDecode(dec, &v)
 		channel = v
 
 	case ChannelTypeGroupDM:
 		var v GroupDMChannel
-		err = json.Unmarshal(data, &v)
+		err = json.UnmarshalDecode(dec, &v)
 		channel = v
 
 	case ChannelTypeGuildCategory:
 		var v GuildCategoryChannel
-		err = json.Unmarshal(data, &v)
+		err = json.UnmarshalDecode(dec, &v)
 		channel = v
 
 	case ChannelTypeGuildNews:
 		var v GuildNewsChannel
-		err = json.Unmarshal(data, &v)
+		err = json.UnmarshalDecode(dec, &v)
 		channel = v
 
 	case ChannelTypeGuildNewsThread, ChannelTypeGuildPublicThread, ChannelTypeGuildPrivateThread:
 		var v GuildThread
-		err = json.Unmarshal(data, &v)
+		err = json.UnmarshalDecode(dec, &v)
 		channel = v
 
 	case ChannelTypeGuildStageVoice:
 		var v GuildStageVoiceChannel
-		err = json.Unmarshal(data, &v)
+		err = json.UnmarshalDecode(dec, &v)
 		channel = v
 
 	case ChannelTypeGuildForum:
 		var v GuildForumChannel
-		err = json.Unmarshal(data, &v)
+		err = json.UnmarshalDecode(dec, &v)
 		channel = v
 
 	case ChannelTypeGuildMedia:
 		var v GuildMediaChannel
-		err = json.Unmarshal(data, &v)
+		err = json.UnmarshalDecode(dec, &v)
 		channel = v
 
 	default:
 		var v UnknownChannel
-		err = json.Unmarshal(data, &v)
+		err = json.UnmarshalDecode(dec, &v)
 		channel = v
 	}
 

@@ -31,10 +31,27 @@ var UnmarshalOptions = json.WithUnmarshalers(json.JoinUnmarshalers(
 	unmarshalWith(unmarshalWebhook),
 	unmarshalWith(unmarshalSlashCommandOption),
 	unmarshalWith(unmarshalAutocompleteOption),
+	unmarshalWith(unmarshalApplicationCommandInteractionData),
+	unmarshalWith(unmarshalComponentInteractionData),
+
+	// Interfaces which are only sent to Discord.
+	unmarshalWith(unmarshalApplicationCommandCreate),
+	unmarshalWith(unmarshalApplicationCommandUpdate),
+	unmarshalWith(unmarshalApplicationCommandOptionChoice),
+	unmarshalWith(unmarshalAutocompleteChoice),
+	unmarshalWith(unmarshalChannelCreate),
+	unmarshalWith(unmarshalThreadCreate),
+	unmarshalWith(unmarshalPermissionOverwriteUpdate),
+	unmarshalWith(unmarshalAttachmentUpdate),
 
 	// Narrower interfaces, which error if the JSON is a different kind of the type.
 	unmarshalAs[GuildChannel](unmarshalChannel),
 	unmarshalAs[MessageChannel](unmarshalChannel),
+	unmarshalAs[GuildMessageChannel](unmarshalChannel),
+	unmarshalAs[GuildAudioChannel](unmarshalChannel),
+	unmarshalAs[GuildChannelCreate](unmarshalChannelCreate),
+	unmarshalAs[ContextCommandInteractionData](unmarshalApplicationCommandInteractionData),
+	unmarshalAs[SelectMenuInteractionData](unmarshalComponentInteractionData),
 
 	// Component interfaces. Components that do not fit where they are used are dropped instead of failing,
 	// so a component Discord adds somewhere new does not break decoding the whole message.
@@ -53,6 +70,13 @@ var UnmarshalOptions = json.WithUnmarshalers(json.JoinUnmarshalers(
 	unmarshalComponentAs[CollapsibleSubComponent](),
 	unmarshalComponentAs[LabelSubComponent](),
 ))
+
+// unmarshalTo unmarshals the next value of dec into a new T.
+func unmarshalTo[T any](dec *jsontext.Decoder) (T, error) {
+	var v T
+	err := json.UnmarshalDecode(dec, &v)
+	return v, err
+}
 
 // unmarshalWith returns an unmarshaler for the interface I which decodes it with decode.
 // JSON null leaves the interface nil.

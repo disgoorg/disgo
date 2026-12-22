@@ -57,25 +57,19 @@ func (t CompressionType) String() string {
 	return string(t)
 }
 
-func newTransport(typ CompressionType, conn *websocket.Conn, logger *slog.Logger, keepRawD bool) transport {
+func newTransport(typ CompressionType, conn *websocket.Conn, logger *slog.Logger) transport {
 	switch typ {
 	case CompressionZlibStream:
-		t := newZlibStreamTransport(conn, logger)
-		t.keepRawD = keepRawD
-		return t
+		return newZlibStreamTransport(conn, logger)
 	case CompressionZstdStream:
-		t := newZstdStreamTransport(conn, logger)
-		t.keepRawD = keepRawD
-		return t
+		return newZstdStreamTransport(conn, logger)
 	default:
 		// zlibPayloadTransport supports both compressed (using zlib)
 		// and uncompressed payloads
 		//
 		// The identify payload will state whether (some) payloads
 		// will be compressed or not
-		t := newZlibPayloadTransport(conn, logger)
-		t.keepRawD = keepRawD
-		return t
+		return newZlibPayloadTransport(conn, logger)
 	}
 }
 
@@ -87,8 +81,8 @@ var syncFlush = []byte{0x00, 0x00, 0xff, 0xff}
 //   - [zlibStreamTransport]: for connections using zlib-stream compression.
 //   - [zlibPayloadTransport]: for connections using zlib payload compression or no compression.
 type transport interface {
-	// ReceiveMessage returns the complete received [Message]. [Message] will be nil if it failed to parse it
-	ReceiveMessage() (*Message, error)
+	// ReceiveMessage returns the complete received [rawMessage]. [rawMessage] will be nil if it failed to parse it
+	ReceiveMessage() (*rawMessage, error)
 	// WriteMessage writes a byte message to the underlying connection
 	WriteMessage(message Message) error
 	// WriteClose writes a close message to the underlying connection
@@ -101,8 +95,6 @@ type baseTransport struct {
 	conn   *websocket.Conn
 	logger *slog.Logger
 	closed atomic.Bool
-	// keepRawD is whether received messages keep [Message.RawD], which is only needed for [EventRaw].
-	keepRawD bool
 	// decoder is reused for messages, so its buffer is not allocated for every message.
 	// It is dropped after large messages, so the buffer of a large GUILD_CREATE is not kept around.
 	decoder *jsontext.Decoder
@@ -131,7 +123,7 @@ func (c *countingReader) Read(p []byte) (int, error) {
 	return n, err
 }
 
-func (t *baseTransport) parseMessage(r io.Reader) (*Message, error) {
+func (t *baseTransport) parseMessage(r io.Reader) (*rawMessage, error) {
 	if t.logger.Enabled(context.Background(), slog.LevelDebug) {
 		buff := new(bytes.Buffer)
 		r = io.TeeReader(r, buff)
@@ -152,8 +144,8 @@ func (t *baseTransport) parseMessage(r io.Reader) (*Message, error) {
 	} else {
 		t.decoder.Reset(&t.counter)
 	}
-	var message Message
-	err := message.unmarshalFrom(t.decoder, t.keepRawD)
+	var message rawMessage
+	err := json.UnmarshalDecode(t.decoder, &message)
 	t.counter.r = nil
 	if t.counter.n > maxReusedDecoderSize {
 		t.decoder = nil
@@ -231,7 +223,7 @@ func newZstdStreamTransport(conn *websocket.Conn, logger *slog.Logger) *zstdStre
 	}
 }
 
-func (t *zstdStreamTransport) ReceiveMessage() (*Message, error) {
+func (t *zstdStreamTransport) ReceiveMessage() (*rawMessage, error) {
 	mt, data, err := t.conn.ReadMessage()
 	if err != nil {
 		return nil, err
@@ -295,7 +287,7 @@ func isFrameEnd(data []byte) bool {
 	return bytes.Equal(data[len(data)-4:], syncFlush)
 }
 
-func (t *zlibStreamTransport) ReceiveMessage() (*Message, error) {
+func (t *zlibStreamTransport) ReceiveMessage() (*rawMessage, error) {
 	for {
 		mt, data, err := t.conn.ReadMessage()
 		if err != nil {
@@ -352,7 +344,7 @@ func newZlibPayloadTransport(conn *websocket.Conn, logger *slog.Logger) *zlibPay
 	}
 }
 
-func (t *zlibPayloadTransport) ReceiveMessage() (*Message, error) {
+func (t *zlibPayloadTransport) ReceiveMessage() (*rawMessage, error) {
 	mt, r, err := t.conn.NextReader()
 	if err != nil {
 		return nil, err

@@ -74,12 +74,9 @@ type Integration interface {
 // UnmarshalJSONFrom unmarshals the [Integration] into its concrete type based on its [IntegrationType].
 // Unknown types are unmarshalled into an [UnknownIntegration].
 func unmarshalIntegration(dec *jsontext.Decoder) (Integration, error) {
-	data, err := dec.ReadValue()
-	if err != nil {
-		return nil, err
-	}
 	var cType IntegrationType
-	if err := jsonhelper.UnmarshalField(data, "type", &cType); err != nil {
+	dec, err := jsonhelper.PeekField(dec, "type", &cType)
+	if err != nil {
 		return nil, err
 	}
 
@@ -88,27 +85,27 @@ func unmarshalIntegration(dec *jsontext.Decoder) (Integration, error) {
 	switch cType {
 	case IntegrationTypeTwitch:
 		var v TwitchIntegration
-		err = json.Unmarshal(data, &v)
+		err = json.UnmarshalDecode(dec, &v)
 		integration = v
 
 	case IntegrationTypeYouTube:
 		var v YouTubeIntegration
-		err = json.Unmarshal(data, &v)
+		err = json.UnmarshalDecode(dec, &v)
 		integration = v
 
 	case IntegrationTypeBot:
 		var v BotIntegration
-		err = json.Unmarshal(data, &v)
+		err = json.UnmarshalDecode(dec, &v)
 		integration = v
 
 	case IntegrationTypeGuildSubscription:
 		var v GuildSubscriptionIntegration
-		err = json.Unmarshal(data, &v)
+		err = json.UnmarshalDecode(dec, &v)
 		integration = v
 
 	default:
 		var v UnknownIntegration
-		err = json.Unmarshal(data, &v)
+		err = json.UnmarshalDecode(dec, &v)
 		integration = v
 	}
 

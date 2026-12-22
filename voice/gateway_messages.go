@@ -20,72 +20,30 @@ type GatewayMessage struct {
 	Op Opcode `json:"op"`
 	// D is the parsed [GatewayMessageData] of the message.
 	D GatewayMessageData `json:"d,omitzero"`
-	// RawD is the raw JSON data of the message. It is populated when unmarshalling with [GatewayMessage.UnmarshalJSONFrom],
-	// the voice [Gateway] decodes the data directly and leaves it empty.
-	RawD jsontext.Value `json:"-"`
 	// Seq is the sequence number of the message, used for buffered resumes.
 	Seq int `json:"seq,omitzero"`
 }
 
-// UnmarshalJSONFrom unmarshals the [GatewayMessage] from JSON.
+// UnmarshalJSONFrom unmarshals the message and decodes D into the [GatewayMessageData] type matching Op.
 func (m *GatewayMessage) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
-	return m.unmarshalFrom(dec, true)
-}
-
-// unmarshalFrom unmarshals the message from dec.
-// If op comes before d, d is decoded straight from dec into its [GatewayMessageData] type, unless keepRawD is set.
-// RawD is only populated if keepRawD is set.
-func (m *GatewayMessage) unmarshalFrom(dec *jsontext.Decoder, keepRawD bool) error {
-	var (
-		op          Opcode
-		seq         int
-		haveOp      bool
-		rawD        jsontext.Value
-		messageData GatewayMessageData
-		decoded     bool
-	)
-	err := jsonhelper.ReadObject(dec, func(name string) error {
-		switch name {
-		case "op":
-			haveOp = true
-			return json.UnmarshalDecode(dec, &op)
-		case "seq":
-			return json.UnmarshalDecode(dec, &seq)
-		case "d":
-			if !keepRawD && haveOp {
-				decoded = true
-				var err error
-				if messageData, err = unmarshalGatewayMessageData(op, jsonhelper.DecodeFrom(dec)); err != nil {
-					return fmt.Errorf("failed to unmarshal voice gateway message data: op %d: %w", op, err)
-				}
-				return nil
-			}
-			var err error
-			rawD, err = jsonhelper.ReadRaw(dec)
-			return err
-		default:
-			return dec.SkipValue()
-		}
-	})
-	if err != nil {
+	var message struct {
+		Op  Opcode         `json:"op"`
+		D   jsontext.Value `json:"d"`
+		Seq int            `json:"seq"`
+	}
+	if err := json.UnmarshalDecode(dec, &message); err != nil {
 		return err
 	}
-	if !decoded {
-		if messageData, err = unmarshalGatewayMessageData(op, jsonhelper.DecodeBytes(rawD)); err != nil {
-			return fmt.Errorf("failed to unmarshal voice gateway message data: %s: %w", rawDString(rawD), err)
-		}
+	messageData, err := unmarshalGatewayMessageData(message.Op, message.D)
+	if err != nil {
+		return fmt.Errorf("failed to unmarshal voice gateway message data: op %d: %w", message.Op, err)
 	}
-	m.Op = op
-	m.D = messageData
-	if keepRawD {
-		m.RawD = rawD
-	}
-	m.Seq = seq
+	*m = GatewayMessage{Op: message.Op, D: messageData, Seq: message.Seq}
 	return nil
 }
 
 // unmarshalGatewayMessageData decodes the d of a message into the [GatewayMessageData] type matching op.
-func unmarshalGatewayMessageData(op Opcode, decode jsonhelper.DecodeFunc) (GatewayMessageData, error) {
+func unmarshalGatewayMessageData(op Opcode, data []byte) (GatewayMessageData, error) {
 	var (
 		messageData GatewayMessageData
 		err         error
@@ -94,85 +52,83 @@ func unmarshalGatewayMessageData(op Opcode, decode jsonhelper.DecodeFunc) (Gatew
 	switch op {
 	case OpcodeIdentify:
 		var d GatewayMessageDataIdentify
-		err = decode(&d)
+		err = json.Unmarshal(data, &d)
 		messageData = d
 
 	case OpcodeSelectProtocol:
 		var d GatewayMessageDataSelectProtocol
-		err = decode(&d)
+		err = json.Unmarshal(data, &d)
 		messageData = d
 
 	case OpcodeReady:
 		var d GatewayMessageDataReady
-		err = decode(&d)
+		err = json.Unmarshal(data, &d)
 		messageData = d
 
 	case OpcodeHeartbeat:
 		var d GatewayMessageDataHeartbeat
-		err = decode(&d)
+		err = json.Unmarshal(data, &d)
 		messageData = d
 
 	case OpcodeSessionDescription:
 		var d GatewayMessageDataSessionDescription
-		err = decode(&d)
+		err = json.Unmarshal(data, &d)
 		messageData = d
 
 	case OpcodeSpeaking:
 		var d GatewayMessageDataSpeaking
-		err = decode(&d)
+		err = json.Unmarshal(data, &d)
 		messageData = d
 
 	case OpcodeHeartbeatACK:
 		var d GatewayMessageDataHeartbeatACK
-		err = decode(&d)
+		err = json.Unmarshal(data, &d)
 		messageData = d
 
 	case OpcodeResume:
 		var d GatewayMessageDataResume
-		err = decode(&d)
+		err = json.Unmarshal(data, &d)
 		messageData = d
 
 	case OpcodeHello:
 		var d GatewayMessageDataHello
-		err = decode(&d)
+		err = json.Unmarshal(data, &d)
 		messageData = d
 
 	case OpcodeResumed:
-		err = decode(nil)
 		messageData = GatewayMessageDataResumed{}
 
 	case OpcodeClientsConnect:
 		var d GatewayMessageDataClientsConnect
-		err = decode(&d)
+		err = json.Unmarshal(data, &d)
 		messageData = d
 
 	case OpcodeClientDisconnect:
 		var d GatewayMessageDataClientDisconnect
-		err = decode(&d)
+		err = json.Unmarshal(data, &d)
 		messageData = d
 
 	case OpcodeGuildSync:
-		err = decode(nil)
 		messageData = GatewayMessageDataGuildSync{}
 
 	case OpcodeDavePrepareTransition:
 		var d GatewayMessageDataDaveProtocolPrepareTransition
-		err = decode(&d)
+		err = json.Unmarshal(data, &d)
 		messageData = d
 
 	case OpcodeDaveExecuteTransition:
 		var d GatewayMessageDataDaveProtocolExecuteTransition
-		err = decode(&d)
+		err = json.Unmarshal(data, &d)
 		messageData = d
 
 	case OpcodeDavePrepareEpoch:
 		var d GatewayMessageDataDaveProtocolPrepareEpoch
-		err = decode(&d)
+		err = json.Unmarshal(data, &d)
 		messageData = d
 
 	default:
 		var d GatewayMessageDataUnknown
-		err = decode(&d)
+		err = json.Unmarshal(data, &d)
 		messageData = d
 	}
 	return messageData, err
@@ -609,12 +565,4 @@ func (m *GatewayMessageDataUnknown) UnmarshalJSONFrom(dec *jsontext.Decoder) err
 	data, err := jsonhelper.ReadRaw(dec)
 	*m = GatewayMessageDataUnknown(data)
 	return err
-}
-
-// rawDString returns raw d for error messages, or "missing d" if there is none.
-func rawDString(rawD jsontext.Value) string {
-	if len(rawD) == 0 {
-		return "missing d"
-	}
-	return string(rawD)
 }

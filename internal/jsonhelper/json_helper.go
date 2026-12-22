@@ -103,54 +103,8 @@ func UnquoteNumber(v jsontext.Value) (string, error) {
 	}
 }
 
-// DecodeFunc decodes a single JSON value into v. A nil v skips the value.
-type DecodeFunc func(v any) error
-
-// DecodeFrom returns a [DecodeFunc] which decodes the next value straight from dec.
-func DecodeFrom(dec *jsontext.Decoder) DecodeFunc {
-	return func(v any) error {
-		if v == nil {
-			return dec.SkipValue()
-		}
-		return json.UnmarshalDecode(dec, v)
-	}
-}
-
-// DecodeBytes returns a [DecodeFunc] which decodes data.
-func DecodeBytes(data []byte) DecodeFunc {
-	return func(v any) error {
-		if v == nil {
-			return nil
-		}
-		return json.Unmarshal(data, v)
-	}
-}
-
-// ReadObject reads a JSON object from dec and calls field with the name of each field.
-// field must read exactly the value of that field from dec.
-func ReadObject(dec *jsontext.Decoder, field func(name string) error) error {
-	tok, err := dec.ReadToken()
-	if err != nil {
-		return err
-	}
-	if tok.Kind() != '{' {
-		return fmt.Errorf("cannot read JSON %s as a JSON object", tok.Kind())
-	}
-	for dec.PeekKind() != '}' {
-		tok, err = dec.ReadToken()
-		if err != nil {
-			return err
-		}
-		if err = field(tok.String()); err != nil {
-			return err
-		}
-	}
-	_, err = dec.ReadToken()
-	return err
-}
-
 type fieldDecoder struct {
-	reader  bytes.Reader
+	reader  bytes.Buffer
 	decoder jsontext.Decoder
 }
 
@@ -160,37 +114,65 @@ var fieldDecoders = sync.Pool{New: func() any { return new(fieldDecoder) }}
 // It stops at that field and skips the fields before it without decoding them.
 // v is left untouched if data is null or has no such field.
 func UnmarshalField(data []byte, name string, v any) error {
+	_, err := unmarshalField(data, name, v)
+	return err
+}
+
+// PeekField unmarshals the field name of the JSON object which is next in dec into v, like [UnmarshalField].
+// The object must be decoded from the returned decoder afterwards, which is usually dec itself.
+// This avoids reading the object twice, unless dec has not buffered enough of it yet.
+func PeekField(dec *jsontext.Decoder, name string, v any) (*jsontext.Decoder, error) {
+	dec.PeekKind() // makes sure something is buffered
+	data := bytes.TrimLeft(dec.UnreadBuffer(), " \t\r\n,:")
+	if complete, err := unmarshalField(data, name, v); complete && err == nil {
+		return dec, nil
+	}
+
+	data, err := dec.ReadValue()
+	if err != nil {
+		return nil, err
+	}
+	if err = UnmarshalField(data, name, v); err != nil {
+		return nil, err
+	}
+	return jsontext.NewDecoder(bytes.NewBuffer(data), dec.Options()), nil
+}
+
+// unmarshalField implements [UnmarshalField]. It reports whether data continues after the last value it read,
+// as a number at the very end may be cut off.
+func unmarshalField(data []byte, name string, v any) (bool, error) {
 	md := fieldDecoders.Get().(*fieldDecoder)
 	defer func() {
-		md.reader.Reset(nil)
+		md.reader = bytes.Buffer{}
 		md.decoder.Reset(&md.reader)
 		fieldDecoders.Put(md)
 	}()
-	md.reader.Reset(data)
+	md.reader = *bytes.NewBuffer(data) // the decoder reads from a bytes.Buffer without copying it
 	md.decoder.Reset(&md.reader)
 	dec := &md.decoder
 
 	tok, err := dec.ReadToken()
 	if err != nil {
-		return err
+		return false, err
 	}
 	switch tok.Kind() {
 	case 'n':
-		return nil
+		return true, nil
 	case '{':
 	default:
-		return fmt.Errorf("cannot read JSON %s as a JSON object", tok.Kind())
+		return false, fmt.Errorf("cannot read JSON %s as a JSON object", tok.Kind())
 	}
 	for dec.PeekKind() != '}' {
 		if tok, err = dec.ReadToken(); err != nil {
-			return err
+			return false, err
 		}
 		if tok.String() == name {
-			return json.UnmarshalDecode(dec, v)
+			err = json.UnmarshalDecode(dec, v)
+			return len(dec.UnreadBuffer()) > 0, err
 		}
 		if err = dec.SkipValue(); err != nil {
-			return err
+			return false, err
 		}
 	}
-	return nil
+	return true, nil
 }

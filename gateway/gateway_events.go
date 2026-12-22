@@ -4,7 +4,6 @@ import (
 	"encoding/json/jsontext"
 	"encoding/json/v2"
 	"fmt"
-	"io"
 	"strconv"
 	"time"
 
@@ -22,18 +21,23 @@ type EventData interface {
 	eventData()
 }
 
-// EventUnknown is the raw data of a dispatch event which is not known to disgo.
-type EventUnknown jsontext.Value
+// EventUnknown is a dispatch event which is not known to disgo.
+type EventUnknown struct {
+	// EventType is the name ([EventType]) of the dispatched event.
+	EventType EventType
+	// Data is the raw event data.
+	Data jsontext.Value
+}
 
 // MarshalJSONTo writes the raw JSON data.
 func (e EventUnknown) MarshalJSONTo(enc *jsontext.Encoder) error {
-	return jsonhelper.WriteRaw(enc, jsontext.Value(e))
+	return jsonhelper.WriteRaw(enc, e.Data)
 }
 
 // UnmarshalJSONFrom stores a copy of the raw JSON data.
 func (e *EventUnknown) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	data, err := jsonhelper.ReadRaw(dec)
-	*e = EventUnknown(data)
+	e.Data = data
 	return err
 }
 
@@ -1552,18 +1556,6 @@ type EventAutoModerationActionExecution struct {
 
 func (EventAutoModerationActionExecution) messageData() {}
 func (EventAutoModerationActionExecution) eventData()   {}
-
-// EventRaw is a disgo specific event which contains the raw payload of a dispatch event. It is only sent when raw
-// events are enabled (see [WithEnableRawEvents]).
-type EventRaw struct {
-	// EventType is the name ([EventType]) of the dispatched event.
-	EventType EventType
-	// Payload is the raw event data.
-	Payload io.Reader
-}
-
-func (EventRaw) messageData() {}
-func (EventRaw) eventData()   {}
 
 // EventHeartbeatAck is a disgo specific event which is sent when a Heartbeat ACK ([OpcodeHeartbeatACK]) is received.
 type EventHeartbeatAck struct {

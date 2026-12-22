@@ -284,12 +284,9 @@ type LabelSubComponent interface {
 
 // unmarshalComponent unmarshals the next value of dec into the concrete [Component] type.
 func unmarshalComponent(dec *jsontext.Decoder) (Component, error) {
-	data, err := dec.ReadValue()
-	if err != nil {
-		return nil, err
-	}
 	var cType ComponentType
-	if err := jsonhelper.UnmarshalField(data, "type", &cType); err != nil {
+	dec, err := jsonhelper.PeekField(dec, "type", &cType)
+	if err != nil {
 		return nil, err
 	}
 
@@ -298,127 +295,127 @@ func unmarshalComponent(dec *jsontext.Decoder) (Component, error) {
 	switch cType {
 	case ComponentTypeActionRow:
 		var v ActionRowComponent
-		err = json.Unmarshal(data, &v)
+		err = json.UnmarshalDecode(dec, &v)
 		component = v
 
 	case ComponentTypeButton:
 		var v ButtonComponent
-		err = json.Unmarshal(data, &v)
+		err = json.UnmarshalDecode(dec, &v)
 		component = v
 
 	case ComponentTypeStringSelectMenu:
 		var v StringSelectMenuComponent
-		err = json.Unmarshal(data, &v)
+		err = json.UnmarshalDecode(dec, &v)
 		component = v
 
 	case ComponentTypeTextInput:
 		var v TextInputComponent
-		err = json.Unmarshal(data, &v)
+		err = json.UnmarshalDecode(dec, &v)
 		component = v
 
 	case ComponentTypeUserSelectMenu:
 		var v UserSelectMenuComponent
-		err = json.Unmarshal(data, &v)
+		err = json.UnmarshalDecode(dec, &v)
 		component = v
 
 	case ComponentTypeRoleSelectMenu:
 		var v RoleSelectMenuComponent
-		err = json.Unmarshal(data, &v)
+		err = json.UnmarshalDecode(dec, &v)
 		component = v
 
 	case ComponentTypeMentionableSelectMenu:
 		var v MentionableSelectMenuComponent
-		err = json.Unmarshal(data, &v)
+		err = json.UnmarshalDecode(dec, &v)
 		component = v
 
 	case ComponentTypeChannelSelectMenu:
 		var v ChannelSelectMenuComponent
-		err = json.Unmarshal(data, &v)
+		err = json.UnmarshalDecode(dec, &v)
 		component = v
 
 	case ComponentTypeSection:
 		var v SectionComponent
-		err = json.Unmarshal(data, &v)
+		err = json.UnmarshalDecode(dec, &v)
 		component = v
 
 	case ComponentTypeTextDisplay:
 		var v TextDisplayComponent
-		err = json.Unmarshal(data, &v)
+		err = json.UnmarshalDecode(dec, &v)
 		component = v
 
 	case ComponentTypeThumbnail:
 		var v ThumbnailComponent
-		err = json.Unmarshal(data, &v)
+		err = json.UnmarshalDecode(dec, &v)
 		component = v
 
 	case ComponentTypeMediaGallery:
 		var v MediaGalleryComponent
-		err = json.Unmarshal(data, &v)
+		err = json.UnmarshalDecode(dec, &v)
 		component = v
 
 	case ComponentTypeFile:
 		var v FileComponent
-		err = json.Unmarshal(data, &v)
+		err = json.UnmarshalDecode(dec, &v)
 		component = v
 
 	case ComponentTypeSeparator:
 		var v SeparatorComponent
-		err = json.Unmarshal(data, &v)
+		err = json.UnmarshalDecode(dec, &v)
 		component = v
 
 	case ComponentTypeContainer:
 		var v ContainerComponent
-		err = json.Unmarshal(data, &v)
+		err = json.UnmarshalDecode(dec, &v)
 		component = v
 
 	case ComponentTypeLabel:
 		var v LabelComponent
-		err = json.Unmarshal(data, &v)
+		err = json.UnmarshalDecode(dec, &v)
 		component = v
 
 	case ComponentTypeFileUpload:
 		var v FileUploadComponent
-		err = json.Unmarshal(data, &v)
+		err = json.UnmarshalDecode(dec, &v)
 		component = v
 
 	case ComponentTypeRadioGroup:
 		var v RadioGroupComponent
-		err = json.Unmarshal(data, &v)
+		err = json.UnmarshalDecode(dec, &v)
 		component = v
 
 	case ComponentTypeCheckboxGroup:
 		var v CheckboxGroupComponent
-		err = json.Unmarshal(data, &v)
+		err = json.UnmarshalDecode(dec, &v)
 		component = v
 
 	case ComponentTypeCheckbox:
 		var v CheckboxComponent
-		err = json.Unmarshal(data, &v)
+		err = json.UnmarshalDecode(dec, &v)
 		component = v
 
 	case ComponentTypeCollapsible:
 		var v CollapsibleComponent
-		err = json.Unmarshal(data, &v)
+		err = json.UnmarshalDecode(dec, &v)
 		component = v
 
 	case ComponentTypeColorPicker:
 		var v ColorPickerComponent
-		err = json.Unmarshal(data, &v)
+		err = json.UnmarshalDecode(dec, &v)
 		component = v
 
 	case ComponentTypeOverflowMenu:
 		var v OverflowMenuComponent
-		err = json.Unmarshal(data, &v)
+		err = json.UnmarshalDecode(dec, &v)
 		component = v
 
 	case ComponentTypeMenuActionItem:
 		var v MenuActionItemComponent
-		err = json.Unmarshal(data, &v)
+		err = json.UnmarshalDecode(dec, &v)
 		component = v
 
 	default:
 		var v UnknownComponent
-		err = json.Unmarshal(data, &v)
+		err = json.UnmarshalDecode(dec, &v)
 		component = v
 	}
 	if err != nil {

@@ -3,8 +3,11 @@ package discord
 import (
 	"encoding/json/jsontext"
 	"encoding/json/v2"
+	"fmt"
 
 	"github.com/disgoorg/snowflake/v2"
+
+	"github.com/disgoorg/disgo/internal/jsonhelper"
 )
 
 // PermissionOverwriteType is the type of [PermissionOverwrite], either 0 (role) or 1 (member).
@@ -177,6 +180,24 @@ func (o UnknownPermissionOverwrite) Type() PermissionOverwriteType {
 type PermissionOverwriteUpdate interface {
 	// Type returns the [PermissionOverwriteType] of the overwrite.
 	Type() PermissionOverwriteType
+}
+
+// unmarshalPermissionOverwriteUpdate unmarshals the next value of dec into the concrete [PermissionOverwriteUpdate] type depending on its [PermissionOverwriteType].
+func unmarshalPermissionOverwriteUpdate(dec *jsontext.Decoder) (PermissionOverwriteUpdate, error) {
+	var t PermissionOverwriteType
+	dec, err := jsonhelper.PeekField(dec, "type", &t)
+	if err != nil {
+		return nil, err
+	}
+
+	switch t {
+	case PermissionOverwriteTypeRole:
+		return unmarshalTo[RolePermissionOverwriteUpdate](dec)
+	case PermissionOverwriteTypeMember:
+		return unmarshalTo[MemberPermissionOverwriteUpdate](dec)
+	default:
+		return nil, fmt.Errorf("unknown permission overwrite type %d", t)
+	}
 }
 
 // RolePermissionOverwriteUpdate is used to edit the channel permission overwrites for a [Role] in a [Channel].

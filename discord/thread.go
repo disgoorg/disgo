@@ -3,6 +3,7 @@ package discord
 import (
 	"encoding/json/jsontext"
 	"encoding/json/v2"
+	"fmt"
 
 	"github.com/disgoorg/snowflake/v2"
 
@@ -98,6 +99,26 @@ type ThreadCreate interface {
 	json.MarshalerTo
 	// Type returns the [ChannelType] of thread to create.
 	Type() ChannelType
+}
+
+// unmarshalThreadCreate unmarshals the next value of dec into the concrete [ThreadCreate] type depending on its [ChannelType].
+func unmarshalThreadCreate(dec *jsontext.Decoder) (ThreadCreate, error) {
+	var t ChannelType
+	dec, err := jsonhelper.PeekField(dec, "type", &t)
+	if err != nil {
+		return nil, err
+	}
+
+	switch t {
+	case ChannelTypeGuildNewsThread:
+		return unmarshalTo[GuildNewsThreadCreate](dec)
+	case ChannelTypeGuildPublicThread:
+		return unmarshalTo[GuildPublicThreadCreate](dec)
+	case ChannelTypeGuildPrivateThread:
+		return unmarshalTo[GuildPrivateThreadCreate](dec)
+	default:
+		return nil, fmt.Errorf("unknown thread type %d", t)
+	}
 }
 
 // GuildNewsThreadCreate is used to create a new [ChannelTypeGuildNewsThread] that is not connected to an existing message.

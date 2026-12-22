@@ -17,12 +17,9 @@ type internalAutocompleteOption interface {
 
 // unmarshalAutocompleteOption unmarshals the next value of dec into the concrete [internalAutocompleteOption] type.
 func unmarshalAutocompleteOption(dec *jsontext.Decoder) (internalAutocompleteOption, error) {
-	data, err := dec.ReadValue()
-	if err != nil {
-		return nil, err
-	}
 	var oType ApplicationCommandOptionType
-	if err := jsonhelper.UnmarshalField(data, "type", &oType); err != nil {
+	dec, err := jsonhelper.PeekField(dec, "type", &oType)
+	if err != nil {
 		return nil, err
 	}
 
@@ -31,17 +28,17 @@ func unmarshalAutocompleteOption(dec *jsontext.Decoder) (internalAutocompleteOpt
 	switch oType {
 	case ApplicationCommandOptionTypeSubCommand:
 		var v AutocompleteOptionSubCommand
-		err = json.Unmarshal(data, &v)
+		err = json.UnmarshalDecode(dec, &v)
 		autocompleteOption = v
 
 	case ApplicationCommandOptionTypeSubCommandGroup:
 		var v AutocompleteOptionSubCommandGroup
-		err = json.Unmarshal(data, &v)
+		err = json.UnmarshalDecode(dec, &v)
 		autocompleteOption = v
 
 	default:
 		var v AutocompleteOption
-		err = json.Unmarshal(data, &v)
+		err = json.UnmarshalDecode(dec, &v)
 		autocompleteOption = v
 	}
 

@@ -7,7 +7,6 @@ import (
 	"testing"
 
 	"github.com/disgoorg/disgo/discord"
-	"github.com/disgoorg/disgo/internal/jsonhelper"
 )
 
 // A dispatch that fails to decode makes the gateway reconnect and replay it, so
@@ -26,7 +25,7 @@ func TestUnmarshalEventData_UnknownChannelType(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(string(tt.eventType), func(t *testing.T) {
-			e, err := unmarshalEventData(tt.eventType, jsonhelper.DecodeBytes([]byte(tt.data)))
+			e, err := unmarshalEventData(tt.eventType, []byte(tt.data))
 			if err != nil {
 				t.Fatalf("unexpected error: %v", err)
 			}
@@ -62,7 +61,7 @@ func TestUnknownRawMessageTypesMarshal(t *testing.T) {
 		value any
 	}{
 		{name: "message data", value: MessageDataUnknown(payload)},
-		{name: "event", value: EventUnknown(payload)},
+		{name: "event", value: EventUnknown{Data: payload}},
 		{name: "rate limit metadata", value: RateLimitedMetadataUnknown(payload)},
 	}
 	for _, tt := range tests {
@@ -77,7 +76,7 @@ func TestUnknownRawMessageTypesMarshal(t *testing.T) {
 		})
 	}
 
-	event, err := unmarshalEventData(EventTypeRateLimited, jsonhelper.DecodeBytes([]byte(`{"opcode":99,"retry_after":1.5,"meta":{"future":true}}`)))
+	event, err := unmarshalEventData(EventTypeRateLimited, []byte(`{"opcode":99,"retry_after":1.5,"meta":{"future":true}}`))
 	if err != nil {
 		t.Fatal(err)
 	}
