@@ -4,6 +4,7 @@ import (
 	"log/slog"
 	"slices"
 	"sync"
+	"sync/atomic"
 
 	"github.com/disgoorg/disgo/gateway"
 	"github.com/disgoorg/disgo/httpserver"
@@ -17,14 +18,16 @@ func NewEventManager(client *Client, opts ...EventManagerConfigOpt) EventManager
 	cfg := defaultEventManagerConfig()
 	cfg.apply(opts)
 
-	return &eventManagerImpl{
+	e := &eventManagerImpl{
 		client:             client,
 		logger:             cfg.Logger,
-		eventListeners:     cfg.EventListeners,
 		asyncEventsEnabled: cfg.AsyncEventsEnabled,
 		gatewayHandlers:    cfg.GatewayHandlers,
 		httpServerHandler:  cfg.HTTPServerHandler,
 	}
+	listeners := slices.Clone(cfg.EventListeners)
+	e.eventListeners.Store(&listeners)
+	return e
 }
 
 // EventManager lets you listen for specific events triggered by raw Gateway events.
@@ -124,10 +127,12 @@ type HTTPServerEventHandler interface {
 }
 
 type eventManagerImpl struct {
-	client             *Client
-	logger             *slog.Logger
-	eventListenerMu    sync.Mutex
-	eventListeners     []EventListener
+	client *Client
+	logger *slog.Logger
+	// eventListenerMu serializes changes to eventListeners. Dispatching events only loads it and never locks.
+	eventListenerMu sync.Mutex
+	// eventListeners holds an immutable slice which is replaced on every change.
+	eventListeners     atomic.Pointer[[]EventListener]
 	asyncEventsEnabled bool
 	gatewayHandlers    map[gateway.EventType]GatewayEventHandler
 	httpServerHandler  HTTPServerEventHandler
@@ -152,13 +157,8 @@ func (e *eventManagerImpl) DispatchEvent(event Event) {
 			return
 		}
 	}()
-	e.eventListenerMu.Lock()
-	listeners := slices.Clone(e.eventListeners)
-	async := e.asyncEventsEnabled
-	e.eventListenerMu.Unlock()
-
-	for _, listener := range listeners {
-		if async {
+	for _, listener := range *e.eventListeners.Load() {
+		if e.asyncEventsEnabled {
 			go func() {
 				defer func() {
 					if r := recover(); r != nil {
@@ -177,18 +177,21 @@ func (e *eventManagerImpl) DispatchEvent(event Event) {
 func (e *eventManagerImpl) AddEventListeners(listeners ...EventListener) {
 	e.eventListenerMu.Lock()
 	defer e.eventListenerMu.Unlock()
-	e.eventListeners = append(e.eventListeners, listeners...)
+	newListeners := slices.Concat(*e.eventListeners.Load(), listeners)
+	e.eventListeners.Store(&newListeners)
 }
 
 func (e *eventManagerImpl) RemoveEventListeners(listeners ...EventListener) {
 	e.eventListenerMu.Lock()
 	defer e.eventListenerMu.Unlock()
+	newListeners := slices.Clone(*e.eventListeners.Load())
 	for _, listener := range listeners {
-		for i, l := range e.eventListeners {
+		for i, l := range newListeners {
 			if l == listener {
-				e.eventListeners = slices.Delete(e.eventListeners, i, i+1)
+				newListeners = slices.Delete(newListeners, i, i+1)
 				break
 			}
 		}
 	}
+	e.eventListeners.Store(&newListeners)
 }
