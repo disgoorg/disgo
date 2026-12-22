@@ -19,10 +19,10 @@ github.com/klauspost/compress v1.21.0 h1:sGk6j2IOVftytfzKQhHFlCqk29knNsn5S4tp4k0
 github.com/klauspost/compress v1.21.0/go.mod h1:LUdAzn7YLVvxLpc7y3V1m40wESHTgc1422pwwBSKYuI=
 github.com/sasha-s/go-csync v0.0.0-20240107134140-fcbab37b09ad h1:qIQkSlF5vAUHxEmTbaqt1hkJ/t6skqEGYiMag343ucI=
 github.com/sasha-s/go-csync v0.0.0-20240107134140-fcbab37b09ad/go.mod h1:/pA7k3zsXKdjjAiUhB5CjuKib9KJGCaLvZwtxGC8U0s=
-github.com/thomas-vilte/dave-go v0.6.0 h1:W351dUc2hzP1mIGhCR1ammB4RDCoZXz83QL5PuXncdU=
-github.com/thomas-vilte/dave-go v0.6.0/go.mod h1:a+Nbs1E9+fo0W/agXrfSwjPBdW/sKLOjl99tJgFWntk=
-github.com/thomas-vilte/mls-go v1.8.0 h1:Pa0c3X7+88YnuiI9wYo12PR51ZtftQX9e2rF7uKFSTI=
-github.com/thomas-vilte/mls-go v1.8.0/go.mod h1:pXQnFpK3iBhA0GpmxNlVn8rYzvhlAIQqDwn7mEXVFig=
+github.com/thomas-vilte/dave-go v0.6.1 h1:LMxtZ93VI7u+XEvc248BB+4Q0ZuZ+krAqcGm3U9jkws=
+github.com/thomas-vilte/dave-go v0.6.1/go.mod h1:a+Nbs1E9+fo0W/agXrfSwjPBdW/sKLOjl99tJgFWntk=
+github.com/thomas-vilte/mls-go v1.9.0 h1:EU+MG30NWct1PC1LepqCAeY/Yw4ThaQ2eWVbki/ccoQ=
+github.com/thomas-vilte/mls-go v1.9.0/go.mod h1:pXQnFpK3iBhA0GpmxNlVn8rYzvhlAIQqDwn7mEXVFig=
 golang.org/x/crypto v0.62.0 h1:fnfBGeDTM7ALeYoo88VbAksoKfWscObCOiUvImAbwZo=
 golang.org/x/crypto v0.62.0/go.mod h1:qywgRrkk8CUzHAezvsBJWGQjrBXHTAgebh8POubonFg=
 golang.org/x/sys v0.0.0-20220712014510-0a85c31ab51e/go.mod h1:oPkhp1MJrh7nUepCBck5+mAzfO9JrbApNNgaTdGDITg=
