@@ -134,9 +134,9 @@ func (m *managerImpl) RemoveConn(guildID snowflake.ID) {
 func (m *managerImpl) Close(ctx context.Context) {
 	m.connsMu.Lock()
 	conns := m.conns
+	m.conns = map[snowflake.ID]Conn{}
 	m.connsMu.Unlock()
 	for i := range conns {
 		conns[i].Close(ctx)
 	}
-	m.conns = map[snowflake.ID]Conn{}
 }
