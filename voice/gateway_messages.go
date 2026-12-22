@@ -28,7 +28,7 @@ func (m *GatewayMessage) UnmarshalJSON(data []byte) error {
 	var v struct {
 		Op  Opcode          `json:"op"`
 		D   json.RawMessage `json:"d"`
-		Seq int             `json:"s,omitempty"`
+		Seq int             `json:"seq,omitempty"`
 	}
 	if err := json.Unmarshal(data, &v); err != nil {
 		return err
