@@ -53,11 +53,11 @@ const (
 // See: https://discord.com/developers/docs/events/gateway-events#client-status-object
 type ClientStatus struct {
 	// Desktop is the user's status set for an active desktop (Windows, Linux, Mac) application session.
-	Desktop OnlineStatus `json:"desktop,omitempty"`
+	Desktop OnlineStatus `json:"desktop,omitzero"`
 	// Mobile is the user's status set for an active mobile (iOS, Android) application session.
-	Mobile OnlineStatus `json:"mobile,omitempty"`
+	Mobile OnlineStatus `json:"mobile,omitzero"`
 	// Web is the user's status set for an active web (browser, bot user) application session.
-	Web OnlineStatus `json:"web,omitempty"`
+	Web OnlineStatus `json:"web,omitzero"`
 	// VR is the user's status set for an active virtual reality application session.
-	VR OnlineStatus `json:"vr,omitempty"`
+	VR OnlineStatus `json:"vr,omitzero"`
 }

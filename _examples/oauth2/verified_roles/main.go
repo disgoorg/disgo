@@ -1,6 +1,8 @@
 package main
 
 import (
+	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"errors"
 	"log/slog"
 	"math/rand/v2"
@@ -8,7 +10,6 @@ import (
 	"os"
 	"strconv"
 
-	"github.com/disgoorg/json/v2"
 	"github.com/disgoorg/omit"
 
 	"github.com/disgoorg/disgo"
@@ -95,9 +96,9 @@ func handleCallback(w http.ResponseWriter, r *http.Request) {
 	if _, err = oAuth2Client.UpdateApplicationRoleConnection(session, client.ApplicationID, discord.ApplicationRoleConnectionUpdate{
 		PlatformName:     omit.Ptr("Cookie Monster " + user.Username),
 		PlatformUsername: omit.Ptr("Cookie Monster " + user.Tag()),
-		Metadata: &map[string]string{
+		Metadata: omit.New(map[string]string{
 			"cookies_eaten": strconv.Itoa(rand.IntN(100)),
-		},
+		}),
 	}); err != nil {
 		writeError(w, "error while updating role connection", err)
 		return
@@ -109,7 +110,7 @@ func handleCallback(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	data, err := json.MarshalIndent(metadata, "", "\t")
+	data, err := json.Marshal(metadata, jsontext.WithIndent("\t"))
 	if err != nil {
 		writeError(w, "error while formatting role connection", err)
 		return

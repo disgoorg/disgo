@@ -257,7 +257,7 @@ const (
 // See: https://discord.com/developers/docs/resources/user#modify-current-user
 type UserUpdate struct {
 	// Username is the user's username, if changed may cause the user's discriminator to be randomized.
-	Username string `json:"username,omitempty"`
+	Username string `json:"username,omitzero"`
 	// Avatar modifies the user's avatar ([Icon]), if passed.
 	Avatar omit.Omit[*Icon] `json:"avatar,omitzero"`
 	// Banner modifies the user's banner ([Icon]), if passed.
@@ -282,12 +282,12 @@ type ApplicationRoleConnection struct {
 // See: https://discord.com/developers/docs/resources/user#update-current-user-application-role-connection
 type ApplicationRoleConnectionUpdate struct {
 	// PlatformName is the vanity name of the platform a bot has connected (max 50 characters).
-	PlatformName *string `json:"platform_name,omitempty"`
+	PlatformName *string `json:"platform_name,omitzero"`
 	// PlatformUsername is the username on the platform a bot has connected (max 100 characters).
-	PlatformUsername *string `json:"platform_username,omitempty"`
+	PlatformUsername *string `json:"platform_username,omitzero"`
 	// Metadata is an object mapping application role connection metadata keys ([ApplicationRoleConnectionMetadata]) to their string-ified value (max 100 characters)
 	// for the user on the platform a bot has connected.
-	Metadata *map[string]string `json:"metadata,omitempty"`
+	Metadata omit.Omit[map[string]string] `json:"metadata,omitzero"`
 }
 
 // AvatarDecorationData is the data for the [User]'s avatar decoration.

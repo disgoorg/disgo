@@ -7,7 +7,7 @@ import "github.com/disgoorg/snowflake/v2"
 // See: https://discord.com/developers/docs/resources/guild#ban-object
 type Ban struct {
 	// Reason is the reason for the ban.
-	Reason *string `json:"reason,omitempty"`
+	Reason *string `json:"reason,omitzero"`
 	// User is the banned [User].
 	User User `json:"user"`
 }
@@ -17,7 +17,7 @@ type Ban struct {
 // See: https://discord.com/developers/docs/resources/guild#create-guild-ban-json-params
 type AddBan struct {
 	// DeleteMessageSeconds is the number of seconds to delete messages for, between 0 and 604800 (7 days).
-	DeleteMessageSeconds int `json:"delete_message_seconds,omitempty"`
+	DeleteMessageSeconds int `json:"delete_message_seconds,omitzero"`
 }
 
 // BulkBan is used to ban up to 200 users from a [Guild], and optionally delete previous messages sent by the banned users.
@@ -27,7 +27,7 @@ type BulkBan struct {
 	// UserIDs is the list of [User] ids to ban (max 200).
 	UserIDs []snowflake.ID `json:"user_ids"`
 	// DeleteMessageSeconds is the number of seconds to delete messages for, between 0 and 604800 (7 days).
-	DeleteMessageSeconds int `json:"delete_message_seconds,omitempty"`
+	DeleteMessageSeconds int `json:"delete_message_seconds,omitzero"`
 }
 
 // BulkBanResult is the result of a [BulkBan] request.

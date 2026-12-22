@@ -67,9 +67,9 @@ func (e GuildScheduledEvent) CoverURL(opts ...CDNOpt) *string {
 // See: https://discord.com/developers/docs/resources/guild-scheduled-event#create-guild-scheduled-event
 type GuildScheduledEventCreate struct {
 	// ChannelID is the id of the [Channel] of the scheduled event.
-	ChannelID snowflake.ID `json:"channel_id,omitempty"`
+	ChannelID snowflake.ID `json:"channel_id,omitzero"`
 	// EntityMetaData is the entity metadata of the scheduled event.
-	EntityMetaData *EntityMetaData `json:"entity_metadata,omitempty"`
+	EntityMetaData *EntityMetaData `json:"entity_metadata,omitzero"`
 	// Name is the name of the scheduled event.
 	Name string `json:"name"`
 	// PrivacyLevel is the privacy level of the scheduled event.
@@ -77,15 +77,15 @@ type GuildScheduledEventCreate struct {
 	// ScheduledStartTime is the time to schedule the scheduled event.
 	ScheduledStartTime time.Time `json:"scheduled_start_time"`
 	// ScheduledEndTime is the time when the scheduled event is scheduled to end.
-	ScheduledEndTime *time.Time `json:"scheduled_end_time,omitempty"`
+	ScheduledEndTime *time.Time `json:"scheduled_end_time,omitzero"`
 	// Description is the description of the scheduled event.
-	Description string `json:"description,omitempty"`
+	Description string `json:"description,omitzero"`
 	// EntityType is the entity type of the scheduled event.
 	EntityType ScheduledEventEntityType `json:"entity_type"`
 	// Image is the cover image of the scheduled event.
-	Image *Icon `json:"image,omitempty"`
+	Image *Icon `json:"image,omitzero"`
 	// RecurrenceRule is the definition for how often this event should recur.
-	RecurrenceRule *ScheduledEventRecurrenceRule `json:"recurrence_rule,omitempty"`
+	RecurrenceRule *ScheduledEventRecurrenceRule `json:"recurrence_rule,omitzero"`
 }
 
 // GuildScheduledEventUpdate is the data used to update a [GuildScheduledEvent].
@@ -93,23 +93,23 @@ type GuildScheduledEventCreate struct {
 // See: https://discord.com/developers/docs/resources/guild-scheduled-event#modify-guild-scheduled-event
 type GuildScheduledEventUpdate struct {
 	// ChannelID is the id of the [Channel] of the scheduled event, set to nil if changing the entity type to [ScheduledEventEntityTypeExternal].
-	ChannelID *snowflake.ID `json:"channel_id,omitempty"`
+	ChannelID *snowflake.ID `json:"channel_id,omitzero"`
 	// EntityMetaData is the entity metadata of the scheduled event.
-	EntityMetaData *EntityMetaData `json:"entity_metadata,omitempty"`
+	EntityMetaData *EntityMetaData `json:"entity_metadata,omitzero"`
 	// Name is the name of the scheduled event.
-	Name string `json:"name,omitempty"`
+	Name string `json:"name,omitzero"`
 	// PrivacyLevel is the privacy level of the scheduled event.
-	PrivacyLevel *ScheduledEventPrivacyLevel `json:"privacy_level,omitempty"`
+	PrivacyLevel *ScheduledEventPrivacyLevel `json:"privacy_level,omitzero"`
 	// ScheduledStartTime is the time to schedule the scheduled event.
-	ScheduledStartTime *time.Time `json:"scheduled_start_time,omitempty"`
+	ScheduledStartTime *time.Time `json:"scheduled_start_time,omitzero"`
 	// ScheduledEndTime is the time when the scheduled event is scheduled to end.
-	ScheduledEndTime *time.Time `json:"scheduled_end_time,omitempty"`
+	ScheduledEndTime *time.Time `json:"scheduled_end_time,omitzero"`
 	// Description is the description of the scheduled event.
-	Description *string `json:"description,omitempty"`
+	Description *string `json:"description,omitzero"`
 	// EntityType is the entity type of the scheduled event.
-	EntityType *ScheduledEventEntityType `json:"entity_type,omitempty"`
+	EntityType *ScheduledEventEntityType `json:"entity_type,omitzero"`
 	// Status is the status of the scheduled event.
-	Status *ScheduledEventStatus `json:"status,omitempty"`
+	Status *ScheduledEventStatus `json:"status,omitzero"`
 	// Image is the cover image of the scheduled event.
 	Image omit.Omit[*Icon] `json:"image,omitzero"`
 	// RecurrenceRule is the definition for how often this event should recur.
@@ -170,6 +170,7 @@ const (
 )
 
 // ScheduledEventRecurrenceRule is the definition for how often a [GuildScheduledEvent] should recur.
+// Nil By* fields are not sent, empty ones are sent as empty arrays.
 //
 // See: https://discord.com/developers/docs/resources/guild-scheduled-event#guild-scheduled-event-recurrence-rule-object
 type ScheduledEventRecurrenceRule struct {
@@ -183,15 +184,15 @@ type ScheduledEventRecurrenceRule struct {
 	// For example, a Frequency of [ScheduledEventRecurrenceRuleFrequencyWeekly] and an Interval of 2 would be "every-other week".
 	Interval int `json:"interval"`
 	// ByWeekday is the set of specific days within a week for the event to recur on.
-	ByWeekday []ScheduledEventRecurrenceRuleWeekday `json:"by_weekday"`
+	ByWeekday []ScheduledEventRecurrenceRuleWeekday `json:"by_weekday,omitzero"`
 	// ByNWeekday is the list of specific days within a specific week (1-5) to recur on.
-	ByNWeekday []ScheduledEventRecurrenceRuleNWeekday `json:"by_n_weekday"`
+	ByNWeekday []ScheduledEventRecurrenceRuleNWeekday `json:"by_n_weekday,omitzero"`
 	// ByMonth is the set of specific months to recur on.
-	ByMonth []ScheduledEventRecurrenceRuleMonth `json:"by_month"`
+	ByMonth []ScheduledEventRecurrenceRuleMonth `json:"by_month,omitzero"`
 	// ByMonthDay is the set of specific dates within a month to recur on.
-	ByMonthDay []int `json:"by_month_day"`
+	ByMonthDay []int `json:"by_month_day,omitzero"`
 	// ByYearDay is the set of days within a year to recur on (1-364). It cannot be set by the application.
-	ByYearDay []int `json:"by_year_day"`
+	ByYearDay []int `json:"by_year_day,omitzero"`
 	// Count is the total amount of times that the event is allowed to recur before stopping. It cannot be set by the application.
 	Count *int `json:"count"`
 }

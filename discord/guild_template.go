@@ -15,7 +15,7 @@ type GuildTemplate struct {
 	// Name is the template name.
 	Name string `json:"name"`
 	// Description is the description for the template.
-	Description *string `json:"description,omitempty"`
+	Description *string `json:"description,omitzero"`
 	// UsageCount is the number of times this template has been used.
 	UsageCount int `json:"usage_count"`
 	// CreatorID is the ID of the [User] who created the template.
@@ -31,7 +31,7 @@ type GuildTemplate struct {
 	// Guild is the [TemplateGuild] snapshot this template contains; placeholder IDs are given as integers.
 	Guild TemplateGuild `json:"serialized_source_guild"`
 	// IsDirty is whether the template has unsynced changes.
-	IsDirty bool `json:"is_dirty,omitempty"`
+	IsDirty bool `json:"is_dirty,omitzero"`
 }
 
 // TemplateGuild is the partial guild snapshot contained in a [GuildTemplate].
@@ -73,7 +73,7 @@ type GuildTemplateCreate struct {
 	// Name is the name of the template (1-100 characters).
 	Name string `json:"name"`
 	// Description is the description for the template (0-120 characters).
-	Description string `json:"description,omitempty"`
+	Description string `json:"description,omitzero"`
 }
 
 // GuildTemplateUpdate is the data used to update a [GuildTemplate].
@@ -81,9 +81,9 @@ type GuildTemplateCreate struct {
 // See: https://discord.com/developers/docs/resources/guild-template#modify-guild-template
 type GuildTemplateUpdate struct {
 	// Name is the name of the template (1-100 characters).
-	Name *string `json:"name,omitempty"`
+	Name *string `json:"name,omitzero"`
 	// Description is the description for the template (0-120 characters).
-	Description *string `json:"description,omitempty"`
+	Description *string `json:"description,omitzero"`
 }
 
 // GuildFromTemplateCreate is the data used to create a [Guild] from a [GuildTemplate].
@@ -91,5 +91,5 @@ type GuildFromTemplateCreate struct {
 	// Name is the name of the guild.
 	Name string `json:"name"`
 	// Icon is the icon of the guild.
-	Icon *Icon `json:"icon,omitempty"`
+	Icon *Icon `json:"icon,omitzero"`
 }

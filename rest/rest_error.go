@@ -1,14 +1,14 @@
 package rest
 
 import (
+	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"errors"
 	"fmt"
 	"maps"
 	"net/http"
 	"slices"
 	"strings"
-
-	"github.com/disgoorg/json/v2"
 )
 
 // JSONErrorCode is the error code returned by the Discord API in the JSON body of an error response.
@@ -609,7 +609,7 @@ type Error struct {
 	// Code is the [JSONErrorCode] returned by Discord, if any.
 	Code JSONErrorCode `json:"code"`
 	// Errors contains the detailed per-field errors returned by Discord, if any.
-	Errors json.RawMessage `json:"errors"`
+	Errors jsontext.Value `json:"errors"`
 	// Message is the error message returned by Discord, if any.
 	Message string `json:"message"`
 }
@@ -657,7 +657,7 @@ func (e *Error) String() string {
 	return e.Error()
 }
 
-func printErrors(errors json.RawMessage) string {
+func printErrors(errors jsontext.Value) string {
 	var m map[string]any
 	if err := json.Unmarshal(errors, &m); err != nil {
 		return ""

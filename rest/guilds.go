@@ -269,23 +269,12 @@ func (s *guildImpl) GetGuildVanityURL(guildID snowflake.ID, opts ...RequestOpt) 
 }
 
 func (s *guildImpl) CreateGuildChannel(guildID snowflake.ID, guildChannelCreate discord.GuildChannelCreate, opts ...RequestOpt) (guildChannel discord.GuildChannel, err error) {
-	var ch discord.UnmarshalChannel
-	err = s.client.Do(CreateGuildChannel.Compile(nil, guildID), guildChannelCreate, &ch, opts...)
-	if err == nil {
-		guildChannel = ch.Channel.(discord.GuildChannel)
-	}
+	err = s.client.Do(CreateGuildChannel.Compile(nil, guildID), guildChannelCreate, &guildChannel, opts...)
 	return
 }
 
 func (s *guildImpl) GetGuildChannels(guildID snowflake.ID, opts ...RequestOpt) (channels []discord.GuildChannel, err error) {
-	var chs []discord.UnmarshalChannel
-	err = s.client.Do(GetGuildChannels.Compile(nil, guildID), nil, &chs, opts...)
-	if err == nil {
-		channels = make([]discord.GuildChannel, len(chs))
-		for i := range chs {
-			channels[i] = chs[i].Channel.(discord.GuildChannel)
-		}
-	}
+	err = s.client.Do(GetGuildChannels.Compile(nil, guildID), nil, &channels, opts...)
 	return
 }
 
@@ -435,14 +424,7 @@ func (s *guildImpl) BeginGuildPrune(guildID snowflake.ID, guildPrune discord.Gui
 }
 
 func (s *guildImpl) GetAllWebhooks(guildID snowflake.ID, opts ...RequestOpt) (webhooks []discord.Webhook, err error) {
-	var whs []discord.UnmarshalWebhook
-	err = s.client.Do(GetGuildWebhooks.Compile(nil, guildID), nil, &whs, opts...)
-	if err == nil {
-		webhooks = make([]discord.Webhook, len(whs))
-		for i := range whs {
-			webhooks[i] = whs[i].Webhook
-		}
-	}
+	err = s.client.Do(GetGuildWebhooks.Compile(nil, guildID), nil, &webhooks, opts...)
 	return
 }
 

@@ -3,14 +3,13 @@ package rest
 import (
 	"bytes"
 	"context"
+	"encoding/json/v2"
 	"fmt"
 	"io"
 	"log/slog"
 	"net/http"
 	"net/url"
 	"time"
-
-	"github.com/disgoorg/json/v2"
 
 	"github.com/disgoorg/disgo/discord"
 )
@@ -164,7 +163,7 @@ func (c *clientImpl) retry(endpoint *CompiledEndpoint, rqBody any, rsBody any, t
 		}
 
 		if rsBody != nil && rs.Body != nil {
-			if err = json.Unmarshal(rawRsBody, rsBody); err != nil {
+			if err = json.Unmarshal(rawRsBody, rsBody, discord.UnmarshalOptions); err != nil {
 				c.config.Logger.Error("error unmarshalling response body", slog.Any("err", err), slog.String("endpoint", endpoint.URL), slog.String("code", rs.Status), slog.String("body", string(rawRsBody)))
 				return fmt.Errorf("error unmarshalling response body: %w", err)
 			}

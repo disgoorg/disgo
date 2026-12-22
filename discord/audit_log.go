@@ -1,7 +1,9 @@
 package discord
 
 import (
-	"github.com/disgoorg/json/v2"
+	"encoding/json/jsontext"
+	"encoding/json/v2"
+
 	"github.com/disgoorg/snowflake/v2"
 )
 
@@ -382,42 +384,11 @@ type AuditLog struct {
 	Webhooks []Webhook `json:"webhooks"`
 }
 
-// UnmarshalJSON implements json.Unmarshaler.
-func (l *AuditLog) UnmarshalJSON(data []byte) error {
+// UnmarshalJSONFrom implements [json.UnmarshalerFrom].
+func (l *AuditLog) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	type auditLog AuditLog
-	var v struct {
-		ApplicationCommands []UnmarshalApplicationCommand `json:"application_commands"`
-		Integrations        []UnmarshalIntegration        `json:"integrations"`
-		Webhooks            []UnmarshalWebhook            `json:"webhooks"`
-		auditLog
-	}
-	if err := json.Unmarshal(data, &v); err != nil {
-		return err
-	}
-	*l = AuditLog(v.auditLog)
-
-	if v.ApplicationCommands != nil {
-		l.ApplicationCommands = make([]ApplicationCommand, len(v.ApplicationCommands))
-		for i := range v.ApplicationCommands {
-			l.ApplicationCommands[i] = v.ApplicationCommands[i].ApplicationCommand
-		}
-	}
-
-	if v.Integrations != nil {
-		l.Integrations = make([]Integration, len(v.Integrations))
-		for i := range v.Integrations {
-			l.Integrations[i] = v.Integrations[i].Integration
-		}
-	}
-
-	if v.Webhooks != nil {
-		l.Webhooks = make([]Webhook, len(v.Webhooks))
-		for i := range v.Webhooks {
-			l.Webhooks[i] = v.Webhooks[i].Webhook
-		}
-	}
-
-	return nil
+	*l = AuditLog{}
+	return json.UnmarshalDecode(dec, (*auditLog)(l), UnmarshalOptions)
 }
 
 // AuditLogEntry represents a single administrative action (or [AuditLogEvent]), indicated by [AuditLogEntry.ActionType].
@@ -448,10 +419,10 @@ type AuditLogEntry struct {
 //
 // See: https://discord.com/developers/docs/resources/audit-log#audit-log-change-object-audit-log-change-structure
 type AuditLogChange struct {
-	// NewValue is the new value of the key after the change as a [json.RawMessage].
-	NewValue json.RawMessage `json:"new_value"`
-	// OldValue is the old value of the key before the change as a [json.RawMessage].
-	OldValue json.RawMessage `json:"old_value"`
+	// NewValue is the new value of the key after the change as a [jsontext.Value].
+	NewValue jsontext.Value `json:"new_value"`
+	// OldValue is the old value of the key before the change as a [jsontext.Value].
+	OldValue jsontext.Value `json:"old_value"`
 	// Key is the name of the changed entity ([AuditLogChangeKey]), with a few exceptions.
 	//
 	// See: https://discord.com/developers/docs/resources/audit-log#audit-log-change-object-audit-log-change-exceptions
@@ -460,12 +431,12 @@ type AuditLogChange struct {
 
 // UnmarshalNewValue unmarshals the [AuditLogChange.NewValue] field into the provided type.
 func (c *AuditLogChange) UnmarshalNewValue(v any) error {
-	return json.Unmarshal(c.NewValue, v)
+	return json.Unmarshal(c.NewValue, v, UnmarshalOptions)
 }
 
 // UnmarshalOldValue unmarshals the [AuditLogChange.OldValue] field into the provided type.
 func (c *AuditLogChange) UnmarshalOldValue(v any) error {
-	return json.Unmarshal(c.OldValue, v)
+	return json.Unmarshal(c.OldValue, v, UnmarshalOptions)
 }
 
 // OptionalAuditLogEntryInfo is additional info for certain [AuditLogEvent] values.

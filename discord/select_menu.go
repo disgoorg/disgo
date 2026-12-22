@@ -1,7 +1,9 @@
 package discord
 
 import (
-	"github.com/disgoorg/json/v2"
+	"encoding/json/jsontext"
+	"encoding/json/v2"
+
 	"github.com/disgoorg/snowflake/v2"
 )
 
@@ -13,6 +15,8 @@ import (
 //   - [MentionableSelectMenuComponent]
 //   - [ChannelSelectMenuComponent]
 //   - [UnknownComponent]
+//
+// Unmarshalling JSON into a SelectMenuComponent needs [UnmarshalOptions]. disgo types containing a SelectMenuComponent apply them on their own.
 type SelectMenuComponent interface {
 	InteractiveComponent
 	// selectMenuComponent is a marker to simulate unions.
@@ -40,15 +44,15 @@ func NewStringSelectMenu(customID string, placeholder string, options ...StringS
 // See: https://discord.com/developers/docs/components/reference#string-select
 type StringSelectMenuComponent struct {
 	// ID is an optional identifier for the component.
-	ID int `json:"id,omitempty"`
+	ID int `json:"id,omitzero"`
 	// CustomID is the ID for the select menu; 1-100 characters.
 	CustomID string `json:"custom_id"`
 	// Placeholder is the placeholder text if nothing is selected or default; max 150 characters.
-	Placeholder string `json:"placeholder,omitempty"`
+	Placeholder string `json:"placeholder,omitzero"`
 	// MinValues is the minimum number of items that must be chosen (defaults to 1); min 0, max 25.
-	MinValues *int `json:"min_values,omitempty"`
+	MinValues *int `json:"min_values,omitzero"`
 	// MaxValues is the maximum number of items that can be chosen (defaults to 1); max 25.
-	MaxValues int `json:"max_values,omitempty"`
+	MaxValues int `json:"max_values,omitzero"`
 	// Options are the specified [StringSelectMenuOption] choices in a select menu; max 25.
 	Options []StringSelectMenuOption `json:"options,omitempty"`
 	// Required is whether the string select is required to answer in a modal (defaults to true).
@@ -60,10 +64,10 @@ type StringSelectMenuComponent struct {
 	Values []string `json:"values,omitempty"`
 }
 
-// MarshalJSON implements [json.Marshaler].
-func (c StringSelectMenuComponent) MarshalJSON() ([]byte, error) {
+// MarshalJSONTo implements [json.MarshalerTo].
+func (c StringSelectMenuComponent) MarshalJSONTo(enc *jsontext.Encoder) error {
 	type component StringSelectMenuComponent
-	return json.Marshal(struct {
+	return json.MarshalEncode(enc, struct {
 		Type ComponentType `json:"type"`
 		component
 	}{
@@ -191,17 +195,17 @@ func NewStringSelectMenuOption(label string, value string) StringSelectMenuOptio
 // See: https://discord.com/developers/docs/components/reference#string-select-select-option-structure
 type StringSelectMenuOption struct {
 	// ID is an optional identifier of the option. This is not documented by Discord.
-	ID int `json:"id,omitempty"`
+	ID int `json:"id,omitzero"`
 	// Label is the user-facing name of the option; max 100 characters.
 	Label string `json:"label"`
 	// Value is the dev-defined value of the option; max 100 characters.
 	Value string `json:"value"`
 	// Description is an additional description of the option; max 100 characters.
-	Description string `json:"description,omitempty"`
+	Description string `json:"description,omitzero"`
 	// Emoji is the [ComponentEmoji] of the option (`id`, `name`, and `animated`).
-	Emoji *ComponentEmoji `json:"emoji,omitempty"`
+	Emoji *ComponentEmoji `json:"emoji,omitzero"`
 	// Default will show this option as selected by default.
-	Default bool `json:"default,omitempty"`
+	Default bool `json:"default,omitzero"`
 }
 
 // WithLabel returns a new [StringSelectMenuOption] with the provided label.
@@ -255,18 +259,18 @@ func NewUserSelectMenu(customID string, placeholder string) UserSelectMenuCompon
 // See: https://discord.com/developers/docs/components/reference#user-select
 type UserSelectMenuComponent struct {
 	// ID is an optional identifier for the component.
-	ID int `json:"id,omitempty"`
+	ID int `json:"id,omitzero"`
 	// CustomID is the ID for the select menu; 1-100 characters.
 	CustomID string `json:"custom_id"`
 	// Placeholder is the placeholder text if nothing is selected; max 150 characters.
-	Placeholder string `json:"placeholder,omitempty"`
+	Placeholder string `json:"placeholder,omitzero"`
 	// DefaultValues is a list of [SelectMenuDefaultValue] values for auto-populated select menu components;
 	// the number of default values must be in the range defined by MinValues and MaxValues.
 	DefaultValues []SelectMenuDefaultValue `json:"default_values,omitempty"`
 	// MinValues is the minimum number of items that must be chosen (defaults to 1); min 0, max 25.
-	MinValues *int `json:"min_values,omitempty"`
+	MinValues *int `json:"min_values,omitzero"`
 	// MaxValues is the maximum number of items that can be chosen (defaults to 1); max 25.
-	MaxValues int `json:"max_values,omitempty"`
+	MaxValues int `json:"max_values,omitzero"`
 	// Required is whether the user select is required to answer in a modal (defaults to true).
 	Required bool `json:"required"`
 	// Disabled is whether the select menu is disabled in a message (defaults to false).
@@ -276,10 +280,10 @@ type UserSelectMenuComponent struct {
 	Values []snowflake.ID `json:"values,omitempty"`
 }
 
-// MarshalJSON implements [json.Marshaler].
-func (c UserSelectMenuComponent) MarshalJSON() ([]byte, error) {
+// MarshalJSONTo implements [json.MarshalerTo].
+func (c UserSelectMenuComponent) MarshalJSONTo(enc *jsontext.Encoder) error {
 	type component UserSelectMenuComponent
-	return json.Marshal(struct {
+	return json.MarshalEncode(enc, struct {
 		Type ComponentType `json:"type"`
 		component
 	}{
@@ -408,18 +412,18 @@ func NewRoleSelectMenu(customID string, placeholder string) RoleSelectMenuCompon
 // See: https://discord.com/developers/docs/components/reference#role-select
 type RoleSelectMenuComponent struct {
 	// ID is an optional identifier for the component.
-	ID int `json:"id,omitempty"`
+	ID int `json:"id,omitzero"`
 	// CustomID is the ID for the select menu; 1-100 characters.
 	CustomID string `json:"custom_id"`
 	// Placeholder is the placeholder text if nothing is selected; max 150 characters.
-	Placeholder string `json:"placeholder,omitempty"`
+	Placeholder string `json:"placeholder,omitzero"`
 	// DefaultValues is a list of [SelectMenuDefaultValue] values for auto-populated select menu components;
 	// the number of default values must be in the range defined by MinValues and MaxValues.
 	DefaultValues []SelectMenuDefaultValue `json:"default_values,omitempty"`
 	// MinValues is the minimum number of items that must be chosen (defaults to 1); min 0, max 25.
-	MinValues *int `json:"min_values,omitempty"`
+	MinValues *int `json:"min_values,omitzero"`
 	// MaxValues is the maximum number of items that can be chosen (defaults to 1); max 25.
-	MaxValues int `json:"max_values,omitempty"`
+	MaxValues int `json:"max_values,omitzero"`
 	// Required is whether the role select is required to answer in a modal (defaults to true).
 	Required bool `json:"required"`
 	// Disabled is whether the select menu is disabled in a message (defaults to false).
@@ -429,10 +433,10 @@ type RoleSelectMenuComponent struct {
 	Values []snowflake.ID `json:"values,omitempty"`
 }
 
-// MarshalJSON implements [json.Marshaler].
-func (c RoleSelectMenuComponent) MarshalJSON() ([]byte, error) {
+// MarshalJSONTo implements [json.MarshalerTo].
+func (c RoleSelectMenuComponent) MarshalJSONTo(enc *jsontext.Encoder) error {
 	type component RoleSelectMenuComponent
-	return json.Marshal(struct {
+	return json.MarshalEncode(enc, struct {
 		Type ComponentType `json:"type"`
 		component
 	}{
@@ -561,18 +565,18 @@ func NewMentionableSelectMenu(customID string, placeholder string) MentionableSe
 // See: https://discord.com/developers/docs/components/reference#mentionable-select
 type MentionableSelectMenuComponent struct {
 	// ID is an optional identifier for the component.
-	ID int `json:"id,omitempty"`
+	ID int `json:"id,omitzero"`
 	// CustomID is the ID for the select menu; 1-100 characters.
 	CustomID string `json:"custom_id"`
 	// Placeholder is the placeholder text if nothing is selected; max 150 characters.
-	Placeholder string `json:"placeholder,omitempty"`
+	Placeholder string `json:"placeholder,omitzero"`
 	// DefaultValues is a list of [SelectMenuDefaultValue] values for auto-populated select menu components;
 	// the number of default values must be in the range defined by MinValues and MaxValues.
 	DefaultValues []SelectMenuDefaultValue `json:"default_values,omitempty"`
 	// MinValues is the minimum number of items that must be chosen (defaults to 1); min 0, max 25.
-	MinValues *int `json:"min_values,omitempty"`
+	MinValues *int `json:"min_values,omitzero"`
 	// MaxValues is the maximum number of items that can be chosen (defaults to 1); max 25.
-	MaxValues int `json:"max_values,omitempty"`
+	MaxValues int `json:"max_values,omitzero"`
 	// Required is whether the mentionable select is required to answer in a modal (defaults to true).
 	Required bool `json:"required"`
 	// Disabled is whether the select menu is disabled in a message (defaults to false).
@@ -582,10 +586,10 @@ type MentionableSelectMenuComponent struct {
 	Values []snowflake.ID `json:"values,omitempty"`
 }
 
-// MarshalJSON implements [json.Marshaler].
-func (c MentionableSelectMenuComponent) MarshalJSON() ([]byte, error) {
+// MarshalJSONTo implements [json.MarshalerTo].
+func (c MentionableSelectMenuComponent) MarshalJSONTo(enc *jsontext.Encoder) error {
 	type component MentionableSelectMenuComponent
-	return json.Marshal(struct {
+	return json.MarshalEncode(enc, struct {
 		Type ComponentType `json:"type"`
 		component
 	}{
@@ -711,18 +715,18 @@ func NewChannelSelectMenu(customID string, placeholder string) ChannelSelectMenu
 // See: https://discord.com/developers/docs/components/reference#channel-select
 type ChannelSelectMenuComponent struct {
 	// ID is an optional identifier for the component.
-	ID int `json:"id,omitempty"`
+	ID int `json:"id,omitzero"`
 	// CustomID is the ID for the select menu; 1-100 characters.
 	CustomID string `json:"custom_id"`
 	// Placeholder is the placeholder text if nothing is selected; max 150 characters.
-	Placeholder string `json:"placeholder,omitempty"`
+	Placeholder string `json:"placeholder,omitzero"`
 	// DefaultValues is a list of [SelectMenuDefaultValue] values for auto-populated select menu components;
 	// the number of default values must be in the range defined by MinValues and MaxValues.
 	DefaultValues []SelectMenuDefaultValue `json:"default_values,omitempty"`
 	// MinValues is the minimum number of items that must be chosen (defaults to 1); min 0, max 25.
-	MinValues *int `json:"min_values,omitempty"`
+	MinValues *int `json:"min_values,omitzero"`
 	// MaxValues is the maximum number of items that can be chosen (defaults to 1); max 25.
-	MaxValues int `json:"max_values,omitempty"`
+	MaxValues int `json:"max_values,omitzero"`
 	// ChannelTypes is the list of [ChannelType] values to include in the channel select component.
 	ChannelTypes []ChannelType `json:"channel_types,omitempty"`
 	// Required is whether the channel select is required to answer in a modal (defaults to true).
@@ -734,10 +738,10 @@ type ChannelSelectMenuComponent struct {
 	Values []snowflake.ID `json:"values,omitempty"`
 }
 
-// MarshalJSON implements [json.Marshaler].
-func (c ChannelSelectMenuComponent) MarshalJSON() ([]byte, error) {
+// MarshalJSONTo implements [json.MarshalerTo].
+func (c ChannelSelectMenuComponent) MarshalJSONTo(enc *jsontext.Encoder) error {
 	type component ChannelSelectMenuComponent
-	return json.Marshal(struct {
+	return json.MarshalEncode(enc, struct {
 		Type ComponentType `json:"type"`
 		component
 	}{

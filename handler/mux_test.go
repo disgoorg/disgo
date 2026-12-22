@@ -2,6 +2,7 @@ package handler
 
 import (
 	"context"
+	"encoding/json/v2"
 	"maps"
 	"net/http"
 	"os"
@@ -100,7 +101,8 @@ func TestCommandMux(t *testing.T) {
 	})
 
 	for _, d := range data {
-		interaction, err := discord.UnmarshalInteraction(d.data)
+		var interaction discord.Interaction
+		err := json.Unmarshal(d.data, &interaction, discord.UnmarshalOptions)
 		if err != nil {
 			t.Fatalf("failed to unmarshal interaction: %v", err)
 		}
@@ -173,7 +175,8 @@ func TestComponentMux(t *testing.T) {
 	})
 
 	for _, d := range data {
-		interaction, err := discord.UnmarshalInteraction(d.data)
+		var interaction discord.Interaction
+		err := json.Unmarshal(d.data, &interaction, discord.UnmarshalOptions)
 		if err != nil {
 			t.Fatalf("failed to unmarshal interaction: %v", err)
 		}
@@ -243,7 +246,8 @@ func TestMiddlewareMux(t *testing.T) {
 	})
 
 	for _, d := range data {
-		interaction, err := discord.UnmarshalInteraction(d.data)
+		var interaction discord.Interaction
+		err := json.Unmarshal(d.data, &interaction, discord.UnmarshalOptions)
 		if err != nil {
 			t.Fatalf("failed to unmarshal interaction: %v", err)
 		}
@@ -312,7 +316,8 @@ func TestMux(t *testing.T) {
 	})
 
 	for _, d := range data {
-		interaction, err := discord.UnmarshalInteraction(d.data)
+		var interaction discord.Interaction
+		err := json.Unmarshal(d.data, &interaction, discord.UnmarshalOptions)
 		if err != nil {
 			t.Fatalf("failed to unmarshal interaction: %v", err)
 		}
@@ -378,7 +383,8 @@ func TestContextPropagation(t *testing.T) {
 			return e.DeleteInteractionResponse()
 		})
 
-		interaction, err := discord.UnmarshalInteraction(slashData)
+		var interaction discord.Interaction
+		err := json.Unmarshal(slashData, &interaction, discord.UnmarshalOptions)
 		if err != nil {
 			t.Fatalf("failed to unmarshal interaction: %v", err)
 		}
@@ -419,7 +425,8 @@ func TestContextPropagation(t *testing.T) {
 			return e.DeleteInteractionResponse()
 		})
 
-		interaction, err := discord.UnmarshalInteraction(slashData)
+		var interaction discord.Interaction
+		err := json.Unmarshal(slashData, &interaction, discord.UnmarshalOptions)
 		if err != nil {
 			t.Fatalf("failed to unmarshal interaction: %v", err)
 		}
@@ -460,7 +467,8 @@ func TestContextPropagation(t *testing.T) {
 			return e.DeleteInteractionResponse(rest.WithCtx(customCtx))
 		})
 
-		interaction, err := discord.UnmarshalInteraction(slashData)
+		var interaction discord.Interaction
+		err := json.Unmarshal(slashData, &interaction, discord.UnmarshalOptions)
 		if err != nil {
 			t.Fatalf("failed to unmarshal interaction: %v", err)
 		}

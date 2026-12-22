@@ -1,9 +1,9 @@
 package discord
 
 import (
+	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"time"
-
-	"github.com/disgoorg/json/v2"
 )
 
 // AccessTokenResponse is the response from the OAuth2 token exchange endpoint.
@@ -27,15 +27,15 @@ type AccessTokenResponse struct {
 	Webhook *IncomingWebhook `json:"webhook"`
 }
 
-// UnmarshalJSON implements json.Unmarshaler.
-func (e *AccessTokenResponse) UnmarshalJSON(data []byte) error {
+// UnmarshalJSONFrom implements [json.UnmarshalerFrom].
+func (e *AccessTokenResponse) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	type accessTokenResponse AccessTokenResponse
 	var v struct {
 		ExpiresIn int    `json:"expires_in"`
 		Scope     string `json:"scope"`
 		accessTokenResponse
 	}
-	if err := json.Unmarshal(data, &v); err != nil {
+	if err := json.UnmarshalDecode(dec, &v); err != nil {
 		return err
 	}
 
@@ -45,10 +45,10 @@ func (e *AccessTokenResponse) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
-// MarshalJSON implements json.Marshaler.
-func (e AccessTokenResponse) MarshalJSON() ([]byte, error) {
+// MarshalJSONTo implements [json.MarshalerTo].
+func (e AccessTokenResponse) MarshalJSONTo(enc *jsontext.Encoder) error {
 	type accessTokenResponse AccessTokenResponse
-	return json.Marshal(struct {
+	return json.MarshalEncode(enc, struct {
 		ExpiresIn int    `json:"expires_in"`
 		Scope     string `json:"scope"`
 		accessTokenResponse

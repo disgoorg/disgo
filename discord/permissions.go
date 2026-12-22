@@ -1,11 +1,11 @@
 package discord
 
 import (
-	"bytes"
+	"encoding/json/jsontext"
+	"encoding/json/v2"
+	"fmt"
 	"strconv"
 	"strings"
-
-	"github.com/disgoorg/json/v2"
 
 	"github.com/disgoorg/disgo/internal/flags"
 )
@@ -262,25 +262,30 @@ func (p Permissions) String() string {
 	return perms.String()[:perms.Len()-2] // remove trailing comma and space
 }
 
-// MarshalJSON marshals permissions into a string.
-func (p Permissions) MarshalJSON() ([]byte, error) {
-	return json.Marshal(strconv.FormatInt(int64(p), 10))
+// MarshalJSONTo marshals permissions into a string.
+func (p Permissions) MarshalJSONTo(enc *jsontext.Encoder) error {
+	return json.MarshalEncode(enc, strconv.FormatInt(int64(p), 10))
 }
 
-// UnmarshalJSON unmarshalls permissions into an int64.
-func (p *Permissions) UnmarshalJSON(data []byte) error {
-	if bytes.Equal(data, []byte("")) || bytes.Equal(data, []byte("null")) {
-		return nil
-	}
-
-	str, _ := strconv.Unquote(string(data))
-	perms, err := strconv.ParseInt(str, 10, 64)
+// UnmarshalJSONFrom unmarshalls permissions into an int64.
+func (p *Permissions) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
+	tok, err := dec.ReadToken()
 	if err != nil {
 		return err
 	}
-
-	*p = Permissions(perms)
-	return nil
+	switch tok.Kind() {
+	case 'n':
+		return nil
+	case '"':
+		perms, err := strconv.ParseInt(tok.String(), 10, 64)
+		if err != nil {
+			return err
+		}
+		*p = Permissions(perms)
+		return nil
+	default:
+		return fmt.Errorf("cannot unmarshal JSON %s into Permissions", tok.Kind())
+	}
 }
 
 // Add allows you to add multiple bits together, producing a new bit.

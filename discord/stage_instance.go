@@ -48,14 +48,14 @@ type StageInstanceCreate struct {
 	// ChannelID is the id of the Stage channel ([GuildStageVoiceChannel]).
 	ChannelID snowflake.ID `json:"channel_id"`
 	// Topic is the topic of the Stage instance (1-120 characters).
-	Topic string `json:"topic,omitempty"`
+	Topic string `json:"topic,omitzero"`
 	// PrivacyLevel is the privacy level of the Stage instance (default [StagePrivacyLevelGuildOnly]).
-	PrivacyLevel StagePrivacyLevel `json:"privacy_level,omitempty"`
+	PrivacyLevel StagePrivacyLevel `json:"privacy_level,omitzero"`
 	// SendStartNotification is whether to notify @everyone that a Stage instance has started.
 	// The stage moderator must have the [PermissionMentionEveryone] permission for this notification to be sent.
-	SendStartNotification bool `json:"send_start_notification,omitempty"`
+	SendStartNotification bool `json:"send_start_notification,omitzero"`
 	// GuildScheduledEventID is the [GuildScheduledEvent] associated with this Stage instance.
-	GuildScheduledEventID snowflake.ID `json:"guild_scheduled_event_id,omitempty"`
+	GuildScheduledEventID snowflake.ID `json:"guild_scheduled_event_id,omitzero"`
 }
 
 // StageInstanceUpdate is used to update fields of an existing [StageInstance].
@@ -63,7 +63,7 @@ type StageInstanceCreate struct {
 // See: https://discord.com/developers/docs/resources/stage-instance#modify-stage-instance
 type StageInstanceUpdate struct {
 	// Topic is the topic of the Stage instance (1-120 characters).
-	Topic *string `json:"topic,omitempty"`
+	Topic *string `json:"topic,omitzero"`
 	// PrivacyLevel is the privacy level of the Stage instance.
-	PrivacyLevel *StagePrivacyLevel `json:"privacy_level,omitempty"`
+	PrivacyLevel *StagePrivacyLevel `json:"privacy_level,omitzero"`
 }

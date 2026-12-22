@@ -231,47 +231,27 @@ func (s *applicationsImpl) UpdateCurrentApplication(applicationUpdate discord.Ap
 }
 
 func (s *applicationsImpl) GetGlobalCommands(applicationID snowflake.ID, withLocalizations bool, opts ...RequestOpt) (commands []discord.ApplicationCommand, err error) {
-	var unmarshalCommands []discord.UnmarshalApplicationCommand
-	err = s.client.Do(GetGlobalCommands.Compile(discord.QueryValues{"with_localizations": withLocalizations}, applicationID), nil, &unmarshalCommands, opts...)
-	if err == nil {
-		commands = unmarshalApplicationCommandsToApplicationCommands(unmarshalCommands)
-	}
+	err = s.client.Do(GetGlobalCommands.Compile(discord.QueryValues{"with_localizations": withLocalizations}, applicationID), nil, &commands, opts...)
 	return
 }
 
 func (s *applicationsImpl) GetGlobalCommand(applicationID snowflake.ID, commandID snowflake.ID, opts ...RequestOpt) (command discord.ApplicationCommand, err error) {
-	var unmarshalCommand discord.UnmarshalApplicationCommand
-	err = s.client.Do(GetGlobalCommand.Compile(nil, applicationID, commandID), nil, &unmarshalCommand, opts...)
-	if err == nil {
-		command = unmarshalCommand.ApplicationCommand
-	}
+	err = s.client.Do(GetGlobalCommand.Compile(nil, applicationID, commandID), nil, &command, opts...)
 	return
 }
 
 func (s *applicationsImpl) CreateGlobalCommand(applicationID snowflake.ID, commandCreate discord.ApplicationCommandCreate, opts ...RequestOpt) (command discord.ApplicationCommand, err error) {
-	var unmarshalCommand discord.UnmarshalApplicationCommand
-	err = s.client.Do(CreateGlobalCommand.Compile(nil, applicationID), commandCreate, &unmarshalCommand, opts...)
-	if err == nil {
-		command = unmarshalCommand.ApplicationCommand
-	}
+	err = s.client.Do(CreateGlobalCommand.Compile(nil, applicationID), commandCreate, &command, opts...)
 	return
 }
 
 func (s *applicationsImpl) SetGlobalCommands(applicationID snowflake.ID, commandCreates []discord.ApplicationCommandCreate, opts ...RequestOpt) (commands []discord.ApplicationCommand, err error) {
-	var unmarshalCommands []discord.UnmarshalApplicationCommand
-	err = s.client.Do(SetGlobalCommands.Compile(nil, applicationID), commandCreates, &unmarshalCommands, opts...)
-	if err == nil {
-		commands = unmarshalApplicationCommandsToApplicationCommands(unmarshalCommands)
-	}
+	err = s.client.Do(SetGlobalCommands.Compile(nil, applicationID), commandCreates, &commands, opts...)
 	return
 }
 
 func (s *applicationsImpl) UpdateGlobalCommand(applicationID snowflake.ID, commandID snowflake.ID, commandUpdate discord.ApplicationCommandUpdate, opts ...RequestOpt) (command discord.ApplicationCommand, err error) {
-	var unmarshalCommand discord.UnmarshalApplicationCommand
-	err = s.client.Do(UpdateGlobalCommand.Compile(nil, applicationID, commandID), commandUpdate, &unmarshalCommand, opts...)
-	if err == nil {
-		command = unmarshalCommand.ApplicationCommand
-	}
+	err = s.client.Do(UpdateGlobalCommand.Compile(nil, applicationID, commandID), commandUpdate, &command, opts...)
 	return
 }
 
@@ -280,47 +260,27 @@ func (s *applicationsImpl) DeleteGlobalCommand(applicationID snowflake.ID, comma
 }
 
 func (s *applicationsImpl) GetGuildCommands(applicationID snowflake.ID, guildID snowflake.ID, withLocalizations bool, opts ...RequestOpt) (commands []discord.ApplicationCommand, err error) {
-	var unmarshalCommands []discord.UnmarshalApplicationCommand
-	err = s.client.Do(GetGuildCommands.Compile(discord.QueryValues{"with_localizations": withLocalizations}, applicationID, guildID), nil, &unmarshalCommands, opts...)
-	if err == nil {
-		commands = unmarshalApplicationCommandsToApplicationCommands(unmarshalCommands)
-	}
+	err = s.client.Do(GetGuildCommands.Compile(discord.QueryValues{"with_localizations": withLocalizations}, applicationID, guildID), nil, &commands, opts...)
 	return
 }
 
 func (s *applicationsImpl) GetGuildCommand(applicationID snowflake.ID, guildID snowflake.ID, commandID snowflake.ID, opts ...RequestOpt) (command discord.ApplicationCommand, err error) {
-	var unmarshalCommand discord.UnmarshalApplicationCommand
-	err = s.client.Do(GetGuildCommand.Compile(nil, applicationID, guildID, commandID), nil, &unmarshalCommand, opts...)
-	if err == nil {
-		command = unmarshalCommand.ApplicationCommand
-	}
+	err = s.client.Do(GetGuildCommand.Compile(nil, applicationID, guildID, commandID), nil, &command, opts...)
 	return
 }
 
 func (s *applicationsImpl) CreateGuildCommand(applicationID snowflake.ID, guildID snowflake.ID, commandCreate discord.ApplicationCommandCreate, opts ...RequestOpt) (command discord.ApplicationCommand, err error) {
-	var unmarshalCommand discord.UnmarshalApplicationCommand
-	err = s.client.Do(CreateGuildCommand.Compile(nil, applicationID, guildID), commandCreate, &unmarshalCommand, opts...)
-	if err == nil {
-		command = unmarshalCommand.ApplicationCommand
-	}
+	err = s.client.Do(CreateGuildCommand.Compile(nil, applicationID, guildID), commandCreate, &command, opts...)
 	return
 }
 
 func (s *applicationsImpl) SetGuildCommands(applicationID snowflake.ID, guildID snowflake.ID, commandCreates []discord.ApplicationCommandCreate, opts ...RequestOpt) (commands []discord.ApplicationCommand, err error) {
-	var unmarshalCommands []discord.UnmarshalApplicationCommand
-	err = s.client.Do(SetGuildCommands.Compile(nil, applicationID, guildID), commandCreates, &unmarshalCommands, opts...)
-	if err == nil {
-		commands = unmarshalApplicationCommandsToApplicationCommands(unmarshalCommands)
-	}
+	err = s.client.Do(SetGuildCommands.Compile(nil, applicationID, guildID), commandCreates, &commands, opts...)
 	return
 }
 
 func (s *applicationsImpl) UpdateGuildCommand(applicationID snowflake.ID, guildID snowflake.ID, commandID snowflake.ID, commandUpdate discord.ApplicationCommandUpdate, opts ...RequestOpt) (command discord.ApplicationCommand, err error) {
-	var unmarshalCommand discord.UnmarshalApplicationCommand
-	err = s.client.Do(UpdateGuildCommand.Compile(nil, applicationID, guildID, commandID), commandUpdate, &unmarshalCommand, opts...)
-	if err == nil {
-		command = unmarshalCommand.ApplicationCommand
-	}
+	err = s.client.Do(UpdateGuildCommand.Compile(nil, applicationID, guildID, commandID), commandUpdate, &command, opts...)
 	return
 }
 
@@ -402,14 +362,6 @@ func (s *applicationsImpl) DeleteApplicationEmoji(applicationID snowflake.ID, em
 func (s *applicationsImpl) GetActivityInstance(applicationID snowflake.ID, instanceID string, opts ...RequestOpt) (instance *discord.ActivityInstance, err error) {
 	err = s.client.Do(GetActivityInstance.Compile(nil, applicationID, instanceID), nil, &instance, opts...)
 	return
-}
-
-func unmarshalApplicationCommandsToApplicationCommands(unmarshalCommands []discord.UnmarshalApplicationCommand) []discord.ApplicationCommand {
-	commands := make([]discord.ApplicationCommand, len(unmarshalCommands))
-	for i := range unmarshalCommands {
-		commands[i] = unmarshalCommands[i].ApplicationCommand
-	}
-	return commands
 }
 
 type emojisResponse struct {

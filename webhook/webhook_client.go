@@ -8,6 +8,7 @@ import (
 	"net/url"
 	"strings"
 
+	"github.com/disgoorg/omit"
 	"github.com/disgoorg/snowflake/v2"
 
 	"github.com/disgoorg/disgo/discord"
@@ -168,7 +169,7 @@ func (c *Client) UpdateContent(messageID snowflake.ID, content string, opts ...r
 //
 // See: https://discord.com/developers/docs/resources/webhook#edit-webhook-message
 func (c *Client) UpdateEmbeds(messageID snowflake.ID, embeds []discord.Embed, opts ...rest.RequestOpt) (*discord.Message, error) {
-	return c.UpdateMessage(messageID, discord.WebhookMessageUpdate{Embeds: &embeds}, rest.UpdateWebhookMessageParams{}, opts...)
+	return c.UpdateMessage(messageID, discord.WebhookMessageUpdate{Embeds: omit.New(embeds)}, rest.UpdateWebhookMessageParams{}, opts...)
 }
 
 // DeleteMessage deletes a message that was created by the webhook.

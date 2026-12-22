@@ -37,7 +37,7 @@ type SharedClientTheme struct {
 	// BaseMix is the intensity of the theme's colors (max of 100).
 	BaseMix int `json:"base_mix"`
 	// BaseTheme is the mode ([BaseThemeType]) of the theme.
-	BaseTheme *BaseThemeType `json:"base_theme,omitempty"`
+	BaseTheme *BaseThemeType `json:"base_theme,omitzero"`
 }
 
 // WithColors returns a new [SharedClientTheme] with the provided colors set (max 5 hex-encoded strings, e.g. "5865F2").

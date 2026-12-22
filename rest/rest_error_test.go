@@ -1,11 +1,10 @@
 package rest
 
 import (
+	"encoding/json/v2"
 	"os"
 	"path/filepath"
 	"testing"
-
-	"github.com/disgoorg/json/v2"
 )
 
 func TestError_Error(t *testing.T) {

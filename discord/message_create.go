@@ -1,11 +1,12 @@
 package discord
 
 import (
+	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"fmt"
 	"io"
 	"slices"
 
-	"github.com/disgoorg/json/v2"
 	"github.com/disgoorg/snowflake/v2"
 )
 
@@ -28,11 +29,11 @@ func NewMessageCreateV2(components ...LayoutComponent) MessageCreate {
 // See: https://discord.com/developers/docs/resources/message#create-message
 type MessageCreate struct {
 	// Nonce can be used to verify a message was sent (up to 25 characters). Its value will appear in the [github.com/disgoorg/disgo/gateway.EventTypeMessageCreate] event.
-	Nonce string `json:"nonce,omitempty"`
+	Nonce string `json:"nonce,omitzero"`
 	// Content is the message contents (up to 2000 characters).
-	Content string `json:"content,omitempty"`
+	Content string `json:"content,omitzero"`
 	// TTS is true if this is a TTS message.
-	TTS bool `json:"tts,omitempty"`
+	TTS bool `json:"tts,omitzero"`
 	// Embeds are up to 10 rich embeds ([Embed]) (up to 6000 characters).
 	Embeds []Embed `json:"embeds,omitempty"`
 	// Components are the components ([LayoutComponent]) to include with the message.
@@ -45,41 +46,27 @@ type MessageCreate struct {
 	// It is populated by disgo from [MessageCreate.Files] when the message is sent.
 	Attachments []AttachmentCreate `json:"attachments,omitempty"`
 	// AllowedMentions are the [AllowedMentions] for the message.
-	AllowedMentions *AllowedMentions `json:"allowed_mentions,omitempty"`
+	AllowedMentions *AllowedMentions `json:"allowed_mentions,omitzero"`
 	// MessageReference is included to make your message a reply or a forward, see [MessageReference].
-	MessageReference *MessageReference `json:"message_reference,omitempty"`
+	MessageReference *MessageReference `json:"message_reference,omitzero"`
 	// Flags are the message flags ([MessageFlags]) combined as a bitfield
 	// (only [MessageFlagSuppressEmbeds], [MessageFlagSuppressNotifications], [MessageFlagIsVoiceMessage] and [MessageFlagIsComponentsV2] can be set).
 	// When MessageFlagIsComponentsV2 is set, the message can only contain components.
-	Flags MessageFlags `json:"flags,omitempty"`
+	Flags MessageFlags `json:"flags,omitzero"`
 	// EnforceNonce is whether the nonce should be checked for uniqueness in the past few minutes, if the nonce is present.
 	// If another message was created by the same author with the same nonce, that message will be returned and no new message will be created.
-	EnforceNonce bool `json:"enforce_nonce,omitempty"`
+	EnforceNonce bool `json:"enforce_nonce,omitzero"`
 	// Poll is the poll ([PollCreate]) to create with the message.
-	Poll *PollCreate `json:"poll,omitempty"`
+	Poll *PollCreate `json:"poll,omitzero"`
 	// SharedClientTheme is the custom client-side theme ([SharedClientTheme]) to share via the message.
-	SharedClientTheme *SharedClientTheme `json:"shared_client_theme,omitempty"`
+	SharedClientTheme *SharedClientTheme `json:"shared_client_theme,omitzero"`
 }
 
-// UnmarshalJSON unmarshals the [MessageCreate], decoding its components.
-func (m *MessageCreate) UnmarshalJSON(data []byte) error {
+// UnmarshalJSONFrom unmarshals the [MessageCreate], decoding its components.
+func (m *MessageCreate) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	type messageCreate MessageCreate
-	var v struct {
-		Components []UnmarshalComponent `json:"components"`
-		messageCreate
-	}
-
-	if err := json.Unmarshal(data, &v); err != nil {
-		return err
-	}
-
-	*m = MessageCreate(v.messageCreate)
-
-	if len(v.Components) > 0 {
-		m.Components = unmarshalComponents(v.Components)
-	}
-
-	return nil
+	*m = MessageCreate{}
+	return json.UnmarshalDecode(dec, (*messageCreate)(m), UnmarshalOptions)
 }
 
 func (MessageCreate) interactionCallbackData() {}

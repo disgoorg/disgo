@@ -1,9 +1,9 @@
 package discord
 
 import (
+	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"iter"
-
-	"github.com/disgoorg/json/v2"
 )
 
 var _ Interaction = (*ModalSubmitInteraction)(nil)
@@ -17,17 +17,17 @@ type ModalSubmitInteraction struct {
 	Data ModalSubmitInteractionData `json:"data"`
 	// Message is the [Message] the component that opened the modal was attached to.
 	// It is only present if the modal was triggered from a component such as a button. Its [Message.GuildID] is populated by disgo.
-	Message *Message `json:"message,omitempty"`
+	Message *Message `json:"message,omitzero"`
 }
 
-// UnmarshalJSON unmarshals the [ModalSubmitInteraction].
-func (i *ModalSubmitInteraction) UnmarshalJSON(data []byte) error {
+// UnmarshalJSONFrom unmarshals the [ModalSubmitInteraction].
+func (i *ModalSubmitInteraction) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	var interaction struct {
 		rawInteraction
 		Data    ModalSubmitInteractionData `json:"data"`
-		Message *Message                   `json:"message,omitempty"`
+		Message *Message                   `json:"message,omitzero"`
 	}
-	if err := json.Unmarshal(data, &interaction); err != nil {
+	if err := json.UnmarshalDecode(dec, &interaction); err != nil {
 		return err
 	}
 
@@ -60,13 +60,13 @@ func (i *ModalSubmitInteraction) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
-// MarshalJSON marshals the [ModalSubmitInteraction].
-func (i ModalSubmitInteraction) MarshalJSON() ([]byte, error) {
-	return json.Marshal(struct {
+// MarshalJSONTo marshals the [ModalSubmitInteraction].
+func (i ModalSubmitInteraction) MarshalJSONTo(enc *jsontext.Encoder) error {
+	return json.MarshalEncode(enc, struct {
 		rawInteraction
 		Data ModalSubmitInteractionData `json:"data"`
 		// Message is only present if the modal was triggered from a button
-		Message *Message `json:"message,omitempty"`
+		Message *Message `json:"message,omitzero"`
 	}{
 		rawInteraction: rawInteraction{
 			ID:                           i.id,
@@ -111,23 +111,11 @@ type ModalSubmitInteractionData struct {
 	Resolved ResolvedData `json:"resolved"`
 }
 
-// UnmarshalJSON unmarshals the [ModalSubmitInteractionData] and its components.
-func (d *ModalSubmitInteractionData) UnmarshalJSON(data []byte) error {
-	var iData struct {
-		CustomID   string               `json:"custom_id"`
-		Components []UnmarshalComponent `json:"components"`
-		Resolved   ResolvedData         `json:"resolved"`
-	}
-
-	if err := json.Unmarshal(data, &iData); err != nil {
-		return err
-	}
-
-	d.CustomID = iData.CustomID
-	d.Components = unmarshalComponents(iData.Components)
-
-	d.Resolved = iData.Resolved
-	return nil
+// UnmarshalJSONFrom unmarshals the [ModalSubmitInteractionData] and its components.
+func (d *ModalSubmitInteractionData) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
+	type modalSubmitInteractionData ModalSubmitInteractionData
+	*d = ModalSubmitInteractionData{}
+	return json.UnmarshalDecode(dec, (*modalSubmitInteractionData)(d), UnmarshalOptions)
 }
 
 // AllComponents returns an iterator over all [Component] values, including nested ones.

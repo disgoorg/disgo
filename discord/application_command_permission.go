@@ -1,8 +1,12 @@
 package discord
 
 import (
-	"github.com/disgoorg/json/v2"
+	"encoding/json/jsontext"
+	"encoding/json/v2"
+
 	"github.com/disgoorg/snowflake/v2"
+
+	"github.com/disgoorg/disgo/internal/jsonhelper"
 )
 
 // ApplicationCommandPermissionType is the type of an [ApplicationCommandPermission].
@@ -22,7 +26,7 @@ const (
 // See: https://discord.com/developers/docs/interactions/application-commands#edit-application-command-permissions-json-params
 type ApplicationCommandPermissionsSet struct {
 	// ID is the ID of the command, omitted when zero.
-	ID snowflake.ID `json:"id,omitempty"`
+	ID snowflake.ID `json:"id,omitzero"`
 	// Permissions are the permissions ([ApplicationCommandPermission]) for the command in the guild.
 	Permissions []ApplicationCommandPermission `json:"permissions"`
 }
@@ -42,83 +46,59 @@ type ApplicationCommandPermissions struct {
 	Permissions []ApplicationCommandPermission `json:"permissions"`
 }
 
-// UnmarshalJSON implements json.Unmarshaler.
-func (p *ApplicationCommandPermissions) UnmarshalJSON(data []byte) error {
+// UnmarshalJSONFrom implements [json.UnmarshalerFrom].
+func (p *ApplicationCommandPermissions) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	type applicationCommandPermissions ApplicationCommandPermissions
-	var v struct {
-		Permissions []UnmarshalApplicationCommandPermission `json:"permissions"`
-		applicationCommandPermissions
-	}
-
-	if err := json.Unmarshal(data, &v); err != nil {
-		return err
-	}
-	*p = ApplicationCommandPermissions(v.applicationCommandPermissions)
-
-	if len(v.Permissions) > 0 {
-		p.Permissions = make([]ApplicationCommandPermission, len(v.Permissions))
-		for i := range v.Permissions {
-			p.Permissions[i] = v.Permissions[i].ApplicationCommandPermission
-		}
-	}
-	return nil
+	*p = ApplicationCommandPermissions{}
+	return json.UnmarshalDecode(dec, (*applicationCommandPermissions)(p), UnmarshalOptions)
 }
 
-// UnmarshalApplicationCommandPermission is a helper struct to unmarshal an [ApplicationCommandPermission] into its concrete type.
-type UnmarshalApplicationCommandPermission struct {
-	ApplicationCommandPermission
-}
-
-// UnmarshalJSON implements json.Unmarshaler.
-func (p *UnmarshalApplicationCommandPermission) UnmarshalJSON(data []byte) error {
-	var pType struct {
-		Type ApplicationCommandPermissionType `json:"type"`
+// unmarshalApplicationCommandPermission unmarshals the next value of dec into the concrete [ApplicationCommandPermission] type.
+func unmarshalApplicationCommandPermission(dec *jsontext.Decoder) (ApplicationCommandPermission, error) {
+	var pType ApplicationCommandPermissionType
+	dec, err := jsonhelper.PeekField(dec, "type", &pType)
+	if err != nil {
+		return nil, err
 	}
 
-	if err := json.Unmarshal(data, &pType); err != nil {
-		return err
-	}
+	var applicationCommandPermission ApplicationCommandPermission
 
-	var (
-		applicationCommandPermission ApplicationCommandPermission
-		err                          error
-	)
-
-	switch pType.Type {
+	switch pType {
 	case ApplicationCommandPermissionTypeRole:
 		var v ApplicationCommandPermissionRole
-		err = json.Unmarshal(data, &v)
+		err = json.UnmarshalDecode(dec, &v)
 		applicationCommandPermission = v
 
 	case ApplicationCommandPermissionTypeUser:
 		var v ApplicationCommandPermissionUser
-		err = json.Unmarshal(data, &v)
+		err = json.UnmarshalDecode(dec, &v)
 		applicationCommandPermission = v
 
 	case ApplicationCommandPermissionTypeChannel:
 		var v ApplicationCommandPermissionChannel
-		err = json.Unmarshal(data, &v)
+		err = json.UnmarshalDecode(dec, &v)
 		applicationCommandPermission = v
 
 	default:
 		var v UnknownApplicationCommandPermission
-		err = json.Unmarshal(data, &v)
+		err = json.UnmarshalDecode(dec, &v)
 		applicationCommandPermission = v
 	}
 
 	if err != nil {
-		return err
+		return nil, err
 	}
 
-	p.ApplicationCommandPermission = applicationCommandPermission
-	return nil
+	return applicationCommandPermission, nil
 }
 
 // ApplicationCommandPermission allows you to enable or disable commands for specific users ([User]), roles ([Role]), or channels ([Channel]) within a [Guild].
 //
+// Unmarshalling JSON into an ApplicationCommandPermission needs [UnmarshalOptions]. disgo types containing an ApplicationCommandPermission apply them on their own.
+//
 // See: https://discord.com/developers/docs/interactions/application-commands#application-command-permissions-object-application-command-permissions-structure
 type ApplicationCommandPermission interface {
-	json.Marshaler
+	json.MarshalerTo
 	// Type returns the [ApplicationCommandPermissionType] of the permission.
 	Type() ApplicationCommandPermissionType
 	// ID returns the ID of the [Role], [User], or [Channel]. It can also be a permission constant
@@ -137,10 +117,10 @@ type ApplicationCommandPermissionRole struct {
 	Permission bool `json:"permission"`
 }
 
-// MarshalJSON implements json.Marshaler.
-func (p ApplicationCommandPermissionRole) MarshalJSON() ([]byte, error) {
+// MarshalJSONTo implements [json.MarshalerTo].
+func (p ApplicationCommandPermissionRole) MarshalJSONTo(enc *jsontext.Encoder) error {
 	type applicationCommandPermissionRole ApplicationCommandPermissionRole
-	return json.Marshal(struct {
+	return json.MarshalEncode(enc, struct {
 		Type ApplicationCommandPermissionType `json:"type"`
 		applicationCommandPermissionRole
 	}{
@@ -168,10 +148,10 @@ type ApplicationCommandPermissionUser struct {
 	Permission bool `json:"permission"`
 }
 
-// MarshalJSON implements json.Marshaler.
-func (p ApplicationCommandPermissionUser) MarshalJSON() ([]byte, error) {
+// MarshalJSONTo implements [json.MarshalerTo].
+func (p ApplicationCommandPermissionUser) MarshalJSONTo(enc *jsontext.Encoder) error {
 	type applicationCommandPermissionUser ApplicationCommandPermissionUser
-	return json.Marshal(struct {
+	return json.MarshalEncode(enc, struct {
 		Type ApplicationCommandPermissionType `json:"type"`
 		applicationCommandPermissionUser
 	}{
@@ -207,10 +187,10 @@ type ApplicationCommandPermissionChannel struct {
 	Permission bool `json:"permission"`
 }
 
-// MarshalJSON implements json.Marshaler.
-func (p ApplicationCommandPermissionChannel) MarshalJSON() ([]byte, error) {
+// MarshalJSONTo implements [json.MarshalerTo].
+func (p ApplicationCommandPermissionChannel) MarshalJSONTo(enc *jsontext.Encoder) error {
 	type applicationCommandPermissionChannel ApplicationCommandPermissionChannel
-	return json.Marshal(struct {
+	return json.MarshalEncode(enc, struct {
 		Type ApplicationCommandPermissionType `json:"type"`
 		applicationCommandPermissionChannel
 	}{
@@ -238,10 +218,10 @@ type UnknownApplicationCommandPermission struct {
 	Permission bool `json:"permission"`
 }
 
-// MarshalJSON implements json.Marshaler.
-func (p UnknownApplicationCommandPermission) MarshalJSON() ([]byte, error) {
+// MarshalJSONTo implements [json.MarshalerTo].
+func (p UnknownApplicationCommandPermission) MarshalJSONTo(enc *jsontext.Encoder) error {
 	type unknownApplicationCommandPermission UnknownApplicationCommandPermission
-	return json.Marshal(unknownApplicationCommandPermission(p))
+	return json.MarshalEncode(enc, unknownApplicationCommandPermission(p))
 }
 
 // Type returns the [UnknownApplicationCommandPermission.PermissionType].

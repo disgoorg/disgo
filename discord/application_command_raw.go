@@ -1,7 +1,9 @@
 package discord
 
 import (
-	"github.com/disgoorg/json/v2"
+	"encoding/json/jsontext"
+	"encoding/json/v2"
+
 	"github.com/disgoorg/snowflake/v2"
 )
 
@@ -9,13 +11,13 @@ type rawSlashCommand struct {
 	ID                       snowflake.ID                 `json:"id"`
 	Type                     ApplicationCommandType       `json:"type"`
 	ApplicationID            snowflake.ID                 `json:"application_id"`
-	GuildID                  *snowflake.ID                `json:"guild_id,omitempty"`
+	GuildID                  *snowflake.ID                `json:"guild_id,omitzero"`
 	Name                     string                       `json:"name"`
 	NameLocalizations        map[Locale]string            `json:"name_localizations,omitempty"`
-	NameLocalized            string                       `json:"name_localized,omitempty"`
-	Description              string                       `json:"description,omitempty"`
+	NameLocalized            string                       `json:"name_localized,omitzero"`
+	Description              string                       `json:"description,omitzero"`
 	DescriptionLocalizations map[Locale]string            `json:"description_localizations,omitempty"`
-	DescriptionLocalized     string                       `json:"description_localized,omitempty"`
+	DescriptionLocalized     string                       `json:"description_localized,omitzero"`
 	Options                  []ApplicationCommandOption   `json:"options,omitempty"`
 	DefaultMemberPermissions Permissions                  `json:"default_member_permissions"`
 	DMPermission             bool                         `json:"dm_permission"`
@@ -25,36 +27,20 @@ type rawSlashCommand struct {
 	Version                  snowflake.ID                 `json:"version"`
 }
 
-func (c *rawSlashCommand) UnmarshalJSON(data []byte) error {
+func (c *rawSlashCommand) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	type alias rawSlashCommand
-	var sc struct {
-		Options []UnmarshalApplicationCommandOption `json:"options,omitempty"`
-		alias
-	}
-
-	if err := json.Unmarshal(data, &sc); err != nil {
-		return err
-	}
-
-	*c = rawSlashCommand(sc.alias)
-
-	if len(sc.Options) > 0 {
-		c.Options = make([]ApplicationCommandOption, len(sc.Options))
-		for i := range sc.Options {
-			c.Options[i] = sc.Options[i].ApplicationCommandOption
-		}
-	}
-	return nil
+	*c = rawSlashCommand{}
+	return json.UnmarshalDecode(dec, (*alias)(c), UnmarshalOptions)
 }
 
 type rawContextCommand struct {
 	ID                       snowflake.ID                 `json:"id"`
 	Type                     ApplicationCommandType       `json:"type"`
 	ApplicationID            snowflake.ID                 `json:"application_id"`
-	GuildID                  *snowflake.ID                `json:"guild_id,omitempty"`
+	GuildID                  *snowflake.ID                `json:"guild_id,omitzero"`
 	Name                     string                       `json:"name"`
 	NameLocalizations        map[Locale]string            `json:"name_localizations,omitempty"`
-	NameLocalized            string                       `json:"name_localized,omitempty"`
+	NameLocalized            string                       `json:"name_localized,omitzero"`
 	DefaultMemberPermissions Permissions                  `json:"default_member_permissions"`
 	DMPermission             bool                         `json:"dm_permission"`
 	NSFW                     bool                         `json:"nsfw"`
@@ -67,10 +53,10 @@ type rawEntryPointCommand struct {
 	ID                       snowflake.ID                 `json:"id"`
 	Type                     ApplicationCommandType       `json:"type"`
 	ApplicationID            snowflake.ID                 `json:"application_id"`
-	GuildID                  *snowflake.ID                `json:"guild_id,omitempty"`
+	GuildID                  *snowflake.ID                `json:"guild_id,omitzero"`
 	Name                     string                       `json:"name"`
 	NameLocalizations        map[Locale]string            `json:"name_localizations,omitempty"`
-	NameLocalized            string                       `json:"name_localized,omitempty"`
+	NameLocalized            string                       `json:"name_localized,omitzero"`
 	DefaultMemberPermissions Permissions                  `json:"default_member_permissions"`
 	DMPermission             bool                         `json:"dm_permission"`
 	NSFW                     bool                         `json:"nsfw"`

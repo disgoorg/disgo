@@ -102,14 +102,14 @@ func showCaseAutoMod(client *bot.Client) {
 		TriggerMetadata: &discord.AutoModerationTriggerMetadata{
 			KeywordFilter: []string{"*test2*"},
 		},
-		Actions: &[]discord.AutoModerationAction{
+		Actions: omit.New([]discord.AutoModerationAction{
 			{
 				Type: discord.AutoModerationActionTypeSendAlertMessage,
 				Metadata: &discord.AutoModerationActionMetadata{
 					ChannelID: channelID,
 				},
 			},
-		},
+		}),
 	})
 	if err != nil {
 		slog.Error("error while updating rule", slog.Any("err", err))

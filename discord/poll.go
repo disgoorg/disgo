@@ -1,10 +1,10 @@
 package discord
 
 import (
+	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"slices"
 	"time"
-
-	"github.com/disgoorg/json/v2"
 )
 
 // NewPollCreate returns a new [PollCreate] with the given question and answers.
@@ -51,11 +51,11 @@ type PollCreate struct {
 	// AllowMultiselect is whether a user can select multiple answers. Defaults to false.
 	AllowMultiselect bool `json:"allow_multiselect"`
 	// LayoutType is the layout type of the poll. Defaults to [PollLayoutTypeDefault].
-	LayoutType PollLayoutType `json:"layout_type,omitempty"`
+	LayoutType PollLayoutType `json:"layout_type,omitzero"`
 }
 
-// MarshalJSON marshals the [PollCreate], wrapping each answer in a [PollAnswer].
-func (p PollCreate) MarshalJSON() ([]byte, error) {
+// MarshalJSONTo marshals the [PollCreate], wrapping each answer in a [PollAnswer].
+func (p PollCreate) MarshalJSONTo(enc *jsontext.Encoder) error {
 	type pollCreate PollCreate
 
 	answers := make([]PollAnswer, 0, len(p.Answers))
@@ -64,7 +64,7 @@ func (p PollCreate) MarshalJSON() ([]byte, error) {
 			PollMedia: answer,
 		})
 	}
-	return json.Marshal(struct {
+	return json.MarshalEncode(enc, struct {
 		Answers []PollAnswer `json:"answers"`
 		pollCreate
 	}{
@@ -138,7 +138,7 @@ type PollMedia struct {
 	Text *string `json:"text"`
 	// Emoji is the emoji ([PartialEmoji]) of the field.
 	// When creating a poll answer with an emoji, one only needs to send either the id (custom emoji) or name (default emoji) as the only field.
-	Emoji *PartialEmoji `json:"emoji,omitempty"`
+	Emoji *PartialEmoji `json:"emoji,omitzero"`
 }
 
 // PollAnswer is an answer of a [Poll].
@@ -146,7 +146,7 @@ type PollMedia struct {
 // See: https://discord.com/developers/docs/resources/poll#poll-answer-object
 type PollAnswer struct {
 	// AnswerID is the id of the answer. It is only sent as part of responses from Discord's API/Gateway.
-	AnswerID *int `json:"answer_id,omitempty"`
+	AnswerID *int `json:"answer_id,omitzero"`
 	// PollMedia is the data of the answer.
 	PollMedia PollMedia `json:"poll_media"`
 }

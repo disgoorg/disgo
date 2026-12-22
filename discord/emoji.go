@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/disgoorg/omit"
 	"github.com/disgoorg/snowflake/v2"
 )
 
@@ -14,24 +15,24 @@ var _ Mentionable = (*Emoji)(nil)
 // See: https://discord.com/developers/docs/resources/emoji#emoji-object
 type Emoji struct {
 	// ID is the emoji id.
-	ID snowflake.ID `json:"id,omitempty"`
+	ID snowflake.ID `json:"id,omitzero"`
 	// GuildID is the id of the [Guild] this emoji belongs to.
 	// It is not present in the API and populated by disgo.
-	GuildID snowflake.ID `json:"guild_id,omitempty"`
+	GuildID snowflake.ID `json:"guild_id,omitzero"`
 	// Name is the emoji name. It may be empty for deleted emojis.
-	Name string `json:"name,omitempty"`
+	Name string `json:"name,omitzero"`
 	// Roles are the ids of the [Role] objects allowed to use this emoji.
 	Roles []snowflake.ID `json:"roles,omitempty"`
 	// Creator is the [User] that created this emoji.
-	Creator *User `json:"user,omitempty"`
+	Creator *User `json:"user,omitzero"`
 	// RequireColons is whether this emoji must be wrapped in colons.
-	RequireColons bool `json:"require_colons,omitempty"`
+	RequireColons bool `json:"require_colons,omitzero"`
 	// Managed is whether this emoji is managed.
-	Managed bool `json:"managed,omitempty"`
+	Managed bool `json:"managed,omitzero"`
 	// Animated is whether this emoji is animated.
-	Animated bool `json:"animated,omitempty"`
+	Animated bool `json:"animated,omitzero"`
 	// Available is whether this emoji can be used, may be false due to loss of Server Boosts.
-	Available bool `json:"available,omitempty"`
+	Available bool `json:"available,omitzero"`
 }
 
 // Reaction returns the name:id string used for manipulating reactions. It is empty if [Emoji.Name] is empty.
@@ -85,9 +86,9 @@ type EmojiCreate struct {
 // See: https://discord.com/developers/docs/resources/emoji#modify-guild-emoji
 type EmojiUpdate struct {
 	// Name is the name of the emoji.
-	Name *string `json:"name,omitempty"`
+	Name *string `json:"name,omitzero"`
 	// Roles are the ids of the [Role] objects allowed to use this emoji.
-	Roles *[]snowflake.ID `json:"roles,omitempty"`
+	Roles omit.Omit[[]snowflake.ID] `json:"roles,omitzero"`
 }
 
 // PartialEmoji is a partial [Emoji] containing only the id, name and animated fields.
@@ -95,11 +96,11 @@ type EmojiUpdate struct {
 // See: https://discord.com/developers/docs/resources/emoji#emoji-object
 type PartialEmoji struct {
 	// ID is the emoji id. It is nil for standard unicode emojis.
-	ID *snowflake.ID `json:"id,omitempty"`
+	ID *snowflake.ID `json:"id,omitzero"`
 	// Name is the emoji name.
-	Name *string `json:"name,omitempty"`
+	Name *string `json:"name,omitzero"`
 	// Animated is whether this emoji is animated.
-	Animated bool `json:"animated,omitempty"`
+	Animated bool `json:"animated,omitzero"`
 }
 
 // Reaction returns the string used for manipulating reactions: the name for unicode emojis or name:id for custom emojis.

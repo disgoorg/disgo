@@ -1,8 +1,13 @@
 package discord
 
 import (
-	"github.com/disgoorg/json/v2"
+	"encoding/json/jsontext"
+	"encoding/json/v2"
+	"fmt"
+
 	"github.com/disgoorg/omit"
+
+	"github.com/disgoorg/disgo/internal/jsonhelper"
 )
 
 // ApplicationCommandCreate is used to create a new global or [Guild] [ApplicationCommand].
@@ -10,12 +15,35 @@ import (
 //
 // See: https://discord.com/developers/docs/interactions/application-commands#create-global-application-command-json-params
 type ApplicationCommandCreate interface {
-	json.Marshaler
+	json.MarshalerTo
 	// Type returns the [ApplicationCommandType] of the command.
 	Type() ApplicationCommandType
 	// CommandName returns the name of the command.
 	CommandName() string
 	applicationCommandCreate()
+}
+
+// unmarshalApplicationCommandCreate unmarshals the next value of dec into the concrete [ApplicationCommandCreate] type depending on its [ApplicationCommandType].
+// A missing type is a slash command, like for Discord.
+func unmarshalApplicationCommandCreate(dec *jsontext.Decoder) (ApplicationCommandCreate, error) {
+	t := ApplicationCommandTypeSlash
+	dec, err := jsonhelper.PeekField(dec, "type", &t)
+	if err != nil {
+		return nil, err
+	}
+
+	switch t {
+	case ApplicationCommandTypeSlash:
+		return unmarshalTo[SlashCommandCreate](dec)
+	case ApplicationCommandTypeUser:
+		return unmarshalTo[UserCommandCreate](dec)
+	case ApplicationCommandTypeMessage:
+		return unmarshalTo[MessageCommandCreate](dec)
+	case ApplicationCommandTypePrimaryEntryPoint:
+		return unmarshalTo[EntryPointCommandCreate](dec)
+	default:
+		return nil, fmt.Errorf("unknown application command type %d", t)
+	}
 }
 
 // SlashCommandCreate is used to create a [SlashCommand].
@@ -42,13 +70,13 @@ type SlashCommandCreate struct {
 	// Contexts are the interaction contexts ([InteractionContextType]) where the command can be used.
 	Contexts []InteractionContextType `json:"contexts,omitempty"`
 	// NSFW indicates whether the command is age-restricted.
-	NSFW *bool `json:"nsfw,omitempty"`
+	NSFW *bool `json:"nsfw,omitzero"`
 }
 
-// MarshalJSON implements json.Marshaler.
-func (c SlashCommandCreate) MarshalJSON() ([]byte, error) {
+// MarshalJSONTo implements [json.MarshalerTo].
+func (c SlashCommandCreate) MarshalJSONTo(enc *jsontext.Encoder) error {
 	type slashCommandCreate SlashCommandCreate
-	return json.Marshal(struct {
+	return json.MarshalEncode(enc, struct {
 		Type ApplicationCommandType `json:"type"`
 		slashCommandCreate
 	}{
@@ -85,13 +113,13 @@ type UserCommandCreate struct {
 	// Contexts are the interaction contexts ([InteractionContextType]) where the command can be used.
 	Contexts []InteractionContextType `json:"contexts,omitempty"`
 	// NSFW indicates whether the command is age-restricted.
-	NSFW *bool `json:"nsfw,omitempty"`
+	NSFW *bool `json:"nsfw,omitzero"`
 }
 
-// MarshalJSON implements json.Marshaler.
-func (c UserCommandCreate) MarshalJSON() ([]byte, error) {
+// MarshalJSONTo implements [json.MarshalerTo].
+func (c UserCommandCreate) MarshalJSONTo(enc *jsontext.Encoder) error {
 	type userCommandCreate UserCommandCreate
-	return json.Marshal(struct {
+	return json.MarshalEncode(enc, struct {
 		Type ApplicationCommandType `json:"type"`
 		userCommandCreate
 	}{
@@ -128,13 +156,13 @@ type MessageCommandCreate struct {
 	// Contexts are the interaction contexts ([InteractionContextType]) where the command can be used.
 	Contexts []InteractionContextType `json:"contexts,omitempty"`
 	// NSFW indicates whether the command is age-restricted.
-	NSFW *bool `json:"nsfw,omitempty"`
+	NSFW *bool `json:"nsfw,omitzero"`
 }
 
-// MarshalJSON implements json.Marshaler.
-func (c MessageCommandCreate) MarshalJSON() ([]byte, error) {
+// MarshalJSONTo implements [json.MarshalerTo].
+func (c MessageCommandCreate) MarshalJSONTo(enc *jsontext.Encoder) error {
 	type messageCommandCreate MessageCommandCreate
-	return json.Marshal(struct {
+	return json.MarshalEncode(enc, struct {
 		Type ApplicationCommandType `json:"type"`
 		messageCommandCreate
 	}{
@@ -171,15 +199,15 @@ type EntryPointCommandCreate struct {
 	// Contexts are the interaction contexts ([InteractionContextType]) where the command can be used.
 	Contexts []InteractionContextType `json:"contexts,omitempty"`
 	// NSFW indicates whether the command is age-restricted.
-	NSFW *bool `json:"nsfw,omitempty"`
+	NSFW *bool `json:"nsfw,omitzero"`
 	// Handler is the [EntryPointCommandHandlerType] that determines whether the interaction is handled by the app's interactions handler or by Discord.
-	Handler EntryPointCommandHandlerType `json:"handler,omitempty"`
+	Handler EntryPointCommandHandlerType `json:"handler,omitzero"`
 }
 
-// MarshalJSON implements json.Marshaler.
-func (c EntryPointCommandCreate) MarshalJSON() ([]byte, error) {
+// MarshalJSONTo implements [json.MarshalerTo].
+func (c EntryPointCommandCreate) MarshalJSONTo(enc *jsontext.Encoder) error {
 	type entryPointCommandCreate EntryPointCommandCreate
-	return json.Marshal(struct {
+	return json.MarshalEncode(enc, struct {
 		Type ApplicationCommandType `json:"type"`
 		entryPointCommandCreate
 	}{

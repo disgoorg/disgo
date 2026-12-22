@@ -1,11 +1,13 @@
 package discord
 
 import (
-	"slices"
+	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"time"
 
-	"github.com/disgoorg/json/v2"
 	"github.com/disgoorg/snowflake/v2"
+
+	"github.com/disgoorg/disgo/internal/jsonhelper"
 )
 
 // ApplicationCommandType is the type of an [ApplicationCommand].
@@ -28,9 +30,11 @@ const (
 // ApplicationCommand is a native way to interact with apps in the Discord client.
 // It is implemented by [SlashCommand], [UserCommand], [MessageCommand], [EntryPointCommand] and [UnknownApplicationCommand].
 //
+// Unmarshalling JSON into an ApplicationCommand needs [UnmarshalOptions]. disgo types containing an ApplicationCommand apply them on their own.
+//
 // See: https://discord.com/developers/docs/interactions/application-commands#application-command-object
 type ApplicationCommand interface {
-	json.Marshaler
+	json.MarshalerTo
 	// ID returns the unique ID of the command.
 	ID() snowflake.ID
 	// Type returns the [ApplicationCommandType] of the command.
@@ -67,60 +71,49 @@ type ApplicationCommand interface {
 	applicationCommand()
 }
 
-// UnmarshalApplicationCommand is a helper struct to unmarshal an [ApplicationCommand] into its concrete type.
-type UnmarshalApplicationCommand struct {
-	ApplicationCommand
-}
-
-// UnmarshalJSON implements json.Unmarshaler.
+// unmarshalApplicationCommand unmarshals the next value of dec into the concrete [ApplicationCommand] type.
 // It unmarshals the [ApplicationCommand] into the concrete type depending on its [ApplicationCommandType].
-func (u *UnmarshalApplicationCommand) UnmarshalJSON(data []byte) error {
-	var cType struct {
-		Type ApplicationCommandType `json:"type"`
+func unmarshalApplicationCommand(dec *jsontext.Decoder) (ApplicationCommand, error) {
+	var cType ApplicationCommandType
+	dec, err := jsonhelper.PeekField(dec, "type", &cType)
+	if err != nil {
+		return nil, err
 	}
 
-	if err := json.Unmarshal(data, &cType); err != nil {
-		return err
-	}
+	var applicationCommand ApplicationCommand
 
-	var (
-		applicationCommand ApplicationCommand
-		err                error
-	)
-
-	switch cType.Type {
+	switch cType {
 	case ApplicationCommandTypeSlash:
 		var v SlashCommand
-		err = json.Unmarshal(data, &v)
+		err = json.UnmarshalDecode(dec, &v)
 		applicationCommand = v
 
 	case ApplicationCommandTypeUser:
 		var v UserCommand
-		err = json.Unmarshal(data, &v)
+		err = json.UnmarshalDecode(dec, &v)
 		applicationCommand = v
 
 	case ApplicationCommandTypeMessage:
 		var v MessageCommand
-		err = json.Unmarshal(data, &v)
+		err = json.UnmarshalDecode(dec, &v)
 		applicationCommand = v
 
 	case ApplicationCommandTypePrimaryEntryPoint:
 		var v EntryPointCommand
-		err = json.Unmarshal(data, &v)
+		err = json.UnmarshalDecode(dec, &v)
 		applicationCommand = v
 
 	default:
 		var v UnknownApplicationCommand
-		err = json.Unmarshal(data, &v)
+		err = json.UnmarshalDecode(dec, &v)
 		applicationCommand = v
 	}
 
 	if err != nil {
-		return err
+		return nil, err
 	}
 
-	u.ApplicationCommand = applicationCommand
-	return nil
+	return applicationCommand, nil
 }
 
 var _ ApplicationCommand = (*SlashCommand)(nil)
@@ -154,10 +147,10 @@ type SlashCommand struct {
 	version                  snowflake.ID
 }
 
-// UnmarshalJSON implements json.Unmarshaler.
-func (c *SlashCommand) UnmarshalJSON(data []byte) error {
+// UnmarshalJSONFrom implements [json.UnmarshalerFrom].
+func (c *SlashCommand) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	var v rawSlashCommand
-	if err := json.Unmarshal(data, &v); err != nil {
+	if err := json.UnmarshalDecode(dec, &v); err != nil {
 		return err
 	}
 
@@ -180,9 +173,9 @@ func (c *SlashCommand) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
-// MarshalJSON implements json.Marshaler.
-func (c SlashCommand) MarshalJSON() ([]byte, error) {
-	return json.Marshal(rawSlashCommand{
+// MarshalJSONTo implements [json.MarshalerTo].
+func (c SlashCommand) MarshalJSONTo(enc *jsontext.Encoder) error {
+	return json.MarshalEncode(enc, rawSlashCommand{
 		ID:                       c.id,
 		Type:                     c.Type(),
 		ApplicationID:            c.applicationID,
@@ -305,10 +298,10 @@ type UserCommand struct {
 	version                  snowflake.ID
 }
 
-// UnmarshalJSON implements json.Unmarshaler.
-func (c *UserCommand) UnmarshalJSON(data []byte) error {
+// UnmarshalJSONFrom implements [json.UnmarshalerFrom].
+func (c *UserCommand) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	var v rawContextCommand
-	if err := json.Unmarshal(data, &v); err != nil {
+	if err := json.UnmarshalDecode(dec, &v); err != nil {
 		return err
 	}
 
@@ -327,9 +320,9 @@ func (c *UserCommand) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
-// MarshalJSON implements json.Marshaler.
-func (c UserCommand) MarshalJSON() ([]byte, error) {
-	return json.Marshal(rawContextCommand{
+// MarshalJSONTo implements [json.MarshalerTo].
+func (c UserCommand) MarshalJSONTo(enc *jsontext.Encoder) error {
+	return json.MarshalEncode(enc, rawContextCommand{
 		ID:                       c.id,
 		Type:                     c.Type(),
 		ApplicationID:            c.applicationID,
@@ -443,10 +436,10 @@ type MessageCommand struct {
 	version                  snowflake.ID
 }
 
-// UnmarshalJSON implements json.Unmarshaler.
-func (c *MessageCommand) UnmarshalJSON(data []byte) error {
+// UnmarshalJSONFrom implements [json.UnmarshalerFrom].
+func (c *MessageCommand) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	var v rawContextCommand
-	if err := json.Unmarshal(data, &v); err != nil {
+	if err := json.UnmarshalDecode(dec, &v); err != nil {
 		return err
 	}
 
@@ -465,9 +458,9 @@ func (c *MessageCommand) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
-// MarshalJSON implements json.Marshaler.
-func (c MessageCommand) MarshalJSON() ([]byte, error) {
-	return json.Marshal(rawContextCommand{
+// MarshalJSONTo implements [json.MarshalerTo].
+func (c MessageCommand) MarshalJSONTo(enc *jsontext.Encoder) error {
+	return json.MarshalEncode(enc, rawContextCommand{
 		ID:                       c.id,
 		Type:                     c.Type(),
 		ApplicationID:            c.applicationID,
@@ -584,10 +577,10 @@ type EntryPointCommand struct {
 	Handler EntryPointCommandHandlerType
 }
 
-// UnmarshalJSON implements json.Unmarshaler.
-func (c *EntryPointCommand) UnmarshalJSON(data []byte) error {
+// UnmarshalJSONFrom implements [json.UnmarshalerFrom].
+func (c *EntryPointCommand) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	var v rawEntryPointCommand
-	if err := json.Unmarshal(data, &v); err != nil {
+	if err := json.UnmarshalDecode(dec, &v); err != nil {
 		return err
 	}
 
@@ -607,9 +600,9 @@ func (c *EntryPointCommand) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
-// MarshalJSON implements json.Marshaler.
-func (c EntryPointCommand) MarshalJSON() ([]byte, error) {
-	return json.Marshal(rawEntryPointCommand{
+// MarshalJSONTo implements [json.MarshalerTo].
+func (c EntryPointCommand) MarshalJSONTo(enc *jsontext.Encoder) error {
+	return json.MarshalEncode(enc, rawEntryPointCommand{
 		ID:                       c.id,
 		Type:                     c.Type(),
 		ApplicationID:            c.applicationID,
@@ -737,11 +730,15 @@ type UnknownApplicationCommand struct {
 	contexts                 []InteractionContextType
 	version                  snowflake.ID
 	// Data is the full raw JSON payload of the command.
-	Data json.RawMessage
+	Data jsontext.Value
 }
 
-// UnmarshalJSON implements json.Unmarshaler.
-func (c *UnknownApplicationCommand) UnmarshalJSON(data []byte) error {
+// UnmarshalJSONFrom implements [json.UnmarshalerFrom].
+func (c *UnknownApplicationCommand) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
+	data, err := dec.ReadValue()
+	if err != nil {
+		return err
+	}
 	var v rawContextCommand
 	if err := json.Unmarshal(data, &v); err != nil {
 		return err
@@ -760,17 +757,17 @@ func (c *UnknownApplicationCommand) UnmarshalJSON(data []byte) error {
 	c.integrationTypes = v.IntegrationTypes
 	c.contexts = v.Contexts
 	c.version = v.Version
-	c.Data = slices.Clone(data)
+	c.Data = data.Clone()
 	return nil
 }
 
-// MarshalJSON implements json.Marshaler.
+// MarshalJSONTo implements [json.MarshalerTo].
 // It returns Data if present, otherwise the known fields are marshalled.
-func (c UnknownApplicationCommand) MarshalJSON() ([]byte, error) {
+func (c UnknownApplicationCommand) MarshalJSONTo(enc *jsontext.Encoder) error {
 	if len(c.Data) > 0 {
-		return c.Data, nil
+		return enc.WriteValue(c.Data)
 	}
-	return json.Marshal(rawContextCommand{
+	return json.MarshalEncode(enc, rawContextCommand{
 		ID:                       c.id,
 		Type:                     c.commandType,
 		ApplicationID:            c.applicationID,

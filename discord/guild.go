@@ -1,9 +1,10 @@
 package discord
 
 import (
+	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"time"
 
-	"github.com/disgoorg/json/v2"
 	"github.com/disgoorg/omit"
 	"github.com/disgoorg/snowflake/v2"
 
@@ -385,25 +386,11 @@ type GatewayGuild struct {
 	Emojis []Emoji `json:"emojis"`
 }
 
-// UnmarshalJSON implements [json.Unmarshaler].
-func (g *GatewayGuild) UnmarshalJSON(data []byte) error {
+// UnmarshalJSONFrom implements [json.UnmarshalerFrom].
+func (g *GatewayGuild) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	type gatewayGuild GatewayGuild
-	var v struct {
-		Channels []UnmarshalChannel `json:"channels"`
-		gatewayGuild
-	}
-	if err := json.Unmarshal(data, &v); err != nil {
-		return err
-	}
-
-	*g = GatewayGuild(v.gatewayGuild)
-
-	g.Channels = make([]GuildChannel, len(v.Channels))
-	for i := range v.Channels {
-		g.Channels[i] = v.Channels[i].Channel.(GuildChannel)
-	}
-
-	return nil
+	*g = GatewayGuild{}
+	return json.UnmarshalDecode(dec, (*gatewayGuild)(g), UnmarshalOptions)
 }
 
 // UnavailableGuild is a partial [Guild] which represents an offline [Guild],
@@ -464,7 +451,7 @@ func (g OAuth2Guild) BannerURL(opts ...CDNOpt) *string {
 // See: https://discord.com/developers/docs/resources/guild#welcome-screen-object
 type GuildWelcomeScreen struct {
 	// Description is the server description shown in the welcome screen.
-	Description *string `json:"description,omitempty"`
+	Description *string `json:"description,omitzero"`
 	// WelcomeChannels are the channels ([GuildWelcomeChannel] values) shown in the welcome screen, up to 5.
 	WelcomeChannels []GuildWelcomeChannel `json:"welcome_channels"`
 }
@@ -478,9 +465,9 @@ type GuildWelcomeChannel struct {
 	// Description is the description shown for the channel.
 	Description string `json:"description"`
 	// EmojiID is the emoji id, if the emoji is custom.
-	EmojiID *snowflake.ID `json:"emoji_id,omitempty"`
+	EmojiID *snowflake.ID `json:"emoji_id,omitzero"`
 	// EmojiName is the emoji name if custom, the unicode character if standard, or nil if no emoji is set.
-	EmojiName *string `json:"emoji_name,omitempty"`
+	EmojiName *string `json:"emoji_name,omitzero"`
 }
 
 // GuildWelcomeScreenUpdate is used to update the [GuildWelcomeScreen] of a [Guild].
@@ -489,11 +476,11 @@ type GuildWelcomeChannel struct {
 // See: https://discord.com/developers/docs/resources/guild#modify-guild-welcome-screen
 type GuildWelcomeScreenUpdate struct {
 	// Enabled is whether the welcome screen is enabled.
-	Enabled *bool `json:"enabled,omitempty"`
+	Enabled *bool `json:"enabled,omitzero"`
 	// WelcomeChannels are the channels ([GuildWelcomeChannel] values) linked in the welcome screen and their display options.
-	WelcomeChannels *[]GuildWelcomeChannel `json:"welcome_channels,omitempty"`
+	WelcomeChannels omit.Omit[[]GuildWelcomeChannel] `json:"welcome_channels,omitzero"`
 	// Description is the server description to show in the welcome screen.
-	Description *string `json:"description,omitempty"`
+	Description *string `json:"description,omitzero"`
 }
 
 // GuildPreview is used for previewing a public [Guild] before joining it.
@@ -554,7 +541,7 @@ type GuildIncidentActionsUpdate struct {
 // See: https://discord.com/developers/docs/resources/guild#modify-guild
 type GuildUpdate struct {
 	// Name is the guild name.
-	Name *string `json:"name,omitempty"`
+	Name *string `json:"name,omitzero"`
 	// VerificationLevel is the [VerificationLevel].
 	VerificationLevel omit.Omit[*VerificationLevel] `json:"verification_level,omitzero"`
 	// DefaultMessageNotifications is the default [MessageNotificationsLevel].
@@ -562,9 +549,9 @@ type GuildUpdate struct {
 	// ExplicitContentFilter is the [ExplicitContentFilterLevel].
 	ExplicitContentFilter omit.Omit[*ExplicitContentFilterLevel] `json:"explicit_content_filter,omitzero"`
 	// AFKChannelID is the id for the afk channel.
-	AFKChannelID *snowflake.ID `json:"afk_channel_id,omitempty"`
+	AFKChannelID *snowflake.ID `json:"afk_channel_id,omitzero"`
 	// AFKTimeout is the afk timeout in seconds, can be set to: 60, 300, 900, 1800, 3600.
-	AFKTimeout *int `json:"afk_timeout,omitempty"`
+	AFKTimeout *int `json:"afk_timeout,omitzero"`
 	// Icon is a 1024x1024 png/jpeg/gif [Icon] for the guild icon (can be animated gif when the server has the [GuildFeatureAnimatedIcon] feature).
 	Icon omit.Omit[*Icon] `json:"icon,omitzero"`
 	// Splash is a 16:9 png/jpeg [Icon] for the guild splash (when the server has the [GuildFeatureInviteSplash] feature).
@@ -575,24 +562,24 @@ type GuildUpdate struct {
 	// can be animated gif when the server has the [GuildFeatureAnimatedBanner] feature).
 	Banner omit.Omit[*Icon] `json:"banner,omitzero"`
 	// SystemChannelID is the id of the [GuildChannel] where guild notices such as welcome messages and boost events are posted.
-	SystemChannelID *snowflake.ID `json:"system_channel_id,omitempty"`
+	SystemChannelID *snowflake.ID `json:"system_channel_id,omitzero"`
 	// SystemChannelFlags are the [SystemChannelFlags].
-	SystemChannelFlags *SystemChannelFlags `json:"system_channel_flags,omitempty"`
+	SystemChannelFlags *SystemChannelFlags `json:"system_channel_flags,omitzero"`
 	// RulesChannelID is the id of the [GuildChannel] where Community guilds display rules and/or guidelines.
-	RulesChannelID *snowflake.ID `json:"rules_channel_id,omitempty"`
+	RulesChannelID *snowflake.ID `json:"rules_channel_id,omitzero"`
 	// PublicUpdatesChannelID is the id of the [GuildChannel] where admins and moderators of Community guilds receive notices from Discord.
-	PublicUpdatesChannelID *snowflake.ID `json:"public_updates_channel_id,omitempty"`
+	PublicUpdatesChannelID *snowflake.ID `json:"public_updates_channel_id,omitzero"`
 	// SafetyAlertsChannelID is the id of the [GuildChannel] where admins and moderators of Community guilds receive safety alerts from Discord.
-	SafetyAlertsChannelID *snowflake.ID `json:"safety_alerts_channel_id,omitempty"`
+	SafetyAlertsChannelID *snowflake.ID `json:"safety_alerts_channel_id,omitzero"`
 	// PreferredLocale is the preferred locale of a Community guild used in server discovery and notices from Discord; defaults to "en-US".
-	PreferredLocale *string `json:"preferred_locale,omitempty"`
+	PreferredLocale *string `json:"preferred_locale,omitzero"`
 	// Features are the enabled guild features ([GuildFeature]).
 	// Attempting to add or remove the [GuildFeatureCommunity] feature requires the [PermissionAdministrator] permission.
-	Features *[]GuildFeature `json:"features,omitempty"`
+	Features omit.Omit[[]GuildFeature] `json:"features,omitzero"`
 	// Description is the description for the guild.
-	Description *string `json:"description,omitempty"`
+	Description *string `json:"description,omitzero"`
 	// PremiumProgressBarEnabled is whether the guild's boost progress bar should be enabled.
-	PremiumProgressBarEnabled *bool `json:"premium_progress_bar_enabled,omitempty"`
+	PremiumProgressBarEnabled *bool `json:"premium_progress_bar_enabled,omitzero"`
 }
 
 // NSFWLevel is the age-restriction level of a [Guild].
@@ -616,16 +603,16 @@ const (
 type GuildCreateRole struct {
 	RoleCreate
 	// ID is the placeholder id of the role within the template.
-	ID int `json:"id,omitempty"`
+	ID int `json:"id,omitzero"`
 }
 
 // GuildCreateChannel is a channel of the serialized source guild of a [GuildTemplate].
 type GuildCreateChannel struct {
 	ChannelCreate
 	// ID is the placeholder id of the channel within the template.
-	ID int `json:"id,omitempty"`
+	ID int `json:"id,omitzero"`
 	// ParentID is the placeholder id of the parent category channel within the template.
-	ParentID int `json:"parent_id,omitempty"`
+	ParentID int `json:"parent_id,omitzero"`
 }
 
 // GuildPrune is the payload used to begin a prune operation.
@@ -937,7 +924,7 @@ type GuildMessagesSearchResult struct {
 	// DoingDeepHistoricalIndex indicates whether the guild is undergoing a deep historical indexing operation.
 	DoingDeepHistoricalIndex bool `json:"doing_deep_historical_index"`
 	// DocumentsIndexed is the number of documents indexed during the current index operation, if any.
-	DocumentsIndexed int `json:"documents_indexed,omitempty"`
+	DocumentsIndexed int `json:"documents_indexed,omitzero"`
 	// TotalResults is the total number of results that match the query.
 	// May not be accurate when messages are actively being created or deleted.
 	TotalResults int `json:"total_results"`
@@ -950,14 +937,14 @@ type GuildMessagesSearchResult struct {
 	Members []ThreadMember `json:"members,omitempty"`
 }
 
-// UnmarshalJSON implements [json.Unmarshaler]. It flattens the nested messages array returned by Discord into [GuildMessagesSearchResult.Messages].
-func (r *GuildMessagesSearchResult) UnmarshalJSON(data []byte) error {
+// UnmarshalJSONFrom implements [json.UnmarshalerFrom]. It flattens the nested messages array returned by Discord into [GuildMessagesSearchResult.Messages].
+func (r *GuildMessagesSearchResult) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	type guildMessagesSearchResult GuildMessagesSearchResult
 	var v struct {
 		Messages [][]Message `json:"messages"`
 		guildMessagesSearchResult
 	}
-	if err := json.Unmarshal(data, &v); err != nil {
+	if err := json.UnmarshalDecode(dec, &v); err != nil {
 		return err
 	}
 	*r = GuildMessagesSearchResult(v.guildMessagesSearchResult)
@@ -967,14 +954,14 @@ func (r *GuildMessagesSearchResult) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
-// MarshalJSON implements [json.Marshaler]. It wraps each message in its own array to match Discord's nested messages format.
-func (r GuildMessagesSearchResult) MarshalJSON() ([]byte, error) {
+// MarshalJSONTo implements [json.MarshalerTo]. It wraps each message in its own array to match Discord's nested messages format.
+func (r GuildMessagesSearchResult) MarshalJSONTo(enc *jsontext.Encoder) error {
 	type guildMessagesSearchResult GuildMessagesSearchResult
 	nested := make([][]Message, len(r.Messages))
 	for i, msg := range r.Messages {
 		nested[i] = []Message{msg}
 	}
-	return json.Marshal(struct {
+	return json.MarshalEncode(enc, struct {
 		Messages [][]Message `json:"messages"`
 		guildMessagesSearchResult
 	}{

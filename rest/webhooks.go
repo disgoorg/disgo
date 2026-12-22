@@ -137,20 +137,12 @@ type webhookImpl struct {
 }
 
 func (s *webhookImpl) GetWebhook(webhookID snowflake.ID, opts ...RequestOpt) (webhook discord.Webhook, err error) {
-	var unmarshalWebhook discord.UnmarshalWebhook
-	err = s.client.Do(GetWebhook.Compile(nil, webhookID), nil, &unmarshalWebhook, opts...)
-	if err == nil {
-		webhook = unmarshalWebhook.Webhook
-	}
+	err = s.client.Do(GetWebhook.Compile(nil, webhookID), nil, &webhook, opts...)
 	return
 }
 
 func (s *webhookImpl) UpdateWebhook(webhookID snowflake.ID, webhookUpdate discord.WebhookUpdate, opts ...RequestOpt) (webhook discord.Webhook, err error) {
-	var unmarshalWebhook discord.UnmarshalWebhook
-	err = s.client.Do(UpdateWebhook.Compile(nil, webhookID), webhookUpdate, &unmarshalWebhook, opts...)
-	if err == nil {
-		webhook = unmarshalWebhook.Webhook
-	}
+	err = s.client.Do(UpdateWebhook.Compile(nil, webhookID), webhookUpdate, &webhook, opts...)
 	return
 }
 
@@ -159,20 +151,12 @@ func (s *webhookImpl) DeleteWebhook(webhookID snowflake.ID, opts ...RequestOpt) 
 }
 
 func (s *webhookImpl) GetWebhookWithToken(webhookID snowflake.ID, webhookToken string, opts ...RequestOpt) (webhook discord.Webhook, err error) {
-	var unmarshalWebhook discord.UnmarshalWebhook
-	err = s.client.Do(GetWebhookWithToken.Compile(nil, webhookID, webhookToken), nil, &unmarshalWebhook, opts...)
-	if err == nil {
-		webhook = unmarshalWebhook.Webhook
-	}
+	err = s.client.Do(GetWebhookWithToken.Compile(nil, webhookID, webhookToken), nil, &webhook, opts...)
 	return
 }
 
 func (s *webhookImpl) UpdateWebhookWithToken(webhookID snowflake.ID, webhookToken string, webhookUpdate discord.WebhookUpdateWithToken, opts ...RequestOpt) (webhook discord.Webhook, err error) {
-	var unmarshalWebhook discord.UnmarshalWebhook
-	err = s.client.Do(UpdateWebhookWithToken.Compile(nil, webhookID, webhookToken), webhookUpdate, &unmarshalWebhook, opts...)
-	if err == nil {
-		webhook = unmarshalWebhook.Webhook
-	}
+	err = s.client.Do(UpdateWebhookWithToken.Compile(nil, webhookID, webhookToken), webhookUpdate, &webhook, opts...)
 	return
 }
 

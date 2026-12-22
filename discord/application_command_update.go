@@ -1,8 +1,13 @@
 package discord
 
 import (
-	"github.com/disgoorg/json/v2"
+	"encoding/json/jsontext"
+	"encoding/json/v2"
+	"fmt"
+
 	"github.com/disgoorg/omit"
+
+	"github.com/disgoorg/disgo/internal/jsonhelper"
 )
 
 // ApplicationCommandUpdate is used to edit a global or [Guild] [ApplicationCommand].
@@ -10,7 +15,7 @@ import (
 //
 // See: https://discord.com/developers/docs/interactions/application-commands#edit-global-application-command-json-params
 type ApplicationCommandUpdate interface {
-	json.Marshaler
+	json.MarshalerTo
 	// Type returns the [ApplicationCommandType] of the command.
 	Type() ApplicationCommandType
 	// CommandName returns the name of the command.
@@ -18,36 +23,59 @@ type ApplicationCommandUpdate interface {
 	applicationCommandUpdate()
 }
 
+// unmarshalApplicationCommandUpdate unmarshals the next value of dec into the concrete [ApplicationCommandUpdate] type depending on its [ApplicationCommandType].
+// A missing type is a slash command, like for Discord.
+func unmarshalApplicationCommandUpdate(dec *jsontext.Decoder) (ApplicationCommandUpdate, error) {
+	t := ApplicationCommandTypeSlash
+	dec, err := jsonhelper.PeekField(dec, "type", &t)
+	if err != nil {
+		return nil, err
+	}
+
+	switch t {
+	case ApplicationCommandTypeSlash:
+		return unmarshalTo[SlashCommandUpdate](dec)
+	case ApplicationCommandTypeUser:
+		return unmarshalTo[UserCommandUpdate](dec)
+	case ApplicationCommandTypeMessage:
+		return unmarshalTo[MessageCommandUpdate](dec)
+	case ApplicationCommandTypePrimaryEntryPoint:
+		return unmarshalTo[EntryPointCommandUpdate](dec)
+	default:
+		return nil, fmt.Errorf("unknown application command type %d", t)
+	}
+}
+
 // SlashCommandUpdate is used to edit a [SlashCommand].
 //
 // See: https://discord.com/developers/docs/interactions/application-commands#edit-global-application-command-json-params
 type SlashCommandUpdate struct {
 	// Name is the name of the command, 1-32 characters.
-	Name *string `json:"name,omitempty"`
+	Name *string `json:"name,omitzero"`
 	// NameLocalizations is the [Locale] localization dictionary for the [SlashCommandUpdate.Name] field.
 	// Values follow the same restrictions as Name.
-	NameLocalizations *map[Locale]string `json:"name_localizations,omitempty"`
+	NameLocalizations omit.Omit[map[Locale]string] `json:"name_localizations,omitzero"`
 	// Description is the 1-100 character description of the command.
-	Description *string `json:"description,omitempty"`
+	Description *string `json:"description,omitzero"`
 	// DescriptionLocalizations is the [Locale] localization dictionary for the [SlashCommandUpdate.Description] field.
 	// Values follow the same restrictions as Description.
-	DescriptionLocalizations *map[Locale]string `json:"description_localizations,omitempty"`
+	DescriptionLocalizations omit.Omit[map[Locale]string] `json:"description_localizations,omitzero"`
 	// Options are the parameters ([ApplicationCommandOption]) for the command, max of 25.
-	Options *[]ApplicationCommandOption `json:"options,omitempty"`
+	Options omit.Omit[[]ApplicationCommandOption] `json:"options,omitzero"`
 	// DefaultMemberPermissions is the set of [Permissions] represented as a bit set.
 	DefaultMemberPermissions omit.Omit[*Permissions] `json:"default_member_permissions,omitzero"`
 	// IntegrationTypes are the installation contexts ([ApplicationIntegrationType]) where the command is available.
-	IntegrationTypes *[]ApplicationIntegrationType `json:"integration_types,omitempty"`
+	IntegrationTypes omit.Omit[[]ApplicationIntegrationType] `json:"integration_types,omitzero"`
 	// Contexts are the interaction contexts ([InteractionContextType]) where the command can be used.
-	Contexts *[]InteractionContextType `json:"contexts,omitempty"`
+	Contexts omit.Omit[[]InteractionContextType] `json:"contexts,omitzero"`
 	// NSFW indicates whether the command is age-restricted.
-	NSFW *bool `json:"nsfw,omitempty"`
+	NSFW *bool `json:"nsfw,omitzero"`
 }
 
-// MarshalJSON implements json.Marshaler.
-func (c SlashCommandUpdate) MarshalJSON() ([]byte, error) {
+// MarshalJSONTo implements [json.MarshalerTo].
+func (c SlashCommandUpdate) MarshalJSONTo(enc *jsontext.Encoder) error {
 	type slashCommandUpdate SlashCommandUpdate
-	return json.Marshal(struct {
+	return json.MarshalEncode(enc, struct {
 		Type ApplicationCommandType `json:"type"`
 		slashCommandUpdate
 	}{
@@ -73,24 +101,24 @@ func (SlashCommandUpdate) applicationCommandUpdate() {}
 // See: https://discord.com/developers/docs/interactions/application-commands#edit-global-application-command-json-params
 type UserCommandUpdate struct {
 	// Name is the name of the command, 1-32 characters.
-	Name *string `json:"name,omitempty"`
+	Name *string `json:"name,omitzero"`
 	// NameLocalizations is the [Locale] localization dictionary for the [UserCommandUpdate.Name] field.
 	// Values follow the same restrictions as Name.
-	NameLocalizations *map[Locale]string `json:"name_localizations,omitempty"`
+	NameLocalizations omit.Omit[map[Locale]string] `json:"name_localizations,omitzero"`
 	// DefaultMemberPermissions is the set of [Permissions] represented as a bit set.
 	DefaultMemberPermissions omit.Omit[*Permissions] `json:"default_member_permissions,omitzero"`
 	// IntegrationTypes are the installation contexts ([ApplicationIntegrationType]) where the command is available.
-	IntegrationTypes *[]ApplicationIntegrationType `json:"integration_types,omitempty"`
+	IntegrationTypes omit.Omit[[]ApplicationIntegrationType] `json:"integration_types,omitzero"`
 	// Contexts are the interaction contexts ([InteractionContextType]) where the command can be used.
-	Contexts *[]InteractionContextType `json:"contexts,omitempty"`
+	Contexts omit.Omit[[]InteractionContextType] `json:"contexts,omitzero"`
 	// NSFW indicates whether the command is age-restricted.
-	NSFW *bool `json:"nsfw,omitempty"`
+	NSFW *bool `json:"nsfw,omitzero"`
 }
 
-// MarshalJSON implements json.Marshaler.
-func (c UserCommandUpdate) MarshalJSON() ([]byte, error) {
+// MarshalJSONTo implements [json.MarshalerTo].
+func (c UserCommandUpdate) MarshalJSONTo(enc *jsontext.Encoder) error {
 	type userCommandUpdate UserCommandUpdate
-	return json.Marshal(struct {
+	return json.MarshalEncode(enc, struct {
 		Type ApplicationCommandType `json:"type"`
 		userCommandUpdate
 	}{
@@ -116,24 +144,24 @@ func (UserCommandUpdate) applicationCommandUpdate() {}
 // See: https://discord.com/developers/docs/interactions/application-commands#edit-global-application-command-json-params
 type MessageCommandUpdate struct {
 	// Name is the name of the command, 1-32 characters.
-	Name *string `json:"name,omitempty"`
+	Name *string `json:"name,omitzero"`
 	// NameLocalizations is the [Locale] localization dictionary for the [MessageCommandUpdate.Name] field.
 	// Values follow the same restrictions as Name.
-	NameLocalizations *map[Locale]string `json:"name_localizations,omitempty"`
+	NameLocalizations omit.Omit[map[Locale]string] `json:"name_localizations,omitzero"`
 	// DefaultMemberPermissions is the set of [Permissions] represented as a bit set.
 	DefaultMemberPermissions omit.Omit[*Permissions] `json:"default_member_permissions,omitzero"`
 	// IntegrationTypes are the installation contexts ([ApplicationIntegrationType]) where the command is available.
-	IntegrationTypes *[]ApplicationIntegrationType `json:"integration_types,omitempty"`
+	IntegrationTypes omit.Omit[[]ApplicationIntegrationType] `json:"integration_types,omitzero"`
 	// Contexts are the interaction contexts ([InteractionContextType]) where the command can be used.
-	Contexts *[]InteractionContextType `json:"contexts,omitempty"`
+	Contexts omit.Omit[[]InteractionContextType] `json:"contexts,omitzero"`
 	// NSFW indicates whether the command is age-restricted.
-	NSFW *bool `json:"nsfw,omitempty"`
+	NSFW *bool `json:"nsfw,omitzero"`
 }
 
-// MarshalJSON implements json.Marshaler.
-func (c MessageCommandUpdate) MarshalJSON() ([]byte, error) {
+// MarshalJSONTo implements [json.MarshalerTo].
+func (c MessageCommandUpdate) MarshalJSONTo(enc *jsontext.Encoder) error {
 	type messageCommandUpdate MessageCommandUpdate
-	return json.Marshal(struct {
+	return json.MarshalEncode(enc, struct {
 		Type ApplicationCommandType `json:"type"`
 		messageCommandUpdate
 	}{
@@ -159,26 +187,26 @@ func (MessageCommandUpdate) applicationCommandUpdate() {}
 // See: https://discord.com/developers/docs/interactions/application-commands#edit-global-application-command-json-params
 type EntryPointCommandUpdate struct {
 	// Name is the name of the command, 1-32 characters.
-	Name *string `json:"name,omitempty"`
+	Name *string `json:"name,omitzero"`
 	// NameLocalizations is the [Locale] localization dictionary for the [EntryPointCommandUpdate.Name] field.
 	// Values follow the same restrictions as Name.
-	NameLocalizations *map[Locale]string `json:"name_localizations,omitempty"`
+	NameLocalizations omit.Omit[map[Locale]string] `json:"name_localizations,omitzero"`
 	// DefaultMemberPermissions is the set of [Permissions] represented as a bit set.
 	DefaultMemberPermissions omit.Omit[*Permissions] `json:"default_member_permissions,omitzero"`
 	// IntegrationTypes are the installation contexts ([ApplicationIntegrationType]) where the command is available.
-	IntegrationTypes *[]ApplicationIntegrationType `json:"integration_types,omitempty"`
+	IntegrationTypes omit.Omit[[]ApplicationIntegrationType] `json:"integration_types,omitzero"`
 	// Contexts are the interaction contexts ([InteractionContextType]) where the command can be used.
-	Contexts *[]InteractionContextType `json:"contexts,omitempty"`
+	Contexts omit.Omit[[]InteractionContextType] `json:"contexts,omitzero"`
 	// NSFW indicates whether the command is age-restricted.
-	NSFW *bool `json:"nsfw,omitempty"`
+	NSFW *bool `json:"nsfw,omitzero"`
 	// Handler is the [EntryPointCommandHandlerType] that determines whether the interaction is handled by the app's interactions handler or by Discord.
-	Handler *EntryPointCommandHandlerType `json:"handler,omitempty"`
+	Handler *EntryPointCommandHandlerType `json:"handler,omitzero"`
 }
 
-// MarshalJSON implements json.Marshaler.
-func (c EntryPointCommandUpdate) MarshalJSON() ([]byte, error) {
+// MarshalJSONTo implements [json.MarshalerTo].
+func (c EntryPointCommandUpdate) MarshalJSONTo(enc *jsontext.Encoder) error {
 	type entryPointCommandUpdate EntryPointCommandUpdate
-	return json.Marshal(struct {
+	return json.MarshalEncode(enc, struct {
 		Type ApplicationCommandType `json:"type"`
 		entryPointCommandUpdate
 	}{

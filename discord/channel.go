@@ -1,14 +1,15 @@
 package discord
 
 import (
+	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"fmt"
-	"slices"
 	"time"
 
-	"github.com/disgoorg/json/v2"
 	"github.com/disgoorg/snowflake/v2"
 
 	"github.com/disgoorg/disgo/internal/flags"
+	"github.com/disgoorg/disgo/internal/jsonhelper"
 )
 
 // ChannelType is the type of a [Channel].
@@ -102,9 +103,11 @@ func (f ChannelFlags) Missing(bits ...ChannelFlags) bool {
 // Channel represents a guild or DM channel within Discord.
 // Use a type switch or type assertion to access the concrete channel type.
 //
+// Unmarshalling JSON into a Channel needs [UnmarshalOptions]. disgo types containing a Channel apply them on their own.
+//
 // See: https://discord.com/developers/docs/resources/channel#channel-object
 type Channel interface {
-	json.Marshaler
+	json.MarshalerTo
 	fmt.Stringer
 
 	// Type returns the [ChannelType] of the [Channel].
@@ -126,6 +129,8 @@ type Channel interface {
 }
 
 // MessageChannel is a [Channel] which messages ([Message]) can be sent in.
+//
+// Unmarshalling JSON into a MessageChannel needs [UnmarshalOptions]. disgo types containing a MessageChannel apply them on their own.
 type MessageChannel interface {
 	Channel
 
@@ -141,6 +146,8 @@ type MessageChannel interface {
 }
 
 // GuildChannel is a [Channel] within a [Guild].
+//
+// Unmarshalling JSON into a GuildChannel needs [UnmarshalOptions]. disgo types containing a GuildChannel apply them on their own.
 type GuildChannel interface {
 	Channel
 	Mentionable
@@ -200,90 +207,79 @@ type GuildAudioChannel interface {
 	guildAudioChannel()
 }
 
-// UnmarshalChannel is used to unmarshal a [Channel] into its concrete type based on its [ChannelType].
-type UnmarshalChannel struct {
-	Channel
-}
-
-// UnmarshalJSON unmarshals the JSON into the concrete [Channel] type matching its [ChannelType].
+// UnmarshalJSONFrom unmarshals the JSON into the concrete [Channel] type matching its [ChannelType].
 // Unknown channel types are unmarshalled into an [UnknownChannel].
-func (u *UnmarshalChannel) UnmarshalJSON(data []byte) error {
-	var cType struct {
-		Type ChannelType `json:"type"`
+func unmarshalChannel(dec *jsontext.Decoder) (Channel, error) {
+	var cType ChannelType
+	dec, err := jsonhelper.PeekField(dec, "type", &cType)
+	if err != nil {
+		return nil, err
 	}
 
-	if err := json.Unmarshal(data, &cType); err != nil {
-		return err
-	}
+	var channel Channel
 
-	var (
-		channel Channel
-		err     error
-	)
-
-	switch cType.Type {
+	switch cType {
 	case ChannelTypeGuildText:
 		var v GuildTextChannel
-		err = json.Unmarshal(data, &v)
+		err = json.UnmarshalDecode(dec, &v)
 		channel = v
 
 	case ChannelTypeDM:
 		var v DMChannel
-		err = json.Unmarshal(data, &v)
+		err = json.UnmarshalDecode(dec, &v)
 		channel = v
 
 	case ChannelTypeGuildVoice:
 		var v GuildVoiceChannel
-		err = json.Unmarshal(data, &v)
+		err = json.UnmarshalDecode(dec, &v)
 		channel = v
 
 	case ChannelTypeGroupDM:
 		var v GroupDMChannel
-		err = json.Unmarshal(data, &v)
+		err = json.UnmarshalDecode(dec, &v)
 		channel = v
 
 	case ChannelTypeGuildCategory:
 		var v GuildCategoryChannel
-		err = json.Unmarshal(data, &v)
+		err = json.UnmarshalDecode(dec, &v)
 		channel = v
 
 	case ChannelTypeGuildNews:
 		var v GuildNewsChannel
-		err = json.Unmarshal(data, &v)
+		err = json.UnmarshalDecode(dec, &v)
 		channel = v
 
 	case ChannelTypeGuildNewsThread, ChannelTypeGuildPublicThread, ChannelTypeGuildPrivateThread:
 		var v GuildThread
-		err = json.Unmarshal(data, &v)
+		err = json.UnmarshalDecode(dec, &v)
 		channel = v
 
 	case ChannelTypeGuildStageVoice:
 		var v GuildStageVoiceChannel
-		err = json.Unmarshal(data, &v)
+		err = json.UnmarshalDecode(dec, &v)
 		channel = v
 
 	case ChannelTypeGuildForum:
 		var v GuildForumChannel
-		err = json.Unmarshal(data, &v)
+		err = json.UnmarshalDecode(dec, &v)
 		channel = v
 
 	case ChannelTypeGuildMedia:
 		var v GuildMediaChannel
-		err = json.Unmarshal(data, &v)
+		err = json.UnmarshalDecode(dec, &v)
 		channel = v
 
 	default:
 		var v UnknownChannel
-		err = json.Unmarshal(data, &v)
+		err = json.UnmarshalDecode(dec, &v)
 		channel = v
 	}
 
 	if err != nil {
-		return err
+		return nil, err
 	}
 
-	u.Channel = channel
-	return nil
+	return channel, nil
 }
 
 var (
@@ -312,10 +308,10 @@ type GuildTextChannel struct {
 	flags                      ChannelFlags
 }
 
-// UnmarshalJSON unmarshals the [GuildTextChannel] from JSON.
-func (c *GuildTextChannel) UnmarshalJSON(data []byte) error {
+// UnmarshalJSONFrom unmarshals the [GuildTextChannel] from JSON.
+func (c *GuildTextChannel) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	var v guildTextChannel
-	if err := json.Unmarshal(data, &v); err != nil {
+	if err := json.UnmarshalDecode(dec, &v); err != nil {
 		return err
 	}
 
@@ -335,9 +331,9 @@ func (c *GuildTextChannel) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
-// MarshalJSON marshals the [GuildTextChannel] to JSON.
-func (c GuildTextChannel) MarshalJSON() ([]byte, error) {
-	return json.Marshal(guildTextChannel{
+// MarshalJSONTo marshals the [GuildTextChannel] to JSON.
+func (c GuildTextChannel) MarshalJSONTo(enc *jsontext.Encoder) error {
+	return json.MarshalEncode(enc, guildTextChannel{
 		ID:                         c.id,
 		Type:                       c.Type(),
 		GuildID:                    c.guildID,
@@ -461,10 +457,10 @@ type DMChannel struct {
 	lastPinTimestamp *time.Time
 }
 
-// UnmarshalJSON unmarshals the [DMChannel] from JSON.
-func (c *DMChannel) UnmarshalJSON(data []byte) error {
+// UnmarshalJSONFrom unmarshals the [DMChannel] from JSON.
+func (c *DMChannel) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	var v dmChannel
-	if err := json.Unmarshal(data, &v); err != nil {
+	if err := json.UnmarshalDecode(dec, &v); err != nil {
 		return err
 	}
 
@@ -475,9 +471,9 @@ func (c *DMChannel) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
-// MarshalJSON marshals the [DMChannel] to JSON.
-func (c DMChannel) MarshalJSON() ([]byte, error) {
-	return json.Marshal(dmChannel{
+// MarshalJSONTo marshals the [DMChannel] to JSON.
+func (c DMChannel) MarshalJSONTo(enc *jsontext.Encoder) error {
+	return json.MarshalEncode(enc, dmChannel{
 		ID:               c.id,
 		Type:             c.Type(),
 		LastMessageID:    c.lastMessageID,
@@ -546,10 +542,10 @@ type GroupDMChannel struct {
 	icon             *string
 }
 
-// UnmarshalJSON unmarshals the [GroupDMChannel] from JSON.
-func (c *GroupDMChannel) UnmarshalJSON(data []byte) error {
+// UnmarshalJSONFrom unmarshals the [GroupDMChannel] from JSON.
+func (c *GroupDMChannel) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	var v groupDMChannel
-	if err := json.Unmarshal(data, &v); err != nil {
+	if err := json.UnmarshalDecode(dec, &v); err != nil {
 		return err
 	}
 
@@ -562,9 +558,9 @@ func (c *GroupDMChannel) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
-// MarshalJSON marshals the [GroupDMChannel] to JSON.
-func (c GroupDMChannel) MarshalJSON() ([]byte, error) {
-	return json.Marshal(groupDMChannel{
+// MarshalJSONTo marshals the [GroupDMChannel] to JSON.
+func (c GroupDMChannel) MarshalJSONTo(enc *jsontext.Encoder) error {
+	return json.MarshalEncode(enc, groupDMChannel{
 		ID:               c.id,
 		Type:             c.Type(),
 		OwnerID:          c.ownerID,
@@ -661,10 +657,10 @@ type GuildVoiceChannel struct {
 	flags            ChannelFlags
 }
 
-// UnmarshalJSON unmarshals the [GuildVoiceChannel] from JSON.
-func (c *GuildVoiceChannel) UnmarshalJSON(data []byte) error {
+// UnmarshalJSONFrom unmarshals the [GuildVoiceChannel] from JSON.
+func (c *GuildVoiceChannel) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	var v guildVoiceChannel
-	if err := json.Unmarshal(data, &v); err != nil {
+	if err := json.UnmarshalDecode(dec, &v); err != nil {
 		return err
 	}
 
@@ -685,9 +681,9 @@ func (c *GuildVoiceChannel) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
-// MarshalJSON marshals the [GuildVoiceChannel] to JSON.
-func (c GuildVoiceChannel) MarshalJSON() ([]byte, error) {
-	return json.Marshal(guildVoiceChannel{
+// MarshalJSONTo marshals the [GuildVoiceChannel] to JSON.
+func (c GuildVoiceChannel) MarshalJSONTo(enc *jsontext.Encoder) error {
+	return json.MarshalEncode(enc, guildVoiceChannel{
 		ID:                   c.id,
 		Type:                 c.Type(),
 		GuildID:              c.guildID,
@@ -824,10 +820,10 @@ type GuildCategoryChannel struct {
 	flags                ChannelFlags
 }
 
-// UnmarshalJSON unmarshals the [GuildCategoryChannel] from JSON.
-func (c *GuildCategoryChannel) UnmarshalJSON(data []byte) error {
+// UnmarshalJSONFrom unmarshals the [GuildCategoryChannel] from JSON.
+func (c *GuildCategoryChannel) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	var v guildCategoryChannel
-	if err := json.Unmarshal(data, &v); err != nil {
+	if err := json.UnmarshalDecode(dec, &v); err != nil {
 		return err
 	}
 
@@ -840,9 +836,9 @@ func (c *GuildCategoryChannel) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
-// MarshalJSON marshals the [GuildCategoryChannel] to JSON.
-func (c GuildCategoryChannel) MarshalJSON() ([]byte, error) {
-	return json.Marshal(guildCategoryChannel{
+// MarshalJSONTo marshals the [GuildCategoryChannel] to JSON.
+func (c GuildCategoryChannel) MarshalJSONTo(enc *jsontext.Encoder) error {
+	return json.MarshalEncode(enc, guildCategoryChannel{
 		ID:                   c.id,
 		Type:                 c.Type(),
 		GuildID:              c.guildID,
@@ -937,10 +933,10 @@ type GuildNewsChannel struct {
 	flags                      ChannelFlags
 }
 
-// UnmarshalJSON unmarshals the [GuildNewsChannel] from JSON.
-func (c *GuildNewsChannel) UnmarshalJSON(data []byte) error {
+// UnmarshalJSONFrom unmarshals the [GuildNewsChannel] from JSON.
+func (c *GuildNewsChannel) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	var v guildNewsChannel
-	if err := json.Unmarshal(data, &v); err != nil {
+	if err := json.UnmarshalDecode(dec, &v); err != nil {
 		return err
 	}
 
@@ -960,9 +956,9 @@ func (c *GuildNewsChannel) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
-// MarshalJSON marshals the [GuildNewsChannel] to JSON.
-func (c GuildNewsChannel) MarshalJSON() ([]byte, error) {
-	return json.Marshal(guildNewsChannel{
+// MarshalJSONTo marshals the [GuildNewsChannel] to JSON.
+func (c GuildNewsChannel) MarshalJSONTo(enc *jsontext.Encoder) error {
+	return json.MarshalEncode(enc, guildNewsChannel{
 		ID:                         c.id,
 		Type:                       c.Type(),
 		GuildID:                    c.guildID,
@@ -1109,10 +1105,10 @@ type GuildThread struct {
 	Member *ThreadMember
 }
 
-// UnmarshalJSON unmarshals the [GuildThread] from JSON.
-func (c *GuildThread) UnmarshalJSON(data []byte) error {
+// UnmarshalJSONFrom unmarshals the [GuildThread] from JSON.
+func (c *GuildThread) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	var v guildThread
-	if err := json.Unmarshal(data, &v); err != nil {
+	if err := json.UnmarshalDecode(dec, &v); err != nil {
 		return err
 	}
 
@@ -1135,9 +1131,9 @@ func (c *GuildThread) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
-// MarshalJSON marshals the [GuildThread] to JSON.
-func (c GuildThread) MarshalJSON() ([]byte, error) {
-	return json.Marshal(guildThread{
+// MarshalJSONTo marshals the [GuildThread] to JSON.
+func (c GuildThread) MarshalJSONTo(enc *jsontext.Encoder) error {
+	return json.MarshalEncode(enc, guildThread{
 		ID:               c.id,
 		Type:             c.channelType,
 		GuildID:          c.guildID,
@@ -1279,10 +1275,10 @@ type GuildStageVoiceChannel struct {
 	flags            ChannelFlags
 }
 
-// UnmarshalJSON unmarshals the [GuildStageVoiceChannel] from JSON.
-func (c *GuildStageVoiceChannel) UnmarshalJSON(data []byte) error {
+// UnmarshalJSONFrom unmarshals the [GuildStageVoiceChannel] from JSON.
+func (c *GuildStageVoiceChannel) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	var v guildStageVoiceChannel
-	if err := json.Unmarshal(data, &v); err != nil {
+	if err := json.UnmarshalDecode(dec, &v); err != nil {
 		return err
 	}
 
@@ -1302,9 +1298,9 @@ func (c *GuildStageVoiceChannel) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
-// MarshalJSON marshals the [GuildStageVoiceChannel] to JSON.
-func (c GuildStageVoiceChannel) MarshalJSON() ([]byte, error) {
-	return json.Marshal(guildStageVoiceChannel{
+// MarshalJSONTo marshals the [GuildStageVoiceChannel] to JSON.
+func (c GuildStageVoiceChannel) MarshalJSONTo(enc *jsontext.Encoder) error {
+	return json.MarshalEncode(enc, guildStageVoiceChannel{
 		ID:                   c.id,
 		Type:                 c.Type(),
 		GuildID:              c.guildID,
@@ -1463,10 +1459,10 @@ type GuildForumChannel struct {
 	DefaultForumLayout DefaultForumLayout
 }
 
-// UnmarshalJSON unmarshals the [GuildForumChannel] from JSON.
-func (c *GuildForumChannel) UnmarshalJSON(data []byte) error {
+// UnmarshalJSONFrom unmarshals the [GuildForumChannel] from JSON.
+func (c *GuildForumChannel) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	var v guildForumChannel
-	if err := json.Unmarshal(data, &v); err != nil {
+	if err := json.UnmarshalDecode(dec, &v); err != nil {
 		return err
 	}
 
@@ -1489,9 +1485,9 @@ func (c *GuildForumChannel) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
-// MarshalJSON marshals the [GuildForumChannel] to JSON.
-func (c GuildForumChannel) MarshalJSON() ([]byte, error) {
-	return json.Marshal(guildForumChannel{
+// MarshalJSONTo marshals the [GuildForumChannel] to JSON.
+func (c GuildForumChannel) MarshalJSONTo(enc *jsontext.Encoder) error {
+	return json.MarshalEncode(enc, guildForumChannel{
 		ID:                            c.id,
 		Type:                          c.Type(),
 		GuildID:                       c.guildID,
@@ -1607,10 +1603,10 @@ type GuildMediaChannel struct {
 	DefaultSortOrder *DefaultSortOrder
 }
 
-// UnmarshalJSON unmarshals the [GuildMediaChannel] from JSON.
-func (c *GuildMediaChannel) UnmarshalJSON(data []byte) error {
+// UnmarshalJSONFrom unmarshals the [GuildMediaChannel] from JSON.
+func (c *GuildMediaChannel) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	var v guildMediaChannel
-	if err := json.Unmarshal(data, &v); err != nil {
+	if err := json.UnmarshalDecode(dec, &v); err != nil {
 		return err
 	}
 
@@ -1632,9 +1628,9 @@ func (c *GuildMediaChannel) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
-// MarshalJSON marshals the [GuildMediaChannel] to JSON.
-func (c GuildMediaChannel) MarshalJSON() ([]byte, error) {
-	return json.Marshal(guildMediaChannel{
+// MarshalJSONTo marshals the [GuildMediaChannel] to JSON.
+func (c GuildMediaChannel) MarshalJSONTo(enc *jsontext.Encoder) error {
+	return json.MarshalEncode(enc, guildMediaChannel{
 		ID:                            c.id,
 		Type:                          c.Type(),
 		GuildID:                       c.guildID,
@@ -1734,24 +1730,28 @@ type UnknownChannel struct {
 	lastPinTimestamp     *time.Time
 	flags                ChannelFlags
 	// Data is the full raw JSON payload of the channel.
-	Data json.RawMessage
+	Data jsontext.Value
 }
 
-// UnmarshalJSON unmarshals the [UnknownChannel] from JSON.
-func (c *UnknownChannel) UnmarshalJSON(data []byte) error {
-	var v struct {
-		ID                   snowflake.ID                   `json:"id"`
-		Type                 ChannelType                    `json:"type"`
-		GuildID              snowflake.ID                   `json:"guild_id"`
-		Position             int                            `json:"position"`
-		PermissionOverwrites []UnmarshalPermissionOverwrite `json:"permission_overwrites"`
-		Name                 string                         `json:"name"`
-		ParentID             *snowflake.ID                  `json:"parent_id"`
-		LastMessageID        *snowflake.ID                  `json:"last_message_id"`
-		LastPinTimestamp     *time.Time                     `json:"last_pin_timestamp"`
-		Flags                ChannelFlags                   `json:"flags"`
+// UnmarshalJSONFrom unmarshals the [UnknownChannel] from JSON.
+func (c *UnknownChannel) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
+	data, err := dec.ReadValue()
+	if err != nil {
+		return err
 	}
-	if err := json.Unmarshal(data, &v); err != nil {
+	var v struct {
+		ID                   snowflake.ID          `json:"id"`
+		Type                 ChannelType           `json:"type"`
+		GuildID              snowflake.ID          `json:"guild_id"`
+		Position             int                   `json:"position"`
+		PermissionOverwrites []PermissionOverwrite `json:"permission_overwrites"`
+		Name                 string                `json:"name"`
+		ParentID             *snowflake.ID         `json:"parent_id"`
+		LastMessageID        *snowflake.ID         `json:"last_message_id"`
+		LastPinTimestamp     *time.Time            `json:"last_pin_timestamp"`
+		Flags                ChannelFlags          `json:"flags"`
+	}
+	if err := json.Unmarshal(data, &v, UnmarshalOptions); err != nil {
 		return err
 	}
 
@@ -1759,24 +1759,24 @@ func (c *UnknownChannel) UnmarshalJSON(data []byte) error {
 	c.channelType = v.Type
 	c.guildID = v.GuildID
 	c.position = v.Position
-	c.permissionOverwrites = parsePermissionOverwrites(v.PermissionOverwrites)
+	c.permissionOverwrites = v.PermissionOverwrites
 	c.name = v.Name
 	c.parentID = v.ParentID
 	c.lastMessageID = v.LastMessageID
 	c.lastPinTimestamp = v.LastPinTimestamp
 	c.flags = v.Flags
-	// data aliases the caller's buffer, which for a dispatch is the whole event.
-	c.Data = slices.Clone(data)
+	// data is only valid until the next read from dec.
+	c.Data = data.Clone()
 	return nil
 }
 
-// MarshalJSON returns Data, with guild_id set when it was applied after decoding.
-func (c UnknownChannel) MarshalJSON() ([]byte, error) {
+// MarshalJSONTo returns Data, with guild_id set when it was applied after decoding.
+func (c UnknownChannel) MarshalJSONTo(enc *jsontext.Encoder) error {
 	if len(c.Data) == 0 {
-		return json.Marshal(struct {
+		return json.MarshalEncode(enc, struct {
 			ID      snowflake.ID `json:"id"`
 			Type    ChannelType  `json:"type"`
-			GuildID snowflake.ID `json:"guild_id,omitempty"`
+			GuildID snowflake.ID `json:"guild_id,omitzero"`
 		}{
 			ID:      c.id,
 			Type:    c.channelType,
@@ -1784,20 +1784,13 @@ func (c UnknownChannel) MarshalJSON() ([]byte, error) {
 		})
 	}
 	if c.guildID == 0 {
-		return c.Data, nil
+		return enc.WriteValue(c.Data)
 	}
-
-	// Raw values rather than json.Merge, which would turn every number into a float64.
-	var fields map[string]json.RawMessage
-	if err := json.Unmarshal(c.Data, &fields); err != nil {
-		return nil, err
-	}
-	guildID, err := json.Marshal(c.guildID)
-	if err != nil {
-		return nil, err
-	}
-	fields["guild_id"] = guildID
-	return json.Marshal(fields)
+	return jsonhelper.MarshalMerged(enc, c.Data, struct {
+		GuildID snowflake.ID `json:"guild_id"`
+	}{
+		GuildID: c.guildID,
+	})
 }
 
 // String returns a string representation of the [UnknownChannel].

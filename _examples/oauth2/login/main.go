@@ -2,6 +2,8 @@ package main
 
 import (
 	"crypto/rand"
+	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -9,7 +11,6 @@ import (
 	"os"
 	"sync"
 
-	"github.com/disgoorg/json/v2"
 	"github.com/disgoorg/snowflake/v2"
 
 	"github.com/disgoorg/disgo"
@@ -60,7 +61,7 @@ func handleRoot(w http.ResponseWriter, r *http.Request) {
 		writeError(w, "error while getting user data", err)
 		return
 	}
-	userJSON, err := json.MarshalIndent(user, "<br />", "&ensp;")
+	userJSON, err := json.Marshal(user, jsontext.WithIndentPrefix("<br />"), jsontext.WithIndent("&ensp;"))
 	if err != nil {
 		writeError(w, "error while formatting user data", err)
 		return
@@ -71,7 +72,7 @@ func handleRoot(w http.ResponseWriter, r *http.Request) {
 		writeError(w, "error while getting connections data", err)
 		return
 	}
-	connectionsJSON, err := json.MarshalIndent(connections, "<br />", "&ensp;")
+	connectionsJSON, err := json.Marshal(connections, jsontext.WithIndentPrefix("<br />"), jsontext.WithIndent("&ensp;"))
 	if err != nil {
 		writeError(w, "error while formatting connections data", err)
 		return

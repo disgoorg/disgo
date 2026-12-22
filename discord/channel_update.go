@@ -25,30 +25,30 @@ type GuildChannelUpdate interface {
 // See: https://discord.com/developers/docs/resources/channel#modify-channel-json-params-guild-channel
 type GuildTextChannelUpdate struct {
 	// Name is the 1-100 character channel name.
-	Name *string `json:"name,omitempty"`
+	Name *string `json:"name,omitzero"`
 	// Type is the [ChannelType] of the channel; only conversion between text and announcement is supported and only in guilds with the "NEWS" feature ([GuildFeatureNews]).
-	Type *ChannelType `json:"type,omitempty"`
+	Type *ChannelType `json:"type,omitzero"`
 	// Position is the position of the channel in the left-hand listing (channels with the same position are sorted by id).
-	Position *int `json:"position,omitempty"`
+	Position *int `json:"position,omitzero"`
 	// Topic is the 0-1024 character channel topic (0-4096 characters for [ChannelTypeGuildForum] and [ChannelTypeGuildMedia] channels).
-	Topic *string `json:"topic,omitempty"`
+	Topic *string `json:"topic,omitzero"`
 	// NSFW is whether the channel is age-restricted.
-	NSFW *bool `json:"nsfw,omitempty"`
+	NSFW *bool `json:"nsfw,omitzero"`
 	// RateLimitPerUser is the amount of seconds a [User] has to wait before sending another [Message] (0-21600);
 	// bots, as well as users with the permission [PermissionBypassSlowmode], are unaffected.
-	RateLimitPerUser *int `json:"rate_limit_per_user,omitempty"`
+	RateLimitPerUser *int `json:"rate_limit_per_user,omitzero"`
 	// PermissionOverwrites are the channel or category-specific permissions as [PermissionOverwrite] values.
-	PermissionOverwrites *[]PermissionOverwrite `json:"permission_overwrites,omitempty"`
+	PermissionOverwrites omit.Omit[[]PermissionOverwrite] `json:"permission_overwrites,omitzero"`
 	// ParentID is the id of the new parent [GuildCategoryChannel] for a channel.
-	ParentID *snowflake.ID `json:"parent_id,omitempty"`
+	ParentID *snowflake.ID `json:"parent_id,omitzero"`
 	// DefaultAutoArchiveDuration is the default [AutoArchiveDuration] that the clients use (not the API) for newly created threads in the channel,
 	// in minutes, to automatically archive the thread after recent activity.
-	DefaultAutoArchiveDuration *AutoArchiveDuration `json:"default_auto_archive_duration,omitempty"`
+	DefaultAutoArchiveDuration *AutoArchiveDuration `json:"default_auto_archive_duration,omitzero"`
 	// DefaultThreadRateLimitPerUser is the initial rate_limit_per_user to set on newly created threads in a channel.
 	// This field is copied to the thread at creation time and does not live update.
-	DefaultThreadRateLimitPerUser *int `json:"default_thread_rate_limit_per_user,omitempty"`
+	DefaultThreadRateLimitPerUser *int `json:"default_thread_rate_limit_per_user,omitzero"`
 	// Flags are the [ChannelFlags] combined as a bitfield.
-	Flags *ChannelFlags `json:"flags,omitempty"`
+	Flags *ChannelFlags `json:"flags,omitzero"`
 }
 
 func (GuildTextChannelUpdate) channelUpdate()      {}
@@ -59,28 +59,28 @@ func (GuildTextChannelUpdate) guildChannelUpdate() {}
 // See: https://discord.com/developers/docs/resources/channel#modify-channel-json-params-guild-channel
 type GuildVoiceChannelUpdate struct {
 	// Name is the 1-100 character channel name.
-	Name *string `json:"name,omitempty"`
+	Name *string `json:"name,omitzero"`
 	// Position is the position of the channel in the left-hand listing (channels with the same position are sorted by id).
-	Position *int `json:"position,omitempty"`
+	Position *int `json:"position,omitzero"`
 	// RateLimitPerUser is the amount of seconds a [User] has to wait before sending another [Message] (0-21600);
 	// bots, as well as users with the permission [PermissionBypassSlowmode], are unaffected.
-	RateLimitPerUser *int `json:"rate_limit_per_user,omitempty"`
+	RateLimitPerUser *int `json:"rate_limit_per_user,omitzero"`
 	// Bitrate is the bitrate (in bits per second) of the voice or stage channel; min 8000.
-	Bitrate *int `json:"bitrate,omitempty"`
+	Bitrate *int `json:"bitrate,omitzero"`
 	// UserLimit is the user limit of the voice or stage channel, max 99 for voice channels and 10,000 for stage channels (0 refers to no limit).
-	UserLimit *int `json:"user_limit,omitempty"`
+	UserLimit *int `json:"user_limit,omitzero"`
 	// PermissionOverwrites are the channel or category-specific permissions as [PermissionOverwrite] values.
-	PermissionOverwrites *[]PermissionOverwrite `json:"permission_overwrites,omitempty"`
+	PermissionOverwrites omit.Omit[[]PermissionOverwrite] `json:"permission_overwrites,omitzero"`
 	// ParentID is the id of the new parent [GuildCategoryChannel] for a channel.
-	ParentID *snowflake.ID `json:"parent_id,omitempty"`
+	ParentID *snowflake.ID `json:"parent_id,omitzero"`
 	// RTCRegion is the channel [VoiceRegion] id, automatic when set to null.
-	RTCRegion *string `json:"rtc_region,omitempty"`
+	RTCRegion *string `json:"rtc_region,omitzero"`
 	// NSFW is whether the channel is age-restricted.
-	NSFW *bool `json:"nsfw,omitempty"`
+	NSFW *bool `json:"nsfw,omitzero"`
 	// VideoQualityMode is the camera [VideoQualityMode] of the voice channel.
-	VideoQualityMode *VideoQualityMode `json:"video_quality_mode,omitempty"`
+	VideoQualityMode *VideoQualityMode `json:"video_quality_mode,omitzero"`
 	// Flags are the [ChannelFlags] combined as a bitfield.
-	Flags *ChannelFlags `json:"flags,omitempty"`
+	Flags *ChannelFlags `json:"flags,omitzero"`
 }
 
 func (GuildVoiceChannelUpdate) channelUpdate()      {}
@@ -91,11 +91,11 @@ func (GuildVoiceChannelUpdate) guildChannelUpdate() {}
 // See: https://discord.com/developers/docs/resources/channel#modify-channel-json-params-guild-channel
 type GuildCategoryChannelUpdate struct {
 	// Name is the 1-100 character channel name.
-	Name *string `json:"name,omitempty"`
+	Name *string `json:"name,omitzero"`
 	// Position is the position of the channel in the left-hand listing (channels with the same position are sorted by id).
-	Position *int `json:"position,omitempty"`
+	Position *int `json:"position,omitzero"`
 	// PermissionOverwrites are the channel or category-specific permissions as [PermissionOverwrite] values.
-	PermissionOverwrites *[]PermissionOverwrite `json:"permission_overwrites,omitempty"`
+	PermissionOverwrites omit.Omit[[]PermissionOverwrite] `json:"permission_overwrites,omitzero"`
 }
 
 func (GuildCategoryChannelUpdate) channelUpdate()      {}
@@ -106,25 +106,25 @@ func (GuildCategoryChannelUpdate) guildChannelUpdate() {}
 // See: https://discord.com/developers/docs/resources/channel#modify-channel-json-params-guild-channel
 type GuildNewsChannelUpdate struct {
 	// Name is the 1-100 character channel name.
-	Name *string `json:"name,omitempty"`
+	Name *string `json:"name,omitzero"`
 	// Type is the [ChannelType] of the channel; only conversion between text and announcement is supported and only in guilds with the "NEWS" feature ([GuildFeatureNews]).
-	Type *ChannelType `json:"type,omitempty"`
+	Type *ChannelType `json:"type,omitzero"`
 	// Position is the position of the channel in the left-hand listing (channels with the same position are sorted by id).
-	Position *int `json:"position,omitempty"`
+	Position *int `json:"position,omitzero"`
 	// Topic is the 0-1024 character channel topic (0-4096 characters for [ChannelTypeGuildForum] and [ChannelTypeGuildMedia] channels).
-	Topic *string `json:"topic,omitempty"`
+	Topic *string `json:"topic,omitzero"`
 	// RateLimitPerUser is the amount of seconds a [User] has to wait before sending another [Message] (0-21600);
 	// bots, as well as users with the permission [PermissionBypassSlowmode], are unaffected.
-	RateLimitPerUser *int `json:"rate_limit_per_user,omitempty"`
+	RateLimitPerUser *int `json:"rate_limit_per_user,omitzero"`
 	// PermissionOverwrites are the channel or category-specific permissions as [PermissionOverwrite] values.
-	PermissionOverwrites *[]PermissionOverwrite `json:"permission_overwrites,omitempty"`
+	PermissionOverwrites omit.Omit[[]PermissionOverwrite] `json:"permission_overwrites,omitzero"`
 	// ParentID is the id of the new parent [GuildCategoryChannel] for a channel.
-	ParentID *snowflake.ID `json:"parent_id,omitempty"`
+	ParentID *snowflake.ID `json:"parent_id,omitzero"`
 	// DefaultAutoArchiveDuration is the default [AutoArchiveDuration] that the clients use (not the API) for newly created threads in the channel,
 	// in minutes, to automatically archive the thread after recent activity.
-	DefaultAutoArchiveDuration *int `json:"default_auto_archive_duration,omitempty"`
+	DefaultAutoArchiveDuration *int `json:"default_auto_archive_duration,omitzero"`
 	// Flags are the [ChannelFlags] combined as a bitfield.
-	Flags *ChannelFlags `json:"flags,omitempty"`
+	Flags *ChannelFlags `json:"flags,omitzero"`
 }
 
 func (GuildNewsChannelUpdate) channelUpdate()      {}
@@ -135,23 +135,23 @@ func (GuildNewsChannelUpdate) guildChannelUpdate() {}
 // See: https://discord.com/developers/docs/resources/channel#modify-channel-json-params-thread
 type GuildThreadUpdate struct {
 	// Name is the 1-100 character channel name.
-	Name *string `json:"name,omitempty"`
+	Name *string `json:"name,omitzero"`
 	// Archived is whether the thread is archived.
-	Archived *bool `json:"archived,omitempty"`
+	Archived *bool `json:"archived,omitzero"`
 	// AutoArchiveDuration is the duration ([AutoArchiveDuration]) in minutes of inactivity after which the thread will stop showing in the channel list,
 	// can be set to: 60, 1440, 4320, 10080.
-	AutoArchiveDuration *AutoArchiveDuration `json:"auto_archive_duration,omitempty"`
+	AutoArchiveDuration *AutoArchiveDuration `json:"auto_archive_duration,omitzero"`
 	// Locked is whether the thread is locked; when a thread is locked, only users with [PermissionManageThreads] can unarchive it.
-	Locked *bool `json:"locked,omitempty"`
+	Locked *bool `json:"locked,omitzero"`
 	// Invitable is whether non-moderators can add other non-moderators to a thread; only available on private threads.
-	Invitable *bool `json:"invitable,omitempty"`
+	Invitable *bool `json:"invitable,omitzero"`
 	// RateLimitPerUser is the amount of seconds a [User] has to wait before sending another [Message] (0-21600);
 	// bots, as well as users with the permission [PermissionBypassSlowmode], are unaffected.
-	RateLimitPerUser *int `json:"rate_limit_per_user,omitempty"`
+	RateLimitPerUser *int `json:"rate_limit_per_user,omitzero"`
 	// Flags are the [ChannelFlags] combined as a bitfield; [ChannelFlagPinned] can only be set for threads in forum and media channels.
-	Flags *ChannelFlags `json:"flags,omitempty"`
+	Flags *ChannelFlags `json:"flags,omitzero"`
 	// AppliedTags are the IDs of the set of tags ([ChannelTag]) that have been applied to a thread in a [ChannelTypeGuildForum] or a [ChannelTypeGuildMedia] channel; limited to 5.
-	AppliedTags *[]snowflake.ID `json:"applied_tags,omitempty"`
+	AppliedTags omit.Omit[[]snowflake.ID] `json:"applied_tags,omitzero"`
 }
 
 func (GuildThreadUpdate) channelUpdate()      {}
@@ -162,26 +162,26 @@ func (GuildThreadUpdate) guildChannelUpdate() {}
 // See: https://discord.com/developers/docs/resources/channel#modify-channel-json-params-guild-channel
 type GuildStageVoiceChannelUpdate struct {
 	// Name is the 1-100 character channel name.
-	Name *string `json:"name,omitempty"`
+	Name *string `json:"name,omitzero"`
 	// Position is the position of the channel in the left-hand listing (channels with the same position are sorted by id).
-	Position *int `json:"position,omitempty"`
+	Position *int `json:"position,omitzero"`
 	// RateLimitPerUser is the amount of seconds a [User] has to wait before sending another [Message] (0-21600);
 	// bots, as well as users with the permission [PermissionBypassSlowmode], are unaffected.
-	RateLimitPerUser *int `json:"rate_limit_per_user,omitempty"`
+	RateLimitPerUser *int `json:"rate_limit_per_user,omitzero"`
 	// Bitrate is the bitrate (in bits per second) of the voice or stage channel; min 8000.
-	Bitrate *int `json:"bitrate,omitempty"`
+	Bitrate *int `json:"bitrate,omitzero"`
 	// UserLimit is the user limit of the voice or stage channel, max 99 for voice channels and 10,000 for stage channels (0 refers to no limit).
-	UserLimit *int `json:"user_limit,omitempty"`
+	UserLimit *int `json:"user_limit,omitzero"`
 	// PermissionOverwrites are the channel or category-specific permissions as [PermissionOverwrite] values.
-	PermissionOverwrites *[]PermissionOverwrite `json:"permission_overwrites,omitempty"`
+	PermissionOverwrites omit.Omit[[]PermissionOverwrite] `json:"permission_overwrites,omitzero"`
 	// ParentID is the id of the new parent [GuildCategoryChannel] for a channel.
-	ParentID *snowflake.ID `json:"parent_id,omitempty"`
+	ParentID *snowflake.ID `json:"parent_id,omitzero"`
 	// RTCRegion is the channel [VoiceRegion] id, automatic when set to null.
-	RTCRegion *string `json:"rtc_region,omitempty"`
+	RTCRegion *string `json:"rtc_region,omitzero"`
 	// NSFW is whether the channel is age-restricted.
-	NSFW *bool `json:"nsfw,omitempty"`
+	NSFW *bool `json:"nsfw,omitzero"`
 	// VideoQualityMode is the camera [VideoQualityMode] of the voice channel.
-	VideoQualityMode *VideoQualityMode `json:"video_quality_mode,omitempty"`
+	VideoQualityMode *VideoQualityMode `json:"video_quality_mode,omitzero"`
 }
 
 func (GuildStageVoiceChannelUpdate) channelUpdate()      {}
@@ -192,29 +192,29 @@ func (GuildStageVoiceChannelUpdate) guildChannelUpdate() {}
 // See: https://discord.com/developers/docs/resources/channel#modify-channel-json-params-guild-channel
 type GuildForumChannelUpdate struct {
 	// Name is the 1-100 character channel name.
-	Name *string `json:"name,omitempty"`
+	Name *string `json:"name,omitzero"`
 	// Position is the position of the channel in the left-hand listing (channels with the same position are sorted by id).
-	Position *int `json:"position,omitempty"`
+	Position *int `json:"position,omitzero"`
 	// Topic is the 0-1024 character channel topic (0-4096 characters for [ChannelTypeGuildForum] and [ChannelTypeGuildMedia] channels).
-	Topic *string `json:"topic,omitempty"`
+	Topic *string `json:"topic,omitzero"`
 	// NSFW is whether the channel is age-restricted.
-	NSFW *bool `json:"nsfw,omitempty"`
+	NSFW *bool `json:"nsfw,omitzero"`
 	// PermissionOverwrites are the channel or category-specific permissions as [PermissionOverwrite] values.
-	PermissionOverwrites *[]PermissionOverwrite `json:"permission_overwrites,omitempty"`
+	PermissionOverwrites omit.Omit[[]PermissionOverwrite] `json:"permission_overwrites,omitzero"`
 	// ParentID is the id of the new parent [GuildCategoryChannel] for a channel.
-	ParentID *snowflake.ID `json:"parent_id,omitempty"`
+	ParentID *snowflake.ID `json:"parent_id,omitzero"`
 	// RateLimitPerUser is the amount of seconds a [User] has to wait before sending another [Message] (0-21600);
 	// bots, as well as users with the permission [PermissionBypassSlowmode], are unaffected.
-	RateLimitPerUser *int `json:"rate_limit_per_user,omitempty"`
+	RateLimitPerUser *int `json:"rate_limit_per_user,omitzero"`
 	// AvailableTags is the set of tags ([ChannelTag]) that can be used in a [ChannelTypeGuildForum] or a [ChannelTypeGuildMedia] channel; limited to 20.
-	AvailableTags *[]ChannelTag `json:"available_tags,omitempty"`
+	AvailableTags omit.Omit[[]ChannelTag] `json:"available_tags,omitzero"`
 	// Flags are the [ChannelFlags] combined as a bitfield.
-	Flags *ChannelFlags `json:"flags,omitempty"`
+	Flags *ChannelFlags `json:"flags,omitzero"`
 	// DefaultReactionEmoji is the emoji ([DefaultReactionEmoji]) to show in the add reaction button on a thread in a [ChannelTypeGuildForum] or a [ChannelTypeGuildMedia] channel.
 	DefaultReactionEmoji omit.Omit[*DefaultReactionEmoji] `json:"default_reaction_emoji,omitzero"`
 	// DefaultThreadRateLimitPerUser is the initial rate_limit_per_user to set on newly created threads in a channel.
 	// This field is copied to the thread at creation time and does not live update.
-	DefaultThreadRateLimitPerUser *int `json:"default_thread_rate_limit_per_user,omitempty"`
+	DefaultThreadRateLimitPerUser *int `json:"default_thread_rate_limit_per_user,omitzero"`
 	// DefaultSortOrder is the default sort order type ([DefaultSortOrder]) used to order posts in [ChannelTypeGuildForum] and [ChannelTypeGuildMedia] channels.
 	DefaultSortOrder omit.Omit[*DefaultSortOrder] `json:"default_sort_order,omitzero"`
 	// DefaultForumLayout is the default forum layout type ([DefaultForumLayout]) used to display posts in [ChannelTypeGuildForum] channels.
@@ -229,29 +229,29 @@ func (GuildForumChannelUpdate) guildChannelUpdate() {}
 // See: https://discord.com/developers/docs/resources/channel#modify-channel-json-params-guild-channel
 type GuildMediaChannelUpdate struct {
 	// Name is the 1-100 character channel name.
-	Name *string `json:"name,omitempty"`
+	Name *string `json:"name,omitzero"`
 	// Position is the position of the channel in the left-hand listing (channels with the same position are sorted by id).
-	Position *int `json:"position,omitempty"`
+	Position *int `json:"position,omitzero"`
 	// Topic is the 0-1024 character channel topic (0-4096 characters for [ChannelTypeGuildForum] and [ChannelTypeGuildMedia] channels).
-	Topic *string `json:"topic,omitempty"`
+	Topic *string `json:"topic,omitzero"`
 	// NSFW is whether the channel is age-restricted.
-	NSFW *bool `json:"nsfw,omitempty"`
+	NSFW *bool `json:"nsfw,omitzero"`
 	// PermissionOverwrites are the channel or category-specific permissions as [PermissionOverwrite] values.
-	PermissionOverwrites *[]PermissionOverwrite `json:"permission_overwrites,omitempty"`
+	PermissionOverwrites omit.Omit[[]PermissionOverwrite] `json:"permission_overwrites,omitzero"`
 	// ParentID is the id of the new parent [GuildCategoryChannel] for a channel.
-	ParentID *snowflake.ID `json:"parent_id,omitempty"`
+	ParentID *snowflake.ID `json:"parent_id,omitzero"`
 	// RateLimitPerUser is the amount of seconds a [User] has to wait before sending another [Message] (0-21600);
 	// bots, as well as users with the permission [PermissionBypassSlowmode], are unaffected.
-	RateLimitPerUser *int `json:"rate_limit_per_user,omitempty"`
+	RateLimitPerUser *int `json:"rate_limit_per_user,omitzero"`
 	// AvailableTags is the set of tags ([ChannelTag]) that can be used in a [ChannelTypeGuildForum] or a [ChannelTypeGuildMedia] channel; limited to 20.
-	AvailableTags *[]ChannelTag `json:"available_tags,omitempty"`
+	AvailableTags omit.Omit[[]ChannelTag] `json:"available_tags,omitzero"`
 	// Flags are the [ChannelFlags] combined as a bitfield.
-	Flags *ChannelFlags `json:"flags,omitempty"`
+	Flags *ChannelFlags `json:"flags,omitzero"`
 	// DefaultReactionEmoji is the emoji ([DefaultReactionEmoji]) to show in the add reaction button on a thread in a [ChannelTypeGuildForum] or a [ChannelTypeGuildMedia] channel.
 	DefaultReactionEmoji omit.Omit[*DefaultReactionEmoji] `json:"default_reaction_emoji,omitzero"`
 	// DefaultThreadRateLimitPerUser is the initial rate_limit_per_user to set on newly created threads in a channel.
 	// This field is copied to the thread at creation time and does not live update.
-	DefaultThreadRateLimitPerUser *int `json:"default_thread_rate_limit_per_user,omitempty"`
+	DefaultThreadRateLimitPerUser *int `json:"default_thread_rate_limit_per_user,omitzero"`
 	// DefaultSortOrder is the default sort order type ([DefaultSortOrder]) used to order posts in [ChannelTypeGuildForum] and [ChannelTypeGuildMedia] channels.
 	DefaultSortOrder omit.Omit[*DefaultSortOrder] `json:"default_sort_order,omitzero"`
 }
@@ -264,23 +264,23 @@ func (GuildMediaChannelUpdate) guildChannelUpdate() {}
 // See: https://discord.com/developers/docs/resources/channel#modify-channel-json-params-thread
 type GuildPostUpdate struct {
 	// Name is the 1-100 character channel name.
-	Name *string `json:"name,omitempty"`
+	Name *string `json:"name,omitzero"`
 	// Archived is whether the thread is archived.
-	Archived *bool `json:"archived,omitempty"`
+	Archived *bool `json:"archived,omitzero"`
 	// AutoArchiveDuration is the duration ([AutoArchiveDuration]) in minutes of inactivity after which the thread will stop showing in the channel list,
 	// can be set to: 60, 1440, 4320, 10080.
-	AutoArchiveDuration *AutoArchiveDuration `json:"auto_archive_duration,omitempty"`
+	AutoArchiveDuration *AutoArchiveDuration `json:"auto_archive_duration,omitzero"`
 	// Locked is whether the thread is locked; when a thread is locked, only users with [PermissionManageThreads] can unarchive it.
-	Locked *bool `json:"locked,omitempty"`
+	Locked *bool `json:"locked,omitzero"`
 	// Invitable is whether non-moderators can add other non-moderators to a thread; only available on private threads.
-	Invitable *bool `json:"invitable,omitempty"`
+	Invitable *bool `json:"invitable,omitzero"`
 	// RateLimitPerUser is the amount of seconds a [User] has to wait before sending another [Message] (0-21600);
 	// bots, as well as users with the permission [PermissionBypassSlowmode], are unaffected.
-	RateLimitPerUser *int `json:"rate_limit_per_user,omitempty"`
+	RateLimitPerUser *int `json:"rate_limit_per_user,omitzero"`
 	// Flags are the [ChannelFlags] combined as a bitfield; [ChannelFlagPinned] can only be set for threads in forum and media channels.
-	Flags *ChannelFlags `json:"flags,omitempty"`
+	Flags *ChannelFlags `json:"flags,omitzero"`
 	// AppliedTags are the IDs of the set of tags ([ChannelTag]) that have been applied to a thread in a [ChannelTypeGuildForum] or a [ChannelTypeGuildMedia] channel; limited to 5.
-	AppliedTags *[]snowflake.ID `json:"applied_tags,omitempty"`
+	AppliedTags omit.Omit[[]snowflake.ID] `json:"applied_tags,omitzero"`
 }
 
 func (GuildPostUpdate) channelUpdate()      {}
@@ -297,7 +297,7 @@ type GuildChannelPositionUpdate struct {
 	// LockPermissions syncs the [PermissionOverwrite] values with the new parent, if moving to a new category.
 	LockPermissions omit.Omit[*bool] `json:"lock_permissions,omitzero"`
 	// ParentID is the new parent ID for the channel that is moved.
-	ParentID *snowflake.ID `json:"parent_id,omitempty"`
+	ParentID *snowflake.ID `json:"parent_id,omitzero"`
 }
 
 // VoiceChannelStatusUpdate is used to set the status of a [GuildVoiceChannel].

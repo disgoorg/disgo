@@ -3,13 +3,14 @@ package gateway
 import (
 	"bytes"
 	"context"
+	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"fmt"
 	"io"
 	"log/slog"
 	"net"
 	"sync/atomic"
 
-	"github.com/disgoorg/json/v2"
 	"github.com/gorilla/websocket"
 	"github.com/klauspost/compress/zlib"
 	"github.com/klauspost/compress/zstd"
@@ -80,8 +81,8 @@ var syncFlush = []byte{0x00, 0x00, 0xff, 0xff}
 //   - [zlibStreamTransport]: for connections using zlib-stream compression.
 //   - [zlibPayloadTransport]: for connections using zlib payload compression or no compression.
 type transport interface {
-	// ReceiveMessage returns the complete received [Message]. [Message] will be nil if it failed to parse it
-	ReceiveMessage() (*Message, error)
+	// ReceiveMessage returns the complete received [rawMessage]. [rawMessage] will be nil if it failed to parse it
+	ReceiveMessage() (*rawMessage, error)
 	// WriteMessage writes a byte message to the underlying connection
 	WriteMessage(message Message) error
 	// WriteClose writes a close message to the underlying connection
@@ -94,6 +95,10 @@ type baseTransport struct {
 	conn   *websocket.Conn
 	logger *slog.Logger
 	closed atomic.Bool
+	// decoder is reused for messages, so its buffer is not allocated for every message.
+	// It is dropped after large messages, so the buffer of a large GUILD_CREATE is not kept around.
+	decoder *jsontext.Decoder
+	counter countingReader
 }
 
 // closeConn closes the underlying connection. websocket.Conn keeps returning frames it already
@@ -103,7 +108,22 @@ func (t *baseTransport) closeConn() error {
 	return t.conn.Close()
 }
 
-func (t *baseTransport) parseMessage(r io.Reader) (*Message, error) {
+// maxReusedDecoderSize is the size of a message after which the decoder of a transport is not reused.
+const maxReusedDecoderSize = 1 << 20
+
+// countingReader counts the bytes read from r.
+type countingReader struct {
+	r io.Reader
+	n int
+}
+
+func (c *countingReader) Read(p []byte) (int, error) {
+	n, err := c.r.Read(p)
+	c.n += n
+	return n, err
+}
+
+func (t *baseTransport) parseMessage(r io.Reader) (*rawMessage, error) {
 	if t.logger.Enabled(context.Background(), slog.LevelDebug) {
 		buff := new(bytes.Buffer)
 		r = io.TeeReader(r, buff)
@@ -116,8 +136,20 @@ func (t *baseTransport) parseMessage(r io.Reader) (*Message, error) {
 		}()
 	}
 
-	var message Message
-	err := json.NewDecoder(r).Decode(&message)
+	// A jsontext.Decoder reads exactly one JSON value. The stream transports never return io.EOF
+	// at the end of a message, so reading until io.EOF (like json.UnmarshalRead) would fail.
+	t.counter = countingReader{r: r}
+	if t.decoder == nil {
+		t.decoder = jsontext.NewDecoder(&t.counter)
+	} else {
+		t.decoder.Reset(&t.counter)
+	}
+	var message rawMessage
+	err := json.UnmarshalDecode(t.decoder, &message)
+	t.counter.r = nil
+	if t.counter.n > maxReusedDecoderSize {
+		t.decoder = nil
+	}
 	if err != nil {
 		t.logger.Error("error while parsing gateway message", slog.Any("err", err))
 		return nil, nil
@@ -191,7 +223,7 @@ func newZstdStreamTransport(conn *websocket.Conn, logger *slog.Logger) *zstdStre
 	}
 }
 
-func (t *zstdStreamTransport) ReceiveMessage() (*Message, error) {
+func (t *zstdStreamTransport) ReceiveMessage() (*rawMessage, error) {
 	mt, data, err := t.conn.ReadMessage()
 	if err != nil {
 		return nil, err
@@ -255,7 +287,7 @@ func isFrameEnd(data []byte) bool {
 	return bytes.Equal(data[len(data)-4:], syncFlush)
 }
 
-func (t *zlibStreamTransport) ReceiveMessage() (*Message, error) {
+func (t *zlibStreamTransport) ReceiveMessage() (*rawMessage, error) {
 	for {
 		mt, data, err := t.conn.ReadMessage()
 		if err != nil {
@@ -312,7 +344,7 @@ func newZlibPayloadTransport(conn *websocket.Conn, logger *slog.Logger) *zlibPay
 	}
 }
 
-func (t *zlibPayloadTransport) ReceiveMessage() (*Message, error) {
+func (t *zlibPayloadTransport) ReceiveMessage() (*rawMessage, error) {
 	mt, r, err := t.conn.NextReader()
 	if err != nil {
 		return nil, err

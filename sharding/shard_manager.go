@@ -58,15 +58,16 @@ func ShardIDByGuild(guildID snowflake.ID, shardCount int) int {
 
 var _ ShardManager = (*shardManagerImpl)(nil)
 
-// New creates a new default [ShardManager] with the given token, eventHandlerFunc, closeHandlerFunc and [ConfigOpt] values.
-func New(token string, eventHandlerFunc gateway.EventHandlerFunc, closeHandlerFunc gateway.CloseHandlerFunc, opts ...ConfigOpt) ShardManager {
+// New creates a new default [ShardManager] with the given token, eventHandler, closeHandlerFunc and [ConfigOpt] values.
+// Pass a [gateway.EventHandlerFunc] to receive decoded events or a [gateway.RawEventHandlerFunc] to receive their undecoded data.
+func New(token string, eventHandler gateway.EventHandler, closeHandlerFunc gateway.CloseHandlerFunc, opts ...ConfigOpt) ShardManager {
 	cfg := defaultConfig()
 	cfg.apply(opts)
 
 	return &shardManagerImpl{
 		shards:           map[int]gateway.Gateway{},
 		token:            token,
-		eventHandlerFunc: eventHandlerFunc,
+		eventHandler:     eventHandler,
 		closeHandlerFunc: closeHandlerFunc,
 		config:           cfg,
 	}
@@ -77,7 +78,7 @@ type shardManagerImpl struct {
 	shardsMu sync.Mutex
 
 	token            string
-	eventHandlerFunc gateway.EventHandlerFunc
+	eventHandler     gateway.EventHandler
 	closeHandlerFunc gateway.CloseHandlerFunc
 	config           config
 }
@@ -232,7 +233,7 @@ func (m *shardManagerImpl) openShard(ctx context.Context, shardID int, shardCoun
 		opts = append(opts, gateway.WithResumeURL(state.ResumeURL))
 	}
 
-	shard := m.config.GatewayCreateFunc(m.token, m.eventHandlerFunc, m.closeHandler, opts...)
+	shard := m.config.GatewayCreateFunc(m.token, m.eventHandler, m.closeHandler, opts...)
 
 	m.shardsMu.Lock()
 	m.shards[shardID] = shard

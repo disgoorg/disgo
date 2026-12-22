@@ -138,11 +138,9 @@ type eventManagerImpl struct {
 	httpServerHandler  HTTPServerEventHandler
 }
 
-func (e *eventManagerImpl) HandleGatewayEvent(gateway gateway.Gateway, eventType gateway.EventType, sequenceNumber int, event gateway.EventData) {
+func (e *eventManagerImpl) HandleGatewayEvent(g gateway.Gateway, eventType gateway.EventType, sequenceNumber int, event gateway.EventData) {
 	if handler, ok := e.gatewayHandlers[eventType]; ok {
-		handler.HandleGatewayEvent(e.client, sequenceNumber, gateway.ShardID(), event)
-	} else {
-		e.logger.Warn("no handler for Gateway event found", slog.Any("event_type", eventType))
+		handler.HandleGatewayEvent(e.client, sequenceNumber, g.ShardID(), event)
 	}
 }
 

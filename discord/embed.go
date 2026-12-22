@@ -1,10 +1,10 @@
 package discord
 
 import (
+	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"fmt"
 	"time"
-
-	"github.com/disgoorg/json/v2"
 
 	"github.com/disgoorg/disgo/internal/flags"
 )
@@ -53,60 +53,46 @@ func NewEmbed() Embed {
 // See: https://discord.com/developers/docs/resources/message#embed-object
 type Embed struct {
 	// Title is the title of embed.
-	Title string `json:"title,omitempty"`
+	Title string `json:"title,omitzero"`
 	// Type is the [EmbedType] of the embed (always "rich" for webhook embeds).
-	Type EmbedType `json:"type,omitempty"`
+	Type EmbedType `json:"type,omitzero"`
 	// Description is the description of embed.
-	Description string `json:"description,omitempty"`
+	Description string `json:"description,omitzero"`
 	// URL is the url of embed.
-	URL string `json:"url,omitempty"`
+	URL string `json:"url,omitzero"`
 	// Timestamp is the timestamp of embed content.
-	Timestamp *time.Time `json:"timestamp,omitempty"`
+	Timestamp *time.Time `json:"timestamp,omitzero"`
 	// Color is the color code of the embed.
-	Color int `json:"color,omitempty"`
+	Color int `json:"color,omitzero"`
 	// Footer is the footer information as an [EmbedFooter].
-	Footer *EmbedFooter `json:"footer,omitempty"`
+	Footer *EmbedFooter `json:"footer,omitzero"`
 	// Image is the image information as an [EmbedResource].
-	Image *EmbedResource `json:"image,omitempty"`
+	Image *EmbedResource `json:"image,omitzero"`
 	// Thumbnail is the thumbnail information.
-	Thumbnail *EmbedResource `json:"thumbnail,omitempty"`
+	Thumbnail *EmbedResource `json:"thumbnail,omitzero"`
 	// Video is the video information.
-	Video *EmbedResource `json:"video,omitempty"`
+	Video *EmbedResource `json:"video,omitzero"`
 	// Audio is the audio information as an [EmbedAudio].
-	Audio *EmbedAudio `json:"audio,omitempty"`
+	Audio *EmbedAudio `json:"audio,omitzero"`
 	// Provider is the provider information as an [EmbedProvider].
-	Provider *EmbedProvider `json:"provider,omitempty"`
+	Provider *EmbedProvider `json:"provider,omitzero"`
 	// Author is the author information as an [EmbedAuthor].
-	Author *EmbedAuthor `json:"author,omitempty"`
+	Author *EmbedAuthor `json:"author,omitzero"`
 	// Fields is the fields information as [EmbedField] values, max of 25.
 	Fields []EmbedField `json:"fields,omitempty"`
 	// Flags are the [EmbedFlags] combined as a bitfield.
-	Flags EmbedFlags `json:"flags,omitempty"`
+	Flags EmbedFlags `json:"flags,omitzero"`
 	// Components are the [LayoutComponent] values that make up the embed, only present on [EmbedTypeComponents] embeds.
 	Components []LayoutComponent `json:"components,omitempty"`
 }
 
-// UnmarshalJSON unmarshals the [Embed] from JSON. [Embed.Components] are only present on [EmbedTypeComponents] embeds.
+// UnmarshalJSONFrom unmarshals the [Embed] from JSON. [Embed.Components] are only present on [EmbedTypeComponents] embeds.
 //
 // See: https://discord.com/developers/docs/link-previews/component-embeds
-func (e *Embed) UnmarshalJSON(data []byte) error {
+func (e *Embed) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	type embed Embed
-	var v struct {
-		Components []UnmarshalComponent `json:"components"`
-		embed
-	}
-
-	if err := json.Unmarshal(data, &v); err != nil {
-		return err
-	}
-
-	*e = Embed(v.embed)
-
-	if len(v.Components) > 0 {
-		e.Components = unmarshalComponents(v.Components)
-	}
-
-	return nil
+	*e = Embed{}
+	return json.UnmarshalDecode(dec, (*embed)(e), UnmarshalOptions)
 }
 
 // EmbedFlags are the flags of an [Embed] combined as a bitfield.
@@ -410,23 +396,23 @@ func (f EmbedResourceFlags) Missing(bits ...EmbedResourceFlags) bool {
 // See: https://discord.com/developers/docs/resources/message#embed-object-embed-video-structure
 type EmbedResource struct {
 	// URL is the source url of the image or video (images only support http, https and attachments).
-	URL string `json:"url,omitempty"`
+	URL string `json:"url,omitzero"`
 	// ProxyURL is a proxied url of the image or video.
-	ProxyURL string `json:"proxy_url,omitempty"`
+	ProxyURL string `json:"proxy_url,omitzero"`
 	// Height is the height of the image or video.
-	Height int `json:"height,omitempty"`
+	Height int `json:"height,omitzero"`
 	// Width is the width of the image or video.
-	Width int `json:"width,omitempty"`
+	Width int `json:"width,omitzero"`
 	// ContentType is the media type of the image or video.
-	ContentType string `json:"content_type,omitempty"`
+	ContentType string `json:"content_type,omitzero"`
 	// Placeholder is the thumbhash placeholder of the image or video.
-	Placeholder string `json:"placeholder,omitempty"`
+	Placeholder string `json:"placeholder,omitzero"`
 	// PlaceholderVersion is the version of the placeholder.
-	PlaceholderVersion int `json:"placeholder_version,omitempty"`
+	PlaceholderVersion int `json:"placeholder_version,omitzero"`
 	// Description is the description (alt text) for the image or video.
-	Description string `json:"description,omitempty"`
+	Description string `json:"description,omitzero"`
 	// Flags are the [EmbedResourceFlags] combined as a bitfield.
-	Flags EmbedResourceFlags `json:"flags,omitempty"`
+	Flags EmbedResourceFlags `json:"flags,omitzero"`
 }
 
 // EmbedAudio is the audio of an [Embed].
@@ -434,13 +420,13 @@ type EmbedResource struct {
 // See: https://discord.com/developers/docs/resources/message#embed-object-embed-audio-structure
 type EmbedAudio struct {
 	// URL is the source url of audio.
-	URL string `json:"url,omitempty"`
+	URL string `json:"url,omitzero"`
 	// ProxyURL is a proxied url of the audio.
-	ProxyURL string `json:"proxy_url,omitempty"`
+	ProxyURL string `json:"proxy_url,omitzero"`
 	// ContentType is the audio's media type.
-	ContentType string `json:"content_type,omitempty"`
+	ContentType string `json:"content_type,omitzero"`
 	// Description is the description of the audio.
-	Description string `json:"description,omitempty"`
+	Description string `json:"description,omitzero"`
 }
 
 // EmbedProvider is the provider of an [Embed].
@@ -448,9 +434,9 @@ type EmbedAudio struct {
 // See: https://discord.com/developers/docs/resources/message#embed-object-embed-provider-structure
 type EmbedProvider struct {
 	// Name is the name of provider.
-	Name string `json:"name,omitempty"`
+	Name string `json:"name,omitzero"`
 	// URL is the url of provider.
-	URL string `json:"url,omitempty"`
+	URL string `json:"url,omitzero"`
 }
 
 // EmbedAuthor is the author of an [Embed].
@@ -458,13 +444,13 @@ type EmbedProvider struct {
 // See: https://discord.com/developers/docs/resources/message#embed-object-embed-author-structure
 type EmbedAuthor struct {
 	// Name is the name of author.
-	Name string `json:"name,omitempty"`
+	Name string `json:"name,omitzero"`
 	// URL is the url of author (only supports http and https).
-	URL string `json:"url,omitempty"`
+	URL string `json:"url,omitzero"`
 	// IconURL is the url of author icon (only supports http, https and attachments).
-	IconURL string `json:"icon_url,omitempty"`
+	IconURL string `json:"icon_url,omitzero"`
 	// ProxyIconURL is a proxied url of author icon.
-	ProxyIconURL string `json:"proxy_icon_url,omitempty"`
+	ProxyIconURL string `json:"proxy_icon_url,omitzero"`
 }
 
 // EmbedFooter is the footer of an [Embed].
@@ -474,9 +460,9 @@ type EmbedFooter struct {
 	// Text is the footer text.
 	Text string `json:"text"`
 	// IconURL is the url of footer icon (only supports http, https and attachments).
-	IconURL string `json:"icon_url,omitempty"`
+	IconURL string `json:"icon_url,omitzero"`
 	// ProxyIconURL is a proxied url of footer icon.
-	ProxyIconURL string `json:"proxy_icon_url,omitempty"`
+	ProxyIconURL string `json:"proxy_icon_url,omitzero"`
 }
 
 // EmbedField is a field of an [Embed].
@@ -488,7 +474,7 @@ type EmbedField struct {
 	// Value is the value of the field.
 	Value string `json:"value"`
 	// Inline is whether or not this field should display inline.
-	Inline *bool `json:"inline,omitempty"`
+	Inline *bool `json:"inline,omitzero"`
 }
 
 // EmbedFieldPollResult is the name of an [EmbedField] in an [EmbedTypePollResult] embed.

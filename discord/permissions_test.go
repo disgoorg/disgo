@@ -1,9 +1,8 @@
 package discord
 
 import (
+	"encoding/json/v2"
 	"testing"
-
-	"github.com/disgoorg/json/v2"
 )
 
 type permissionTestStruct struct {

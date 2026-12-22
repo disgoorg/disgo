@@ -11,11 +11,11 @@ var _ bot.EventListener = (*ListenerAdapter)(nil)
 
 // ListenerAdapter is a [bot.EventListener] which lets you set handler funcs for the events you want to receive.
 type ListenerAdapter struct {
-	// OnRaw is called for [Raw] events.
-	OnRaw func(event *Raw)
-
 	// OnHeartbeatAck is called for [HeartbeatAck] events.
 	OnHeartbeatAck func(event *HeartbeatAck)
+
+	// OnUnknown is called for [Unknown] events.
+	OnUnknown func(event *Unknown)
 
 	// OnGatewayRateLimited is called for [GatewayRateLimited] events.
 	OnGatewayRateLimited func(event *GatewayRateLimited)
@@ -366,13 +366,14 @@ type ListenerAdapter struct {
 // OnEvent is called for every event and dispatches it to the matching handler func, if set.
 func (l *ListenerAdapter) OnEvent(event bot.Event) {
 	switch e := event.(type) {
-	case *Raw:
-		if listener := l.OnRaw; listener != nil {
-			listener(e)
-		}
 
 	case *HeartbeatAck:
 		if listener := l.OnHeartbeatAck; listener != nil {
+			listener(e)
+		}
+
+	case *Unknown:
+		if listener := l.OnUnknown; listener != nil {
 			listener(e)
 		}
 

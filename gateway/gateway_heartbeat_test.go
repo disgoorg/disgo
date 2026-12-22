@@ -9,9 +9,9 @@ type ackOnWriteTransport struct {
 	g *gatewayImpl
 }
 
-func (t *ackOnWriteTransport) ReceiveMessage() (*Message, error) { return nil, nil }
-func (t *ackOnWriteTransport) WriteClose(int, string) error      { return nil }
-func (t *ackOnWriteTransport) Close() error                      { return nil }
+func (t *ackOnWriteTransport) ReceiveMessage() (*rawMessage, error) { return nil, nil }
+func (t *ackOnWriteTransport) WriteClose(int, string) error         { return nil }
+func (t *ackOnWriteTransport) Close() error                         { return nil }
 func (t *ackOnWriteTransport) WriteMessage(Message) error {
 	t.g.setLastHeartbeatReceived(time.Now())
 	time.Sleep(2 * time.Millisecond)

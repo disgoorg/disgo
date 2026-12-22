@@ -1,8 +1,9 @@
 package gateway
 
 import (
-	"bytes"
 	"context"
+	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"errors"
 	"fmt"
 	"io"
@@ -98,11 +99,24 @@ const (
 )
 
 type (
-	// EventHandlerFunc is a function that is called when an event is received.
+	// EventHandler receives the events of a [Gateway]. It is either an [EventHandlerFunc] to receive decoded events, or a
+	// [RawEventHandlerFunc] to receive their undecoded data.
+	EventHandler interface {
+		eventHandler()
+	}
+
+	// EventHandlerFunc is an [EventHandler] that is called with the decoded data of every event.
+	// Events not known to disgo are passed as [EventTypeUnknown] with [EventUnknown], which has their actual type.
 	EventHandlerFunc func(gateway Gateway, eventType EventType, sequenceNumber int, event EventData)
 
+	// RawEventHandlerFunc is an [EventHandler] that is called with the undecoded data of every dispatch event, including
+	// the ones not known to disgo. Unmarshal it into the matching [EventData] type to decode the events you need.
+	// The data is not reused by disgo, so it can be kept.
+	// It does not receive [EventTypeHeartbeatAck], as that is not a dispatch event and has no data.
+	RawEventHandlerFunc func(gateway Gateway, eventType EventType, sequenceNumber int, data jsontext.Value)
+
 	// CreateFunc is a type that is used to create new [Gateway] instances.
-	CreateFunc func(token string, eventHandlerFunc EventHandlerFunc, closeHandlerFunc CloseHandlerFunc, opts ...ConfigOpt) Gateway
+	CreateFunc func(token string, eventHandler EventHandler, closeHandlerFunc CloseHandlerFunc, opts ...ConfigOpt) Gateway
 
 	// CloseHandlerFunc is a function that is called when the [Gateway] is closed.
 	CloseHandlerFunc func(gateway Gateway, err error)
@@ -111,6 +125,9 @@ type (
 	// It is called with the error that caused the close and is called in its own goroutine.
 	CloseObserver func(gateway Gateway, err error)
 )
+
+func (EventHandlerFunc) eventHandler()    {}
+func (RawEventHandlerFunc) eventHandler() {}
 
 // Gateway is a single connection to the Discord Gateway, which is used to receive events and send gateway commands.
 //
@@ -167,14 +184,14 @@ type Gateway interface {
 
 var _ Gateway = (*gatewayImpl)(nil)
 
-// New creates a new [Gateway] instance with the provided token, eventHandlerFunc, closeHandlerFunc and [ConfigOpt] options.
-func New(token string, eventHandlerFunc EventHandlerFunc, closeHandlerFunc CloseHandlerFunc, opts ...ConfigOpt) Gateway {
+// New creates a new [Gateway] instance with the provided token, eventHandler, closeHandlerFunc and [ConfigOpt] options.
+// Pass an [EventHandlerFunc] to receive decoded events or a [RawEventHandlerFunc] to receive their undecoded data.
+func New(token string, eventHandler EventHandler, closeHandlerFunc CloseHandlerFunc, opts ...ConfigOpt) Gateway {
 	cfg := defaultConfig()
 	cfg.apply(opts)
 
 	g := &gatewayImpl{
 		config:           cfg,
-		eventHandlerFunc: eventHandlerFunc,
 		closeHandlerFunc: closeHandlerFunc,
 		token:            token,
 		status:           StatusUnconnected,
@@ -183,6 +200,12 @@ func New(token string, eventHandlerFunc EventHandlerFunc, closeHandlerFunc Close
 			sequence:  cfg.LastSequenceReceived,
 			resumeURL: cfg.ResumeURL,
 		},
+	}
+	switch h := eventHandler.(type) {
+	case EventHandlerFunc:
+		g.eventHandlerFunc = h
+	case RawEventHandlerFunc:
+		g.rawEventHandlerFunc = h
 	}
 	// the Gateway isn't open yet, so its lifetime starts out done
 	g.lifetimeCtx, g.lifetimeCancel = context.WithCancel(context.Background())
@@ -202,10 +225,12 @@ func (s session) canResume() bool {
 }
 
 type gatewayImpl struct {
-	config           config
-	eventHandlerFunc EventHandlerFunc
-	closeHandlerFunc CloseHandlerFunc
-	token            string
+	config config
+	// only one of eventHandlerFunc and rawEventHandlerFunc is set
+	eventHandlerFunc    EventHandlerFunc
+	rawEventHandlerFunc RawEventHandlerFunc
+	closeHandlerFunc    CloseHandlerFunc
+	token               string
 
 	conn            transport
 	rateLimiter     RateLimiter
@@ -786,7 +811,13 @@ func (g *gatewayImpl) listen(conn transport, ready func(error)) {
 
 		switch message.Op {
 		case OpcodeHello:
-			g.startHeartbeat(time.Duration(message.D.(MessageDataHello).HeartbeatInterval) * time.Millisecond)
+			var hello MessageDataHello
+			if err = json.Unmarshal(message.D, &hello); err != nil {
+				g.config.Logger.Error("error while parsing hello", slog.Any("err", err))
+				ready(discord.ErrGatewayPayload)
+				return
+			}
+			g.startHeartbeat(time.Duration(hello.HeartbeatInterval) * time.Millisecond)
 
 			if g.getSession().canResume() {
 				err = g.resume()
@@ -804,13 +835,18 @@ func (g *gatewayImpl) listen(conn transport, ready func(error)) {
 			g.session.sequence = message.S
 			g.sessionMu.Unlock()
 
-			eventData, ok := message.D.(EventData)
-			if !ok && message.D != nil {
-				g.config.Logger.Error("invalid message data received", slog.String("data", fmt.Sprintf("%T", message.D)))
-				continue
-			}
-
-			if readyEvent, ok := eventData.(EventReady); ok {
+			switch message.T {
+			case EventTypeReady:
+				// only decode what the gateway needs itself
+				var readyEvent struct {
+					SessionID        string `json:"session_id"`
+					ResumeGatewayURL string `json:"resume_gateway_url"`
+				}
+				if err = json.Unmarshal(message.D, &readyEvent); err != nil {
+					g.config.Logger.Error("error while parsing ready event", slog.Any("err", err))
+					ready(discord.ErrGatewayPayload)
+					return
+				}
 				g.sessionMu.Lock()
 				g.session.id = readyEvent.SessionID
 				g.session.resumeURL = readyEvent.ResumeGatewayURL
@@ -820,7 +856,8 @@ func (g *gatewayImpl) listen(conn transport, ready func(error)) {
 				g.status = StatusReady
 				g.statusMu.Unlock()
 				ready(nil)
-			} else if _, ok = eventData.(EventResumed); ok {
+
+			case EventTypeResumed:
 				g.config.Logger.Debug("successfully resumed", slog.String("session_id", g.getSession().id))
 				g.statusMu.Lock()
 				g.status = StatusReady
@@ -828,21 +865,21 @@ func (g *gatewayImpl) listen(conn transport, ready func(error)) {
 				ready(nil)
 			}
 
-			// push message to the command manager
-			if g.config.EnableRawEvents {
-				g.eventHandlerFunc(g, EventTypeRaw, message.S, EventRaw{
-					EventType: message.T,
-					Payload:   bytes.NewReader(message.RawD),
-				})
-			}
-
-			if unknownEvent, ok := eventData.(EventUnknown); ok {
-				if g.config.Logger.Enabled(context.Background(), slog.LevelDebug) {
-					g.config.Logger.Debug("unknown event received", slog.String("event", string(message.T)), slog.String("data", string(unknownEvent)))
-				}
+			if g.rawEventHandlerFunc != nil {
+				g.rawEventHandlerFunc(g, message.T, message.S, message.D)
 				continue
 			}
-			g.eventHandlerFunc(g, message.T, message.S, eventData)
+
+			eventData, err := unmarshalEventData(message.T, message.D)
+			if err != nil {
+				g.config.Logger.Error("error while parsing gateway event", slog.Any("err", err), slog.String("event", string(message.T)), slog.String("data", string(message.D)))
+				continue
+			}
+			eventType := message.T
+			if _, ok := eventData.(EventUnknown); ok {
+				eventType = EventTypeUnknown
+			}
+			g.eventHandlerFunc(g, eventType, message.S, eventData)
 
 		case OpcodeHeartbeat:
 			g.sendHeartbeat()
@@ -866,7 +903,11 @@ func (g *gatewayImpl) listen(conn transport, ready func(error)) {
 			return
 
 		case OpcodeInvalidSession:
-			canResume := message.D.(MessageDataInvalidSession)
+			// if this fails, canResume stays false and we start a new session
+			var canResume MessageDataInvalidSession
+			if err = json.Unmarshal(message.D, &canResume); err != nil {
+				g.config.Logger.Error("error while parsing invalid session", slog.Any("err", err))
+			}
 
 			code := websocket.CloseNormalClosure
 			if canResume {
@@ -894,13 +935,15 @@ func (g *gatewayImpl) listen(conn transport, ready func(error)) {
 		case OpcodeHeartbeatACK:
 			newHeartbeat := time.Now()
 			g.setLastHeartbeatReceived(newHeartbeat)
-			g.eventHandlerFunc(g, EventTypeHeartbeatAck, message.S, EventHeartbeatAck{
-				LastHeartbeat: newHeartbeat,
-				NewHeartbeat:  newHeartbeat,
-			})
+			if g.eventHandlerFunc != nil {
+				g.eventHandlerFunc(g, EventTypeHeartbeatAck, message.S, EventHeartbeatAck{
+					LastHeartbeat: newHeartbeat,
+					NewHeartbeat:  newHeartbeat,
+				})
+			}
 
 		default:
-			g.config.Logger.Debug("unknown opcode received", slog.Int("opcode", int(message.Op)), slog.String("data", fmt.Sprintf("%s", message.D)))
+			g.config.Logger.Debug("unknown opcode received", slog.Int("opcode", int(message.Op)), slog.String("data", string(message.D)))
 		}
 	}
 }

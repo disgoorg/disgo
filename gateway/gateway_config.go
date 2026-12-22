@@ -45,8 +45,6 @@ type config struct {
 	ResumeURL string
 	// LastSequenceReceived is the sequence used to resume on the first connection. Defaults to 0 (no resume).
 	LastSequenceReceived int
-	// EnableRawEvents is whether the [Gateway] should emit [EventRaw]. Defaults to false.
-	EnableRawEvents bool
 	// EnableResumeURL is whether the [Gateway] should enable the resumeURL. Defaults to true.
 	EnableResumeURL bool
 	// RateLimiterFunc returns a new [RateLimiter] for the [Gateway] and is called for every new connection.
@@ -199,13 +197,6 @@ func WithSessionID(sessionID string) ConfigOpt {
 func WithSequence(sequence int) ConfigOpt {
 	return func(config *config) {
 		config.LastSequenceReceived = sequence
-	}
-}
-
-// WithEnableRawEvents enables/disables the [EventTypeRaw] event.
-func WithEnableRawEvents(enableRawEventEvents bool) ConfigOpt {
-	return func(config *config) {
-		config.EnableRawEvents = enableRawEventEvents
 	}
 }
 

@@ -1,14 +1,15 @@
 package gateway
 
 import (
+	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"fmt"
-	"strconv"
 
-	"github.com/disgoorg/json/v2"
 	"github.com/disgoorg/snowflake/v2"
 
 	"github.com/disgoorg/disgo/discord"
 	"github.com/disgoorg/disgo/internal/flags"
+	"github.com/disgoorg/disgo/internal/jsonhelper"
 )
 
 // Message is a Gateway event payload. Gateway event payloads have a common structure, but the contents of the
@@ -19,59 +20,69 @@ type Message struct {
 	// Op is the Gateway [Opcode], which indicates the payload type.
 	Op Opcode `json:"op"`
 	// S is the sequence number of the event used for resuming sessions and heartbeating. Only set when Op is [OpcodeDispatch].
-	S int `json:"s,omitempty"`
+	S int `json:"s,omitzero"`
 	// T is the event name ([EventType]). Only set when Op is [OpcodeDispatch].
-	T EventType `json:"t,omitempty"`
+	T EventType `json:"t,omitzero"`
 	// D is the event data ([MessageData]).
-	D MessageData `json:"d,omitempty"`
-	// RawD is the raw, undecoded event data. It is populated by disgo when unmarshalling.
-	RawD json.RawMessage `json:"-"`
+	D MessageData `json:"d,omitzero"`
 }
 
-// UnmarshalJSON unmarshals the payload and decodes D into the [MessageData] type matching Op (and T for dispatch events).
-func (e *Message) UnmarshalJSON(data []byte) error {
-	var v struct {
-		Op Opcode          `json:"op"`
-		S  int             `json:"s,omitempty"`
-		T  EventType       `json:"t,omitempty"`
-		D  json.RawMessage `json:"d,omitempty"`
-	}
-	if err := json.Unmarshal(data, &v); err != nil {
+// UnmarshalJSONFrom unmarshals the payload and decodes D into the [MessageData] type matching Op (and T for dispatch events).
+func (e *Message) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
+	var message rawMessage
+	if err := json.UnmarshalDecode(dec, &message); err != nil {
 		return err
 	}
+	messageData, err := unmarshalMessageData(message.Op, message.T, message.D)
+	if err != nil {
+		return fmt.Errorf("failed to unmarshal message data: op %d, t %q: %w", message.Op, message.T, err)
+	}
+	*e = Message{Op: message.Op, S: message.S, T: message.T, D: messageData}
+	return nil
+}
 
+// rawMessage is a received Gateway event payload with undecoded data.
+type rawMessage struct {
+	Op Opcode         `json:"op"`
+	S  int            `json:"s"`
+	T  EventType      `json:"t"`
+	D  jsontext.Value `json:"d"`
+}
+
+// unmarshalMessageData decodes the d of a payload into the [MessageData] type matching op (and t for dispatch events).
+func unmarshalMessageData(op Opcode, t EventType, data []byte) (MessageData, error) {
 	var (
 		messageData MessageData
 		err         error
 	)
 
-	switch v.Op {
+	switch op {
 	case OpcodeDispatch:
-		messageData, err = UnmarshalEventData(v.D, v.T)
+		messageData, err = unmarshalEventData(t, data)
 
 	case OpcodeHeartbeat:
 		var d MessageDataHeartbeat
-		err = json.Unmarshal(v.D, &d)
+		err = json.Unmarshal(data, &d)
 		messageData = d
 
 	case OpcodeIdentify:
 		var d MessageDataIdentify
-		err = json.Unmarshal(v.D, &d)
+		err = json.Unmarshal(data, &d)
 		messageData = d
 
 	case OpcodePresenceUpdate:
 		var d MessageDataPresenceUpdate
-		err = json.Unmarshal(v.D, &d)
+		err = json.Unmarshal(data, &d)
 		messageData = d
 
 	case OpcodeVoiceStateUpdate:
 		var d MessageDataVoiceStateUpdate
-		err = json.Unmarshal(v.D, &d)
+		err = json.Unmarshal(data, &d)
 		messageData = d
 
 	case OpcodeResume:
 		var d MessageDataResume
-		err = json.Unmarshal(v.D, &d)
+		err = json.Unmarshal(data, &d)
 		messageData = d
 
 	case OpcodeReconnect:
@@ -79,17 +90,17 @@ func (e *Message) UnmarshalJSON(data []byte) error {
 
 	case OpcodeRequestGuildMembers:
 		var d MessageDataRequestGuildMembers
-		err = json.Unmarshal(v.D, &d)
+		err = json.Unmarshal(data, &d)
 		messageData = d
 
 	case OpcodeInvalidSession:
 		var d MessageDataInvalidSession
-		err = json.Unmarshal(v.D, &d)
+		err = json.Unmarshal(data, &d)
 		messageData = d
 
 	case OpcodeHello:
 		var d MessageDataHello
-		err = json.Unmarshal(v.D, &d)
+		err = json.Unmarshal(data, &d)
 		messageData = d
 
 	case OpcodeHeartbeatACK:
@@ -97,28 +108,20 @@ func (e *Message) UnmarshalJSON(data []byte) error {
 
 	case OpcodeRequestSoundboardSounds:
 		var d MessageDataRequestSoundboardSounds
-		err = json.Unmarshal(v.D, &d)
+		err = json.Unmarshal(data, &d)
 		messageData = d
 
 	case OpcodeRequestChannelInfo:
 		var d MessageDataRequestChannelInfo
-		err = json.Unmarshal(v.D, &d)
+		err = json.Unmarshal(data, &d)
 		messageData = d
 
 	default:
 		var d MessageDataUnknown
-		err = json.Unmarshal(v.D, &d)
+		err = json.Unmarshal(data, &d)
 		messageData = d
 	}
-	if err != nil {
-		return fmt.Errorf("failed to unmarshal message data: %s: %w", string(data), err)
-	}
-	e.Op = v.Op
-	e.S = v.S
-	e.T = v.T
-	e.D = messageData
-	e.RawD = v.D
-	return nil
+	return messageData, err
 }
 
 // MessageData is the interface implemented by all Gateway event payload data (d) types.
@@ -126,9 +129,9 @@ type MessageData interface {
 	messageData()
 }
 
-// UnmarshalEventData unmarshals the data of a dispatch event into the [EventData] type matching the given [EventType].
-// Unknown event types are unmarshalled into [EventUnknown].
-func UnmarshalEventData(data []byte, eventType EventType) (EventData, error) {
+// unmarshalEventData decodes the data of a dispatch event into the [EventData] type matching eventType.
+// Unknown event types are decoded into [EventUnknown].
+func unmarshalEventData(eventType EventType, data []byte) (EventData, error) {
 	var (
 		eventData EventData
 		err       error
@@ -528,29 +531,27 @@ func UnmarshalEventData(data []byte, eventType EventType) (EventData, error) {
 		eventData = d
 
 	default:
-		var d EventUnknown
+		d := EventUnknown{EventType: eventType}
 		err = json.Unmarshal(data, &d)
 		eventData = d
 	}
 
-	if err != nil {
-		return nil, fmt.Errorf("failed to unmarshal event data: %s: %w", string(data), err)
-	}
-
-	return eventData, nil
+	return eventData, err
 }
 
 // MessageDataUnknown is the raw data of a Gateway payload with an opcode not known to disgo.
-type MessageDataUnknown json.RawMessage
+type MessageDataUnknown jsontext.Value
 
-// MarshalJSON returns the raw JSON data.
-func (m MessageDataUnknown) MarshalJSON() ([]byte, error) {
-	return json.RawMessage(m).MarshalJSON()
+// MarshalJSONTo writes the raw JSON data.
+func (m MessageDataUnknown) MarshalJSONTo(enc *jsontext.Encoder) error {
+	return jsonhelper.WriteRaw(enc, jsontext.Value(m))
 }
 
-// UnmarshalJSON stores a copy of the raw JSON data.
-func (m *MessageDataUnknown) UnmarshalJSON(data []byte) error {
-	return (*json.RawMessage)(m).UnmarshalJSON(data)
+// UnmarshalJSONFrom stores a copy of the raw JSON data.
+func (m *MessageDataUnknown) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
+	data, err := jsonhelper.ReadRaw(dec)
+	*m = MessageDataUnknown(data)
+	return err
 }
 
 func (MessageDataUnknown) messageData() {}
@@ -561,12 +562,12 @@ func (MessageDataUnknown) messageData() {}
 // See: https://discord.com/developers/docs/events/gateway-events#heartbeat
 type MessageDataHeartbeat int
 
-// MarshalJSON marshals the sequence number, or null if no sequence number has been received yet (0).
-func (m MessageDataHeartbeat) MarshalJSON() ([]byte, error) {
+// MarshalJSONTo marshals the sequence number, or null if no sequence number has been received yet (0).
+func (m MessageDataHeartbeat) MarshalJSONTo(enc *jsontext.Encoder) error {
 	if m == 0 {
-		return []byte("null"), nil
+		return enc.WriteToken(jsontext.Null)
 	}
-	return []byte(strconv.Itoa(int(m))), nil
+	return enc.WriteToken(jsontext.Int(int64(m)))
 }
 
 func (MessageDataHeartbeat) messageData() {}
@@ -580,18 +581,18 @@ type MessageDataIdentify struct {
 	// Properties are the connection properties ([IdentifyCommandDataProperties]).
 	Properties IdentifyCommandDataProperties `json:"properties"`
 	// Compress is whether this connection supports compression of packets.
-	Compress bool `json:"compress,omitempty"`
+	Compress bool `json:"compress,omitzero"`
 	// LargeThreshold is a value between 50 and 250, the total number of members where the gateway will stop sending
 	// offline members in the guild member list.
-	LargeThreshold int `json:"large_threshold,omitempty"`
+	LargeThreshold int `json:"large_threshold,omitzero"`
 	// Shard is used for guild sharding, as (shard_id, num_shards).
-	Shard *[2]int `json:"shard,omitempty"`
+	Shard *[2]int `json:"shard,omitzero"`
 	// Intents are the Gateway [Intents] you wish to receive.
 	Intents Intents `json:"intents"`
 	// Presence is the presence structure ([MessageDataPresenceUpdate]) for initial presence information.
-	Presence *MessageDataPresenceUpdate `json:"presence,omitempty"`
+	Presence *MessageDataPresenceUpdate `json:"presence,omitzero"`
 	// Capabilities is a bitfield ([GatewayCapabilities]) representing capabilities of your gateway client.
-	Capabilities GatewayCapabilities `json:"capabilities,omitempty"`
+	Capabilities GatewayCapabilities `json:"capabilities,omitzero"`
 }
 
 func (MessageDataIdentify) messageData() {}
@@ -806,16 +807,16 @@ type MessageDataRequestGuildMembers struct {
 	GuildID snowflake.ID `json:"guild_id"`
 	// Query is the string that username starts with, or an empty string to return all members.
 	// One of Query or UserIDs is required.
-	Query *string `json:"query,omitempty"`
+	Query *string `json:"query,omitzero"`
 	// Limit is the maximum number of members to send matching the Query; a limit of 0 can be used with an empty
 	// string Query to return all members. Required when specifying Query.
-	Limit *int `json:"limit,omitempty"`
+	Limit *int `json:"limit,omitzero"`
 	// Presences is used to specify if we want the presences of the matched members.
-	Presences bool `json:"presences,omitempty"`
+	Presences bool `json:"presences,omitzero"`
 	// UserIDs is used to specify which users you wish to fetch. One of Query or UserIDs is required.
 	UserIDs []snowflake.ID `json:"user_ids,omitempty"`
 	// Nonce is used to identify the Guild Members Chunk response ([EventGuildMembersChunk]). It can only be up to 32 bytes.
-	Nonce string `json:"nonce,omitempty"`
+	Nonce string `json:"nonce,omitzero"`
 }
 
 func (MessageDataRequestGuildMembers) messageData() {}

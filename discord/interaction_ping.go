@@ -1,9 +1,10 @@
 package discord
 
 import (
+	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"time"
 
-	"github.com/disgoorg/json/v2"
 	"github.com/disgoorg/snowflake/v2"
 )
 
@@ -21,11 +22,11 @@ type PingInteraction struct {
 	version       int
 }
 
-// UnmarshalJSON unmarshals the [PingInteraction].
-func (i *PingInteraction) UnmarshalJSON(data []byte) error {
+// UnmarshalJSONFrom unmarshals the [PingInteraction].
+func (i *PingInteraction) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	var v rawInteraction
 
-	if err := json.Unmarshal(data, &v); err != nil {
+	if err := json.UnmarshalDecode(dec, &v); err != nil {
 		return err
 	}
 
@@ -36,9 +37,9 @@ func (i *PingInteraction) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
-// MarshalJSON marshals the [PingInteraction].
-func (i PingInteraction) MarshalJSON() ([]byte, error) {
-	return json.Marshal(rawInteraction{
+// MarshalJSONTo marshals the [PingInteraction].
+func (i PingInteraction) MarshalJSONTo(enc *jsontext.Encoder) error {
+	return json.MarshalEncode(enc, rawInteraction{
 		ID:            i.id,
 		Type:          i.Type(),
 		ApplicationID: i.applicationID,

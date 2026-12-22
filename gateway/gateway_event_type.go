@@ -9,10 +9,10 @@ type EventType string
 //
 // See: https://discord.com/developers/docs/events/gateway-events#receive-events
 const (
-	// EventTypeRaw is not a real event type, but is used to pass raw payloads ([EventRaw]) to the [github.com/disgoorg/disgo/bot.EventManager].
-	EventTypeRaw EventType = "__RAW__"
 	// EventTypeHeartbeatAck is not a real event type, but is used by disgo to dispatch heartbeat ACKs ([OpcodeHeartbeatACK]) to the [github.com/disgoorg/disgo/bot.EventManager].
 	EventTypeHeartbeatAck EventType = "__HEARTBEAT_ACK__"
+	// EventTypeUnknown is not a real event type, but is used by disgo to pass events not known to it ([EventUnknown]) to the [EventHandlerFunc].
+	EventTypeUnknown EventType = "__UNKNOWN__"
 	// EventTypeReady contains the initial state information ([EventReady]).
 	EventTypeReady EventType = "READY"
 	// EventTypeResumed is the response to Resume ([OpcodeResume]).
