@@ -20,7 +20,7 @@ type GatewayMessage struct {
 	// RawD is the raw JSON data of the message. It is populated by disgo when unmarshalling.
 	RawD json.RawMessage `json:"-"`
 	// Seq is the sequence number of the message, used for buffered resumes.
-	Seq int `json:"s,omitempty"`
+	Seq int `json:"seq,omitempty"`
 }
 
 // UnmarshalJSON unmarshals the [GatewayMessage] from JSON.
