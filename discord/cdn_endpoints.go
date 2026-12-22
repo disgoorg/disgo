@@ -51,7 +51,7 @@ var (
 	MemberBanner = NewCDN("/guilds/{guild.id}/users/{user.id}/banners/{member.banner.hash}", FileFormatPNG, FileFormatJPEG, FileFormatWebP, FileFormatAVIF, FileFormatGIF)
 
 	// AvatarDecoration is the CDN endpoint for avatar decorations ([AvatarDecorationData]).
-	AvatarDecoration = NewCDN("/avatar-decoration-presets/{user.avatar.decoration.hash}", FileFormatPNG)
+	AvatarDecoration = NewCDN("/avatar-decoration-presets/{user.avatar.decoration.hash}", FileFormatPNG, FileFormatJPEG, FileFormatWebM, FileFormatAVIF)
 
 	// GuildTagBadge is the CDN endpoint for guild tag badges.
 	GuildTagBadge = NewCDN("/guild-tag-badges/{guild.id}/{badge.hash}", FileFormatPNG, FileFormatJPEG, FileFormatWebP, FileFormatAVIF)
