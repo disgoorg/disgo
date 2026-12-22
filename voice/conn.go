@@ -237,6 +237,11 @@ func (c *connImpl) HandleVoiceStateUpdate(update botgateway.EventVoiceStateUpdat
 	defer c.stateMu.Unlock()
 
 	if update.ChannelID == nil {
+		// The conn has not joined a channel yet, so this is the leave of a previous conn of the same guild,
+		// which can arrive after the new conn was created.
+		if c.state.ChannelID == 0 {
+			return
+		}
 		c.state.ChannelID = 0
 		c.resetVoiceEventsLocked()
 		c.closeAudioLocked()

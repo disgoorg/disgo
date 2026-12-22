@@ -205,6 +205,87 @@ func TestVoiceServerUpdateAloneDoesNotReopenWithoutDisconnect(t *testing.T) {
 	}
 }
 
+func TestStaleLeaveDoesNotTearDownJoiningConn(t *testing.T) {
+	opened := make(chan State, 1)
+	removed := false
+	conn := &connImpl{
+		config:         testConnConfig(),
+		state:          State{GuildID: 1, UserID: 2},
+		gateway:        &gatewayStub{opened: opened},
+		udp:            &udpConnStub{},
+		dave:           godave.NewNoopSession(slog.New(slog.DiscardHandler), "2", nil),
+		removeConnFunc: func() { removed = true },
+	}
+
+	// The leave a previous conn of this guild sent on Close arrives first.
+	conn.HandleVoiceStateUpdate(botgateway.EventVoiceStateUpdate{VoiceState: discord.VoiceState{
+		GuildID: 1,
+		UserID:  2,
+	}})
+	if removed {
+		t.Fatal("a stale leave removed the conn that is still joining")
+	}
+
+	channelID := snowflake.ID(3)
+	endpoint := "new.discord.media"
+	conn.HandleVoiceStateUpdate(botgateway.EventVoiceStateUpdate{VoiceState: discord.VoiceState{
+		GuildID:   1,
+		UserID:    2,
+		ChannelID: &channelID,
+		SessionID: "new-session",
+	}})
+	conn.HandleVoiceServerUpdate(botgateway.EventVoiceServerUpdate{
+		GuildID:  1,
+		Token:    "new-token",
+		Endpoint: &endpoint,
+	})
+
+	select {
+	case <-opened:
+	case <-time.After(time.Second):
+		t.Fatal("gateway did not open after the stale leave")
+	}
+}
+
+func TestLeaveAfterJoinTearsDownConn(t *testing.T) {
+	opened := make(chan State, 1)
+	removed := false
+	gw := &gatewayStub{opened: opened}
+	udp := &udpConnStub{}
+	conn := &connImpl{
+		config:         testConnConfig(),
+		state:          State{GuildID: 1, UserID: 2},
+		gateway:        gw,
+		udp:            udp,
+		dave:           godave.NewNoopSession(slog.New(slog.DiscardHandler), "2", nil),
+		removeConnFunc: func() { removed = true },
+	}
+
+	channelID := snowflake.ID(3)
+	endpoint := "new.discord.media"
+	conn.HandleVoiceStateUpdate(botgateway.EventVoiceStateUpdate{VoiceState: discord.VoiceState{
+		GuildID:   1,
+		UserID:    2,
+		ChannelID: &channelID,
+		SessionID: "session",
+	}})
+	conn.HandleVoiceServerUpdate(botgateway.EventVoiceServerUpdate{
+		GuildID:  1,
+		Token:    "token",
+		Endpoint: &endpoint,
+	})
+	<-opened
+
+	// Kicked once the gateway is open: the conn must close and unregister.
+	conn.HandleVoiceStateUpdate(botgateway.EventVoiceStateUpdate{VoiceState: discord.VoiceState{
+		GuildID: 1,
+		UserID:  2,
+	}})
+	if !removed || gw.closeCalls == 0 || udp.closeCalls == 0 {
+		t.Fatalf("a leave after joining did not tear down the conn: removed=%v gateway=%d udp=%d", removed, gw.closeCalls, udp.closeCalls)
+	}
+}
+
 type gatewayStub struct {
 	closeCalls int
 	opened     chan State
