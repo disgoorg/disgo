@@ -199,10 +199,10 @@ func (l *rateLimiterImpl) Wait(ctx context.Context, endpoint *CompiledEndpoint) 
 	}()
 
 	b := l.getBucket(endpoint, true)
-	l.config.Logger.Debug("locking rest bucket", slog.String("id", b.ID), slog.Int("limit", b.Limit), slog.Int("remaining", b.Remaining), slog.Time("reset", b.Reset))
 	if err = b.mu.CLock(ctx); err != nil {
 		return err
 	}
+	l.config.Logger.Debug("locked rest bucket", slog.String("id", b.ID), slog.Int("limit", b.Limit), slog.Int("remaining", b.Remaining), slog.Time("reset", b.Reset))
 
 	// Wait for both the bucket and the global reset, checking again after each sleep
 	// because a global 429 on another route can extend the global reset meanwhile.
