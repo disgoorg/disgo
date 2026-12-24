@@ -137,11 +137,12 @@ func (l *rateLimiterImpl) Wait(ctx context.Context, commandType RateLimiterComma
 
 		now := time.Now()
 		if l.isRateLimited(now, commandType) {
+			wait := l.reset.Sub(now)
 			l.rateMu.Unlock()
 			select {
 			case <-ctx.Done():
 				return ctx.Err()
-			case <-time.After(l.reset.Sub(now)):
+			case <-time.After(wait):
 			}
 			continue
 		}
