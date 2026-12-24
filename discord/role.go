@@ -3,6 +3,7 @@ package discord
 import (
 	"time"
 
+	"github.com/disgoorg/json/v2"
 	"github.com/disgoorg/omit"
 	"github.com/disgoorg/snowflake/v2"
 )
@@ -104,6 +105,24 @@ type RoleTag struct {
 	AvailableForPurchase bool `json:"available_for_purchase"`
 	// GuildConnections is whether this role is a guild's linked role.
 	GuildConnections bool `json:"guild_connections"`
+}
+
+// UnmarshalJSON unmarshals the [RoleTag]. Discord sends the boolean tags as null if they are true and omits them if they are false.
+func (t *RoleTag) UnmarshalJSON(data []byte) error {
+	type roleTag RoleTag
+	if err := json.Unmarshal(data, (*roleTag)(t)); err != nil {
+		return err
+	}
+
+	var tags map[string]json.RawMessage
+	if err := json.Unmarshal(data, &tags); err != nil {
+		return err
+	}
+	isNull := func(tag string) bool { return string(tags[tag]) == "null" }
+	t.PremiumSubscriber = t.PremiumSubscriber || isNull("premium_subscriber")
+	t.AvailableForPurchase = t.AvailableForPurchase || isNull("available_for_purchase")
+	t.GuildConnections = t.GuildConnections || isNull("guild_connections")
+	return nil
 }
 
 // RoleFlags are the flags of a [Role] combined as a bitfield.
