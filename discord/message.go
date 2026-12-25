@@ -416,7 +416,7 @@ type MessageReference struct {
 	// GuildID is the id of the originating message's [Guild].
 	GuildID *snowflake.ID `json:"guild_id,omitempty"`
 	// FailIfNotExists is, when sending, whether to error if the referenced message doesn't exist instead of sending as a normal (non-reply) message, default true.
-	FailIfNotExists bool `json:"fail_if_not_exists,omitempty"`
+	FailIfNotExists *bool `json:"fail_if_not_exists,omitempty"`
 }
 
 // MessageReferenceType determines how associated data of a [MessageReference] is populated.
