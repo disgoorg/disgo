@@ -10,19 +10,15 @@ func defaultConfig() config {
 	return config{}
 }
 
-// Middleware is a function that wraps an [http.Handler] to intercept or augment HTTP requests.
-type Middleware func(next http.Handler) http.Handler
-
 type config struct {
-	Logger      *slog.Logger
-	HTTPServer  *http.Server
-	ServeMux    *http.ServeMux
-	Middlewares []Middleware
-	URL         string
-	Address     string
-	CertFile    string
-	KeyFile     string
-	Verifier    Verifier
+	Logger     *slog.Logger
+	HTTPServer *http.Server
+	ServeMux   *http.ServeMux
+	URL        string
+	Address    string
+	CertFile   string
+	KeyFile    string
+	Verifier   Verifier
 }
 
 // ConfigOpt is a function that takes a config and is used to configure your [Server].
@@ -73,15 +69,6 @@ func WithHTTPServer(httpServer *http.Server) ConfigOpt {
 func WithServeMux(serveMux *http.ServeMux) ConfigOpt {
 	return func(config *config) {
 		config.ServeMux = serveMux
-	}
-}
-
-// WithMiddlewares appends the given [Middleware] functions to wrap the [http.ServeMux].
-// Middlewares execute in the order they are added (the first middleware is outermost).
-// They are ignored if a custom [http.Server.Handler] is already set via [WithHTTPServer].
-func WithMiddlewares(middlewares ...Middleware) ConfigOpt {
-	return func(config *config) {
-		config.Middlewares = append(config.Middlewares, middlewares...)
 	}
 }
 

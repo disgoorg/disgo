@@ -10,7 +10,6 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
-	"reflect"
 	"strconv"
 	"testing"
 	"time"
@@ -78,91 +77,5 @@ func TestHandleInteractionPropagatesContextWithoutCancel(t *testing.T) {
 	}
 	if err := capturedCtx.Err(); err != nil {
 		t.Errorf("expected event.Ctx to not be canceled after HTTP response returned, got %v", err)
-	}
-}
-
-func TestWithMiddlewaresOrder(t *testing.T) {
-	pubKey, _, err := ed25519.GenerateKey(rand.Reader)
-	if err != nil {
-		t.Fatalf("failed to generate key: %v", err)
-	}
-
-	var order []string
-	makeMW := func(name string) Middleware {
-		return func(next http.Handler) http.Handler {
-			return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-				order = append(order, "before:"+name)
-				next.ServeHTTP(w, r)
-				order = append(order, "after:"+name)
-			})
-		}
-	}
-
-	httpSrv := &http.Server{ReadHeaderTimeout: 5 * time.Second}
-	srv, err := New(
-		hex.EncodeToString(pubKey),
-		func(RespondFunc, EventInteractionCreate) {},
-		WithHTTPServer(httpSrv),
-		WithAddress("127.0.0.1:0"),
-		WithMiddlewares(makeMW("m1"), makeMW("m2")),
-		WithMiddlewares(makeMW("m3")),
-	)
-	if err != nil {
-		t.Fatalf("New failed: %v", err)
-	}
-	srv.Start()
-	defer srv.Close(context.Background())
-
-	rec := httptest.NewRecorder()
-	httpSrv.Handler.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/interactions/callback", bytes.NewReader(nil)))
-
-	expected := []string{"before:m1", "before:m2", "before:m3", "after:m3", "after:m2", "after:m1"}
-	if !reflect.DeepEqual(expected, order) {
-		t.Errorf("expected middleware order %v, got %v", expected, order)
-	}
-}
-
-func TestStartPreservesCustomHTTPServerHandler(t *testing.T) {
-	pubKey, _, err := ed25519.GenerateKey(rand.Reader)
-	if err != nil {
-		t.Fatalf("failed to generate key: %v", err)
-	}
-
-	called := false
-	customHandler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		called = true
-		w.WriteHeader(http.StatusTeapot)
-	})
-	httpSrv := &http.Server{
-		Handler:           customHandler,
-		ReadHeaderTimeout: 5 * time.Second,
-	}
-
-	srv, err := New(
-		hex.EncodeToString(pubKey),
-		func(RespondFunc, EventInteractionCreate) {},
-		WithHTTPServer(httpSrv),
-		WithAddress("127.0.0.1:0"),
-		WithMiddlewares(func(next http.Handler) http.Handler {
-			return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-				t.Error("expected WithMiddlewares to be ignored when custom Handler is set")
-				next.ServeHTTP(w, r)
-			})
-		}),
-	)
-	if err != nil {
-		t.Fatalf("New failed: %v", err)
-	}
-	srv.Start()
-	defer srv.Close(context.Background())
-
-	rec := httptest.NewRecorder()
-	httpSrv.Handler.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/interactions/callback", nil))
-
-	if !called {
-		t.Fatal("expected custom handler to be preserved and called")
-	}
-	if rec.Code != http.StatusTeapot {
-		t.Errorf("expected status %d, got %d", http.StatusTeapot, rec.Code)
 	}
 }
