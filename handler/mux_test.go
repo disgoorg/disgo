@@ -217,14 +217,14 @@ func TestMiddlewareMux(t *testing.T) {
 	}
 
 	var (
-		dataVars1          = make(map[string]string)
-		dataVars2          = make(map[string]string)
-		dataVars3          = make(map[string]string)
-		pattern1Before     string
-		pattern1After      string
-		pattern2Before     string
-		pattern2After      string
-		pattern3           string
+		dataVars1      = make(map[string]string)
+		dataVars2      = make(map[string]string)
+		dataVars3      = make(map[string]string)
+		pattern1Before string
+		pattern1After  string
+		pattern2Before string
+		pattern2After  string
+		pattern3       string
 	)
 
 	mux := New()
