@@ -132,6 +132,9 @@ func (r *Mux) Handle(path string, event *InteractionEvent) error {
 
 		for _, route := range r.routes {
 			if route.Match(path, t, t2) {
+				if r.pattern != "" {
+					event.Pattern += r.pattern
+				}
 				return route.Handle(path, event)
 			}
 		}

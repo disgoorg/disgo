@@ -217,27 +217,39 @@ func TestMiddlewareMux(t *testing.T) {
 	}
 
 	var (
-		dataVars1 = make(map[string]string)
-		dataVars2 = make(map[string]string)
-		dataVars3 = make(map[string]string)
+		dataVars1          = make(map[string]string)
+		dataVars2          = make(map[string]string)
+		dataVars3          = make(map[string]string)
+		pattern1Before     string
+		pattern1After      string
+		pattern2Before     string
+		pattern2After      string
+		pattern3           string
 	)
 
 	mux := New()
 	mux.Use(func(next Handler) Handler {
 		return func(e *InteractionEvent) error {
 			maps.Copy(dataVars1, e.Vars)
-			return next(e)
+			pattern1Before = e.Pattern
+			err := next(e)
+			pattern1After = e.Pattern
+			return err
 		}
 	})
 	mux.Route("/foo/{bar}", func(r Router) {
 		r.Use(func(next Handler) Handler {
 			return func(e *InteractionEvent) error {
 				maps.Copy(dataVars2, e.Vars)
-				return next(e)
+				pattern2Before = e.Pattern
+				err := next(e)
+				pattern2After = e.Pattern
+				return err
 			}
 		})
 		r.Command("/baz", func(e *CommandEvent) error {
 			maps.Copy(dataVars3, e.Vars)
+			pattern3 = e.Pattern
 			return e.CreateMessage(discord.MessageCreate{Content: "bar"})
 		})
 	})
@@ -266,6 +278,21 @@ func TestMiddlewareMux(t *testing.T) {
 		}
 		if !reflect.DeepEqual(d.expectedVars3, dataVars3) {
 			t.Errorf("expected vars3 %+v, got %+v", d.expectedVars3, dataVars3)
+		}
+		if pattern1Before != "" {
+			t.Errorf("expected pattern1Before %q, got %q", "", pattern1Before)
+		}
+		if pattern1After != "/foo/{bar}/baz" {
+			t.Errorf("expected pattern1After %q, got %q", "/foo/{bar}/baz", pattern1After)
+		}
+		if pattern2Before != "" {
+			t.Errorf("expected pattern2Before %q, got %q", "", pattern2Before)
+		}
+		if pattern2After != "/foo/{bar}/baz" {
+			t.Errorf("expected pattern2After %q, got %q", "/foo/{bar}/baz", pattern2After)
+		}
+		if pattern3 != "/foo/{bar}/baz" {
+			t.Errorf("expected pattern3 %q, got %q", "/foo/{bar}/baz", pattern3)
 		}
 	}
 }
@@ -482,4 +509,170 @@ func TestContextPropagation(t *testing.T) {
 			}
 		}
 	})
+}
+
+func TestRoutePattern(t *testing.T) {
+	tests := []struct {
+		name            string
+		file            string
+		setup           func(mux *Mux, onMatch func(pattern string))
+		expectedPattern string
+		expectedVars    map[string]string
+		expectNotFound  bool
+	}{
+		{
+			name: "static route",
+			file: "testdata/mux/button_foo_component.json",
+			setup: func(mux *Mux, onMatch func(string)) {
+				mux.ButtonComponent("/foo", func(data discord.ButtonInteractionData, e *ComponentEvent) error {
+					onMatch(e.Pattern)
+					return nil
+				})
+			},
+			expectedPattern: "/foo",
+			expectedVars:    map[string]string{},
+		},
+		{
+			name: "parameterized route",
+			file: "testdata/mux/button_foo_bar_component.json",
+			setup: func(mux *Mux, onMatch func(string)) {
+				mux.Route("/foo", func(r Router) {
+					r.ButtonComponent("/{bar}", func(data discord.ButtonInteractionData, e *ComponentEvent) error {
+						onMatch(e.Pattern)
+						return nil
+					})
+				})
+			},
+			expectedPattern: "/foo/{bar}",
+			expectedVars:    map[string]string{"bar": "bar"},
+		},
+		{
+			name: "repeated segment value",
+			file: "testdata/mux/button_foo_bar_bar_component.json",
+			setup: func(mux *Mux, onMatch func(string)) {
+				mux.ButtonComponent("/foo/{bar}/bar", func(data discord.ButtonInteractionData, e *ComponentEvent) error {
+					onMatch(e.Pattern)
+					return nil
+				})
+			},
+			expectedPattern: "/foo/{bar}/bar",
+			expectedVars:    map[string]string{"bar": "bar"},
+		},
+		{
+			name: "nested route with trailing slash leaf",
+			file: "testdata/mux/button_foo_component.json",
+			setup: func(mux *Mux, onMatch func(string)) {
+				mux.Route("/foo", func(r Router) {
+					r.ButtonComponent("/", func(data discord.ButtonInteractionData, e *ComponentEvent) error {
+						onMatch(e.Pattern)
+						return nil
+					})
+				})
+			},
+			expectedPattern: "/foo/",
+			expectedVars:    map[string]string{},
+		},
+		{
+			name: "nested group and mount with prefix",
+			file: "testdata/middleware/slash_command.json",
+			setup: func(mux *Mux, onMatch func(string)) {
+				sub := New()
+				sub.Command("/{bar}/baz", func(e *CommandEvent) error {
+					onMatch(e.Pattern)
+					return nil
+				})
+				mux.Group(func(r Router) {
+					r.Mount("/foo", sub)
+				})
+			},
+			expectedPattern: "/foo/{bar}/baz",
+			expectedVars:    map[string]string{"bar": "bar"},
+		},
+		{
+			name: "mount with empty prefix",
+			file: "testdata/mux/button_foo_bar_component.json",
+			setup: func(mux *Mux, onMatch func(string)) {
+				sub := New()
+				sub.ButtonComponent("/foo/{bar}", func(data discord.ButtonInteractionData, e *ComponentEvent) error {
+					onMatch(e.Pattern)
+					return nil
+				})
+				mux.Mount("", sub)
+			},
+			expectedPattern: "/foo/{bar}",
+			expectedVars:    map[string]string{"bar": "bar"},
+		},
+		{
+			name:            "unmatched route",
+			file:            "testdata/mux/button_foo_bar_component.json",
+			setup:           func(mux *Mux, onMatch func(string)) {},
+			expectedPattern: "",
+			expectedVars:    map[string]string{},
+			expectNotFound:  true,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			raw, err := os.ReadFile(tt.file)
+			if err != nil {
+				t.Fatalf("failed to read %s: %v", tt.file, err)
+			}
+			interaction, err := discord.UnmarshalInteraction(raw)
+			if err != nil {
+				t.Fatalf("failed to unmarshal interaction: %v", err)
+			}
+
+			var (
+				mwPattern      string
+				mwVars         = make(map[string]string)
+				handlerPattern string
+				notFoundCalled bool
+				notFoundPat    string
+			)
+
+			mux := New()
+			mux.Use(func(next Handler) Handler {
+				return func(e *InteractionEvent) error {
+					err := next(e)
+					mwPattern = e.Pattern
+					maps.Copy(mwVars, e.Vars)
+					return err
+				}
+			})
+
+			tt.setup(mux, func(pattern string) {
+				handlerPattern = pattern
+			})
+
+			mux.NotFound(func(e *InteractionEvent) error {
+				notFoundCalled = true
+				notFoundPat = e.Pattern
+				return nil
+			})
+
+			mux.OnEvent(&events.InteractionCreate{
+				GenericEvent: events.NewGenericEvent(nil, 0, 0),
+				Interaction:  interaction,
+				Respond:      NewRecorder().Respond,
+			})
+
+			if mwPattern != tt.expectedPattern {
+				t.Errorf("middleware pattern: expected %q, got %q", tt.expectedPattern, mwPattern)
+			}
+			if !reflect.DeepEqual(tt.expectedVars, mwVars) {
+				t.Errorf("middleware vars: expected %+v, got %+v", tt.expectedVars, mwVars)
+			}
+			if tt.expectNotFound {
+				if !notFoundCalled {
+					t.Fatalf("expected NotFound handler to be called")
+				}
+				if notFoundPat != "" {
+					t.Errorf("NotFound pattern: expected %q, got %q", "", notFoundPat)
+				}
+			} else if handlerPattern != tt.expectedPattern {
+				t.Errorf("handler pattern: expected %q, got %q", tt.expectedPattern, handlerPattern)
+			}
+		})
+	}
 }
