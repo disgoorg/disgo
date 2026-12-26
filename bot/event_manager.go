@@ -1,6 +1,7 @@
 package bot
 
 import (
+	"context"
 	"log/slog"
 	"slices"
 	"sync"
@@ -42,7 +43,7 @@ type EventManager interface {
 	HandleGatewayEvent(gateway gateway.Gateway, eventType gateway.EventType, sequenceNumber int, event gateway.EventData)
 
 	// HandleHTTPEvent calls the [HTTPServerEventHandler] for the payload.
-	HandleHTTPEvent(respondFunc httpserver.RespondFunc, event httpserver.EventInteractionCreate)
+	HandleHTTPEvent(ctx context.Context, respondFunc httpserver.RespondFunc, event httpserver.EventInteractionCreate)
 
 	// DispatchEvent dispatches a new [Event] to the [Client]'s [EventListener] values.
 	DispatchEvent(event Event)
@@ -123,7 +124,7 @@ func (h *genericGatewayEventHandler[T]) HandleGatewayEvent(client *Client, seque
 // HTTPServerEventHandler is used to handle HTTP events ([Event]).
 type HTTPServerEventHandler interface {
 	// HandleHTTPEvent handles the given [httpserver.EventInteractionCreate].
-	HandleHTTPEvent(client *Client, respondFunc httpserver.RespondFunc, event httpserver.EventInteractionCreate)
+	HandleHTTPEvent(ctx context.Context, client *Client, respondFunc httpserver.RespondFunc, event httpserver.EventInteractionCreate)
 }
 
 type eventManagerImpl struct {
@@ -146,8 +147,8 @@ func (e *eventManagerImpl) HandleGatewayEvent(gateway gateway.Gateway, eventType
 	}
 }
 
-func (e *eventManagerImpl) HandleHTTPEvent(respondFunc httpserver.RespondFunc, event httpserver.EventInteractionCreate) {
-	e.httpServerHandler.HandleHTTPEvent(e.client, respondFunc, event)
+func (e *eventManagerImpl) HandleHTTPEvent(ctx context.Context, respondFunc httpserver.RespondFunc, event httpserver.EventInteractionCreate) {
+	e.httpServerHandler.HandleHTTPEvent(ctx, e.client, respondFunc, event)
 }
 
 func (e *eventManagerImpl) DispatchEvent(event Event) {
