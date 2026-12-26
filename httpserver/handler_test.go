@@ -40,9 +40,9 @@ func TestHandleInteractionPropagatesContextWithoutCancel(t *testing.T) {
 		done        = make(chan struct{})
 	)
 
-	h := HandleInteraction(DefaultVerifier{}, pubKey, slog.Default(), func(respond RespondFunc, event EventInteractionCreate) {
+	h := HandleInteraction(DefaultVerifier{}, pubKey, slog.Default(), func(ctx context.Context, respond RespondFunc, event EventInteractionCreate) {
 		defer close(done)
-		capturedCtx = event.Ctx
+		capturedCtx = ctx
 		if err := respond(discord.InteractionResponse{
 			Type: discord.InteractionResponseTypeDeferredCreateMessage,
 		}); err != nil {

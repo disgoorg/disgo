@@ -17,7 +17,7 @@ import (
 
 type (
 	// EventHandlerFunc is used to handle interactions ([EventInteractionCreate]) received via the Interactions Endpoint URL.
-	EventHandlerFunc func(responseFunc RespondFunc, event EventInteractionCreate)
+	EventHandlerFunc func(ctx context.Context, responseFunc RespondFunc, event EventInteractionCreate)
 
 	// RespondFunc is used to respond to interactions received via the Interactions Endpoint URL with a [discord.InteractionResponse].
 	//
@@ -30,8 +30,6 @@ type (
 // See: https://discord.com/developers/docs/interactions/receiving-and-responding#receiving-an-interaction
 type EventInteractionCreate struct {
 	discord.Interaction
-	// Ctx is the inbound HTTP request context, detached from request cancellation with [context.WithoutCancel].
-	Ctx context.Context `json:"-"`
 }
 
 // UnmarshalJSON unmarshals the [EventInteractionCreate] from JSON using [discord.UnmarshalInteraction].
@@ -136,7 +134,6 @@ func HandleInteraction(verifier Verifier, publicKey PublicKey, logger *slog.Logg
 			http.Error(w, "Internal Server Error", http.StatusInternalServerError)
 			return
 		}
-		v.Ctx = context.WithoutCancel(r.Context())
 
 		// these channels are used to communicate between the http handler and where the interaction is responded to
 		responseChannel := make(chan discord.InteractionResponse, 1)
@@ -151,7 +148,7 @@ func HandleInteraction(verifier Verifier, publicKey PublicKey, logger *slog.Logg
 		)
 
 		// send interaction to our handler
-		go handleFunc(func(response discord.InteractionResponse) error {
+		go handleFunc(context.WithoutCancel(r.Context()), func(response discord.InteractionResponse) error {
 			mu.Lock()
 			defer mu.Unlock()
 
