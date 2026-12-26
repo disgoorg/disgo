@@ -13,6 +13,8 @@ import (
 // InteractionEvent allows to handle all types of interactions by wrapping [events.InteractionCreate].
 type InteractionEvent struct {
 	*events.InteractionCreate
+	// Pattern is the matched route pattern (e.g. "/foo/{bar}/baz"), or empty if no route matched.
+	Pattern string
 	// Vars contains the path variables parsed from the route pattern.
 	Vars map[string]string
 	// Ctx is the [context.Context] used for the handler execution and for interaction response and follow-up REST calls.
