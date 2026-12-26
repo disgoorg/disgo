@@ -6,6 +6,7 @@ import (
 	"slices"
 
 	"github.com/disgoorg/json/v2"
+	"github.com/disgoorg/omit"
 	"github.com/disgoorg/snowflake/v2"
 )
 
@@ -29,7 +30,7 @@ func NewMessageUpdateV2(components ...LayoutComponent) MessageUpdate {
 // See: https://discord.com/developers/docs/resources/message#edit-message
 type MessageUpdate struct {
 	// Content is the message contents (up to 2000 characters).
-	Content *string `json:"content,omitempty"`
+	Content omit.Omit[*string] `json:"content,omitzero"`
 	// Embeds are up to 10 rich embeds ([Embed]) (up to 6000 characters).
 	Embeds *[]Embed `json:"embeds,omitempty"`
 	// Components are the components ([LayoutComponent]) to include with the message.
@@ -100,7 +101,7 @@ func (m MessageUpdate) ToResponseBody(response InteractionResponse) (any, error)
 
 // WithContent returns a new [MessageUpdate] with the provided content.
 func (m MessageUpdate) WithContent(content string) MessageUpdate {
-	m.Content = &content
+	m.Content = omit.NewPtr(content)
 	return m
 }
 
@@ -111,7 +112,8 @@ func (m MessageUpdate) WithContentf(content string, a ...any) MessageUpdate {
 
 // ClearContent returns a new [MessageUpdate] with no content.
 func (m MessageUpdate) ClearContent() MessageUpdate {
-	return m.WithContent("")
+	m.Content = omit.NewNilPtr[string]()
+	return m
 }
 
 // WithEmbeds returns a new [MessageUpdate] with the provided [Embed] values.

@@ -161,7 +161,7 @@ func (c *Client) UpdateMessageInThread(messageID snowflake.ID, messageUpdate dis
 //
 // See: https://discord.com/developers/docs/resources/webhook#edit-webhook-message
 func (c *Client) UpdateContent(messageID snowflake.ID, content string, opts ...rest.RequestOpt) (*discord.Message, error) {
-	return c.UpdateMessage(messageID, discord.WebhookMessageUpdate{Content: &content}, rest.UpdateWebhookMessageParams{}, opts...)
+	return c.UpdateMessage(messageID, discord.NewWebhookMessageUpdate().WithContent(content), rest.UpdateWebhookMessageParams{}, opts...)
 }
 
 // UpdateEmbeds edits the [discord.Embed] values of a previously-sent webhook message.

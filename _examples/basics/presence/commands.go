@@ -22,7 +22,7 @@ func handleTestCommand(_ discord.SlashCommandInteractionData, e *handler.Command
 	}
 
 	_, err := e.UpdateInteractionResponse(discord.MessageUpdate{
-		Content: omit.Ptr("Test command response updated!"),
+		Content: omit.NewPtr("Test command response updated!"),
 	})
 	return err
 }

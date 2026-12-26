@@ -6,6 +6,7 @@ import (
 	"slices"
 
 	"github.com/disgoorg/json/v2"
+	"github.com/disgoorg/omit"
 	"github.com/disgoorg/snowflake/v2"
 )
 
@@ -28,7 +29,7 @@ func NewWebhookMessageUpdateV2(components ...LayoutComponent) WebhookMessageUpda
 // See: https://discord.com/developers/docs/resources/webhook#edit-webhook-message
 type WebhookMessageUpdate struct {
 	// Content is the message contents (up to 2000 characters).
-	Content *string `json:"content,omitempty"`
+	Content omit.Omit[*string] `json:"content,omitzero"`
 	// Embeds are up to 10 embeds ([Embed]) of rich content.
 	Embeds *[]Embed `json:"embeds,omitempty"`
 	// Components are the components ([LayoutComponent]) to include with the message.
@@ -88,7 +89,7 @@ func (m WebhookMessageUpdate) ToBody() (any, error) {
 
 // WithContent returns a new [WebhookMessageUpdate] with the provided content.
 func (m WebhookMessageUpdate) WithContent(content string) WebhookMessageUpdate {
-	m.Content = &content
+	m.Content = omit.NewPtr(content)
 	return m
 }
 
@@ -99,7 +100,8 @@ func (m WebhookMessageUpdate) WithContentf(content string, a ...any) WebhookMess
 
 // ClearContent returns a new [WebhookMessageUpdate] with no content.
 func (m WebhookMessageUpdate) ClearContent() WebhookMessageUpdate {
-	return m.WithContent("")
+	m.Content = omit.NewNilPtr[string]()
+	return m
 }
 
 // WithEmbeds returns a new [WebhookMessageUpdate] with the provided [Embed] values.

@@ -182,5 +182,5 @@ func (s *interactionImpl) applyDefaultAllowedMentions(response *discord.Interact
 }
 
 func shouldApplyUpdateAllowedMentions(m discord.MessageUpdate) bool {
-	return m.AllowedMentions == nil && (m.Content != nil || (m.Flags != nil && m.Flags.Has(discord.MessageFlagIsComponentsV2)))
+	return m.AllowedMentions == nil && (!m.Content.IsZero() || (m.Flags != nil && m.Flags.Has(discord.MessageFlagIsComponentsV2)))
 }
