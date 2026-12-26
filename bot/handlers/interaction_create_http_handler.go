@@ -24,5 +24,5 @@ func (h *httpserverHandlerInteractionCreate) HandleHTTPEvent(client *bot.Client,
 		}
 		return
 	}
-	handleInteraction(client, -1, -1, respondFunc, event.Interaction)
+	handleInteraction(event.Ctx, client, -1, -1, respondFunc, event.Interaction)
 }

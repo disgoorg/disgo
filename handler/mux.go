@@ -68,6 +68,8 @@ func (r *Mux) OnEvent(event bot.Event) {
 	var ctx context.Context
 	if r.defaultContext != nil {
 		ctx = r.defaultContext()
+	} else if e.Ctx != nil {
+		ctx = e.Ctx
 	} else {
 		ctx = context.Background()
 	}

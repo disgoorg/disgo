@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"slices"
 )
 
 // Server is used for receiving Discord interactions via an Interactions Endpoint URL.
@@ -50,7 +51,13 @@ type serverImpl struct {
 func (s *serverImpl) Start() {
 	s.config.ServeMux.Handle(s.config.URL, HandleInteraction(s.verifier, s.publicKey, s.config.Logger, s.eventHandlerFunc))
 	s.config.HTTPServer.Addr = s.config.Address
-	s.config.HTTPServer.Handler = s.config.ServeMux
+	if s.config.HTTPServer.Handler == nil {
+		var h http.Handler = s.config.ServeMux
+		for _, mw := range slices.Backward(s.config.Middlewares) {
+			h = mw(h)
+		}
+		s.config.HTTPServer.Handler = h
+	}
 
 	go func() {
 		var err error

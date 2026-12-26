@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"context"
 	"fmt"
 	"log/slog"
 
@@ -13,7 +14,7 @@ import (
 )
 
 func gatewayHandlerInteractionCreate(client *bot.Client, sequenceNumber int, shardID int, event gateway.EventInteractionCreate) {
-	handleInteraction(client, sequenceNumber, shardID, nil, event.Interaction)
+	handleInteraction(context.Background(), client, sequenceNumber, shardID, nil, event.Interaction)
 }
 
 func respond(client *bot.Client, respondFunc httpserver.RespondFunc, interaction discord.Interaction) events.InteractionResponderFunc {
@@ -29,12 +30,13 @@ func respond(client *bot.Client, respondFunc httpserver.RespondFunc, interaction
 	}
 }
 
-func handleInteraction(client *bot.Client, sequenceNumber int, shardID int, respondFunc httpserver.RespondFunc, interaction discord.Interaction) {
+func handleInteraction(ctx context.Context, client *bot.Client, sequenceNumber int, shardID int, respondFunc httpserver.RespondFunc, interaction discord.Interaction) {
 	genericEvent := events.NewGenericEvent(client, sequenceNumber, shardID)
 
 	client.EventManager.DispatchEvent(&events.InteractionCreate{
 		GenericEvent: genericEvent,
 		Interaction:  interaction,
+		Ctx:          ctx,
 		Respond:      respond(client, respondFunc, interaction),
 	})
 
@@ -43,6 +45,7 @@ func handleInteraction(client *bot.Client, sequenceNumber int, shardID int, resp
 		client.EventManager.DispatchEvent(&events.ApplicationCommandInteractionCreate{
 			GenericEvent:                  genericEvent,
 			ApplicationCommandInteraction: i,
+			Ctx:                           ctx,
 			Respond:                       respond(client, respondFunc, interaction),
 		})
 
@@ -50,6 +53,7 @@ func handleInteraction(client *bot.Client, sequenceNumber int, shardID int, resp
 		client.EventManager.DispatchEvent(&events.ComponentInteractionCreate{
 			GenericEvent:         genericEvent,
 			ComponentInteraction: i,
+			Ctx:                  ctx,
 			Respond:              respond(client, respondFunc, interaction),
 		})
 
@@ -57,6 +61,7 @@ func handleInteraction(client *bot.Client, sequenceNumber int, shardID int, resp
 		client.EventManager.DispatchEvent(&events.AutocompleteInteractionCreate{
 			GenericEvent:            genericEvent,
 			AutocompleteInteraction: i,
+			Ctx:                     ctx,
 			Respond:                 respond(client, respondFunc, interaction),
 		})
 
@@ -64,6 +69,7 @@ func handleInteraction(client *bot.Client, sequenceNumber int, shardID int, resp
 		client.EventManager.DispatchEvent(&events.ModalSubmitInteractionCreate{
 			GenericEvent:           genericEvent,
 			ModalSubmitInteraction: i,
+			Ctx:                    ctx,
 			Respond:                respond(client, respondFunc, interaction),
 		})
 

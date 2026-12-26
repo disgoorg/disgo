@@ -1,6 +1,8 @@
 package events
 
 import (
+	"context"
+
 	"github.com/disgoorg/disgo/discord"
 	"github.com/disgoorg/disgo/rest"
 )
@@ -15,6 +17,9 @@ type InteractionResponderFunc func(responseType discord.InteractionResponseType,
 type InteractionCreate struct {
 	*GenericEvent
 	discord.Interaction
+	// Ctx is the [context.Context] associated with the interaction event, e.g. from the inbound HTTP webhook request.
+	// It is [context.Background] for Gateway interactions.
+	Ctx context.Context
 	// Respond is the [InteractionResponderFunc] used to respond to the interaction.
 	Respond InteractionResponderFunc
 }
@@ -35,6 +40,9 @@ func (e *InteractionCreate) Guild() (discord.CacheGuild, bool) {
 type ApplicationCommandInteractionCreate struct {
 	*GenericEvent
 	discord.ApplicationCommandInteraction
+	// Ctx is the [context.Context] associated with the interaction event, e.g. from the inbound HTTP webhook request.
+	// It is [context.Background] for Gateway interactions.
+	Ctx context.Context
 	// Respond is the [InteractionResponderFunc] used to respond to the interaction.
 	Respond InteractionResponderFunc
 }
@@ -96,6 +104,9 @@ func (e *ApplicationCommandInteractionCreate) LaunchActivity(opts ...rest.Reques
 type ComponentInteractionCreate struct {
 	*GenericEvent
 	discord.ComponentInteraction
+	// Ctx is the [context.Context] associated with the interaction event, e.g. from the inbound HTTP webhook request.
+	// It is [context.Background] for Gateway interactions.
+	Ctx context.Context
 	// Respond is the [InteractionResponderFunc] used to respond to the interaction.
 	Respond InteractionResponderFunc
 }
@@ -167,6 +178,9 @@ func (e *ComponentInteractionCreate) LaunchActivity(opts ...rest.RequestOpt) err
 type AutocompleteInteractionCreate struct {
 	*GenericEvent
 	discord.AutocompleteInteraction
+	// Ctx is the [context.Context] associated with the interaction event, e.g. from the inbound HTTP webhook request.
+	// It is [context.Background] for Gateway interactions.
+	Ctx context.Context
 	// Respond is the [InteractionResponderFunc] used to respond to the interaction.
 	Respond InteractionResponderFunc
 }
@@ -209,6 +223,9 @@ func (e *AutocompleteInteractionCreate) AutocompleteResult(choices []discord.Aut
 type ModalSubmitInteractionCreate struct {
 	*GenericEvent
 	discord.ModalSubmitInteraction
+	// Ctx is the [context.Context] associated with the interaction event, e.g. from the inbound HTTP webhook request.
+	// It is [context.Background] for Gateway interactions.
+	Ctx context.Context
 	// Respond is the [InteractionResponderFunc] used to respond to the interaction.
 	Respond InteractionResponderFunc
 }

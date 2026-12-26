@@ -30,6 +30,8 @@ type (
 // See: https://discord.com/developers/docs/interactions/receiving-and-responding#receiving-an-interaction
 type EventInteractionCreate struct {
 	discord.Interaction
+	// Ctx is the inbound HTTP request context, detached from request cancellation with [context.WithoutCancel].
+	Ctx context.Context `json:"-"`
 }
 
 // UnmarshalJSON unmarshals the [EventInteractionCreate] from JSON using [discord.UnmarshalInteraction].
@@ -130,10 +132,11 @@ func HandleInteraction(verifier Verifier, publicKey PublicKey, logger *slog.Logg
 
 		var v EventInteractionCreate
 		if err := json.NewDecoder(rqBody).Decode(&v); err != nil {
-			logger.Error("error while decoding interaction", slog.Any("err", err))
+			logger.ErrorContext(r.Context(), "error while decoding interaction", slog.Any("err", err))
 			http.Error(w, "Internal Server Error", http.StatusInternalServerError)
 			return
 		}
+		v.Ctx = context.WithoutCancel(r.Context())
 
 		// these channels are used to communicate between the http handler and where the interaction is responded to
 		responseChannel := make(chan discord.InteractionResponse, 1)
