@@ -524,12 +524,13 @@ func TestContextPropagation(t *testing.T) {
 		}
 	})
 
-	t.Run("DefaultContext takes precedence over inbound event context", func(t *testing.T) {
+	t.Run("DefaultContext receives inbound event context", func(t *testing.T) {
 		capturedCtxs = nil
 
+		type defaultCtxKey struct{}
 		mux := New()
-		mux.DefaultContext(func() context.Context {
-			return context.WithValue(context.Background(), ctxKey{}, "default-ctx")
+		mux.DefaultContext(func(ctx context.Context) context.Context {
+			return context.WithValue(ctx, defaultCtxKey{}, "default-ctx")
 		})
 		mux.SlashCommand("/foo", func(data discord.SlashCommandInteractionData, e *CommandEvent) error {
 			return e.CreateMessage(discord.MessageCreate{Content: "bar"})
@@ -552,17 +553,23 @@ func TestContextPropagation(t *testing.T) {
 		if len(capturedCtxs) != 1 {
 			t.Fatalf("expected 1 request, got %d", len(capturedCtxs))
 		}
-		if got := capturedCtxs[0].Value(ctxKey{}); got != "default-ctx" {
-			t.Errorf("expected context value %q, got %v", "default-ctx", got)
+		if got := capturedCtxs[0].Value(ctxKey{}); got != "http-ctx" {
+			t.Errorf("expected inbound context value %q, got %v", "http-ctx", got)
+		}
+		if got := capturedCtxs[0].Value(defaultCtxKey{}); got != "default-ctx" {
+			t.Errorf("expected default context value %q, got %v", "default-ctx", got)
 		}
 	})
 
-	t.Run("nil event context falls back to DefaultContext", func(t *testing.T) {
+	t.Run("nil event context falls back to background for DefaultContext", func(t *testing.T) {
 		capturedCtxs = nil
 
 		mux := New()
-		mux.DefaultContext(func() context.Context {
-			return context.WithValue(context.Background(), ctxKey{}, "default-ctx")
+		mux.DefaultContext(func(ctx context.Context) context.Context {
+			if ctx == nil {
+				t.Error("expected non-nil context passed to DefaultContext")
+			}
+			return context.WithValue(ctx, ctxKey{}, "default-ctx")
 		})
 		mux.SlashCommand("/foo", func(data discord.SlashCommandInteractionData, e *CommandEvent) error {
 			return e.CreateMessage(discord.MessageCreate{Content: "bar"})

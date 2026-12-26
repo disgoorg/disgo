@@ -34,7 +34,7 @@ type Mux struct {
 	routes          []Route
 	notFoundHandler NotFoundHandler
 	errorHandler    ErrorHandler
-	defaultContext  func() context.Context
+	defaultContext  func(ctx context.Context) context.Context
 }
 
 // OnEvent is called when a new [bot.Event] is received.
@@ -65,13 +65,12 @@ func (r *Mux) OnEvent(event bot.Event) {
 		return
 	}
 
-	var ctx context.Context
-	if r.defaultContext != nil {
-		ctx = r.defaultContext()
-	} else if e.Ctx != nil {
-		ctx = e.Ctx
-	} else {
+	ctx := e.Ctx
+	if ctx == nil {
 		ctx = context.Background()
+	}
+	if r.defaultContext != nil {
+		ctx = r.defaultContext(ctx)
 	}
 
 	ic := *e
@@ -336,10 +335,11 @@ func (r *Mux) Error(h ErrorHandler) {
 	r.errorHandler = h
 }
 
-// DefaultContext sets the default [context.Context] for this router.
-// This context is attached to each interaction event for the entire handler execution
+// DefaultContext sets the default [context.Context] builder for this router.
+// It receives the event's context (or [context.Background] if nil) so callers can derive from or replace it.
+// The returned context is attached to each interaction event for the entire handler execution
 // and is used by default for all interaction response and follow-up REST calls on the event.
-func (r *Mux) DefaultContext(ctx func() context.Context) {
+func (r *Mux) DefaultContext(ctx func(ctx context.Context) context.Context) {
 	r.defaultContext = ctx
 }
 
