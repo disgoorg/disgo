@@ -6,11 +6,15 @@ import (
 	"crypto/ed25519"
 	"crypto/rand"
 	"encoding/hex"
+	"errors"
+	"io"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"strconv"
+	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -77,5 +81,55 @@ func TestHandleInteractionPropagatesContextWithoutCancel(t *testing.T) {
 	}
 	if err := capturedCtx.Err(); err != nil {
 		t.Errorf("expected event.Ctx to not be canceled after HTTP response returned, got %v", err)
+	}
+}
+
+func TestHandleInteractionRespondAtTimeout(t *testing.T) {
+	if testing.Short() {
+		t.Skip("waits for the interaction timeout")
+	}
+
+	pubKey, privKey, err := ed25519.GenerateKey(rand.Reader)
+	if err != nil {
+		t.Fatalf("failed to generate key: %v", err)
+	}
+
+	// enough requests for some of them to be responded to exactly when they time out
+	const requests = 5000
+	var (
+		wg      sync.WaitGroup
+		pending atomic.Int64
+	)
+	pending.Store(requests)
+	for i := range requests {
+		req := signRequest(t, privKey, "/", []byte(`{"id":"1","application_id":"1","type":1,"token":"t","version":1}`))
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			defer pending.Add(-1)
+			respondErr := make(chan error, 1)
+			h := HandleInteraction(DefaultVerifier{}, pubKey, slog.New(slog.NewTextHandler(io.Discard, nil)), func(_ context.Context, respond RespondFunc, _ EventInteractionCreate) {
+				time.Sleep(3100*time.Millisecond + time.Duration(i%200-100)*10*time.Microsecond)
+				respondErr <- respond(discord.InteractionResponse{Type: discord.InteractionResponseTypeDeferredCreateMessage})
+			})
+			rec := httptest.NewRecorder()
+			h(rec, req)
+
+			err := <-respondErr
+			switch {
+			case err == nil && rec.Code == http.StatusOK:
+			case errors.Is(err, discord.ErrInteractionExpired) && rec.Code == http.StatusRequestTimeout:
+			default:
+				t.Errorf("respond returned %v, but the request was answered with status %d", err, rec.Code)
+			}
+		}()
+	}
+
+	done := make(chan struct{})
+	go func() { wg.Wait(); close(done) }()
+	select {
+	case <-done:
+	case <-time.After(10 * time.Second):
+		t.Fatalf("%d of %d requests are still blocked", pending.Load(), requests)
 	}
 }

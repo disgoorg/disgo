@@ -150,53 +150,59 @@ func HandleInteraction(verifier Verifier, publicKey PublicKey, logger *slog.Logg
 		// send interaction to our handler
 		go handleFunc(context.WithoutCancel(r.Context()), func(response discord.InteractionResponse) error {
 			mu.Lock()
-			defer mu.Unlock()
-
 			if status == replyStatusTimedOut {
+				mu.Unlock()
 				return discord.ErrInteractionExpired
 			}
 
 			if status == replyStatusReplied {
+				mu.Unlock()
 				return discord.ErrInteractionAlreadyReplied
 			}
 
 			status = replyStatusReplied
 			responseChannel <- response
+			// unlock before waiting below, the http handler needs the lock when it times out at the same moment
+			mu.Unlock()
+
 			// wait if we get any error while processing the response
 			return <-errorChannel
 		}, v)
 
-		var (
-			body any
-			err  error
-		)
-
 		// wait for the interaction to be responded to or to time out after 3s
 		ctx, cancel := context.WithTimeout(context.Background(), 3100*time.Millisecond)
 		defer cancel()
+		var response discord.InteractionResponse
 		select {
-		case response := <-responseChannel:
-			// if we only acknowledge the interaction, we don't need to send a response body
-			// we just need to send a 202 Accepted status
-			if response.Type == discord.InteractionResponseTypeAcknowledge {
-				w.WriteHeader(http.StatusAccepted)
-				return
-			}
-
-			if body, err = response.ToBody(); err != nil {
-				http.Error(w, "Internal Server Error", http.StatusInternalServerError)
-				errorChannel <- err
-				return
-			}
-
+		case response = <-responseChannel:
 		case <-ctx.Done():
 			mu.Lock()
-			defer mu.Unlock()
-			status = replyStatusTimedOut
+			if status == replyStatusWaiting {
+				status = replyStatusTimedOut
+			}
+			timedOut := status == replyStatusTimedOut
+			mu.Unlock()
 
-			logger.Debug("interaction timed out")
-			http.Error(w, "Interaction Timed Out", http.StatusRequestTimeout)
-			errorChannel <- ctx.Err()
+			if timedOut {
+				logger.Debug("interaction timed out")
+				http.Error(w, "Interaction Timed Out", http.StatusRequestTimeout)
+				return
+			}
+			// the interaction was responded to right before we marked it as timed out
+			response = <-responseChannel
+		}
+
+		// if we only acknowledge the interaction, we don't need to send a response body
+		// we just need to send a 202 Accepted status
+		if response.Type == discord.InteractionResponseTypeAcknowledge {
+			w.WriteHeader(http.StatusAccepted)
+			return
+		}
+
+		body, err := response.ToBody()
+		if err != nil {
+			http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+			errorChannel <- err
 			return
 		}
 
