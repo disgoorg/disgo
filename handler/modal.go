@@ -13,6 +13,8 @@ import (
 // ModalEvent allows to handle modal interactions by wrapping [events.ModalSubmitInteractionCreate].
 type ModalEvent struct {
 	*events.ModalSubmitInteractionCreate
+	// Pattern is the matched route pattern (e.g. "/foo/{bar}/baz").
+	Pattern string
 	// Vars contains the path variables parsed from the route pattern.
 	Vars map[string]string
 	// Ctx is the [context.Context] used for the handler execution and for interaction response and follow-up REST calls.

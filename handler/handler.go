@@ -63,6 +63,7 @@ func (h *handlerHolder[T]) Match(path string, t discord.InteractionType, t2 int)
 
 func (h *handlerHolder[T]) Handle(path string, event *InteractionEvent) error {
 	parseVariables(path, h.pattern, event.Vars)
+	event.Pattern += h.pattern
 
 	// Re-wrap event.Respond with the typed event's Ctx so that reassigning
 	// e.Ctx inside a handler is picked up. This double-wraps the OnEvent
@@ -78,8 +79,9 @@ func (h *handlerHolder[T]) Handle(path string, event *InteractionEvent) error {
 				ApplicationCommandInteraction: event.Interaction.(discord.ApplicationCommandInteraction),
 				Ctx:                           event.Ctx,
 			},
-			Vars: event.Vars,
-			Ctx:  event.Ctx,
+			Pattern: event.Pattern,
+			Vars:    event.Vars,
+			Ctx:     event.Ctx,
 		}
 		e.Respond = wrapRespond(event.Respond, &e.Ctx)
 		switch handler := any(h.handler).(type) {
@@ -101,8 +103,9 @@ func (h *handlerHolder[T]) Handle(path string, event *InteractionEvent) error {
 				AutocompleteInteraction: event.Interaction.(discord.AutocompleteInteraction),
 				Ctx:                     event.Ctx,
 			},
-			Vars: event.Vars,
-			Ctx:  event.Ctx,
+			Pattern: event.Pattern,
+			Vars:    event.Vars,
+			Ctx:     event.Ctx,
 		}
 		e.Respond = wrapRespond(event.Respond, &e.Ctx)
 		return handler(e)
@@ -113,8 +116,9 @@ func (h *handlerHolder[T]) Handle(path string, event *InteractionEvent) error {
 				ComponentInteraction: event.Interaction.(discord.ComponentInteraction),
 				Ctx:                  event.Ctx,
 			},
-			Vars: event.Vars,
-			Ctx:  event.Ctx,
+			Pattern: event.Pattern,
+			Vars:    event.Vars,
+			Ctx:     event.Ctx,
 		}
 		e.Respond = wrapRespond(event.Respond, &e.Ctx)
 		switch handler := any(h.handler).(type) {
@@ -134,8 +138,9 @@ func (h *handlerHolder[T]) Handle(path string, event *InteractionEvent) error {
 				ModalSubmitInteraction: event.Interaction.(discord.ModalSubmitInteraction),
 				Ctx:                    event.Ctx,
 			},
-			Vars: event.Vars,
-			Ctx:  event.Ctx,
+			Pattern: event.Pattern,
+			Vars:    event.Vars,
+			Ctx:     event.Ctx,
 		}
 		e.Respond = wrapRespond(event.Respond, &e.Ctx)
 		return handler(e)
