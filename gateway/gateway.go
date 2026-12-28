@@ -433,12 +433,30 @@ func (g *gatewayImpl) open(ctx context.Context) error {
 		if err != nil {
 			closeCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 			defer cancel()
-			g.closeWithCode(closeCtx, websocket.CloseNormalClosure, "Shutting down")
+			code := websocket.CloseNormalClosure
+			if g.getSession().canResume() && canResumeAfter(err) {
+				// 1000 would invalidate the session, and the next connection has to resume it.
+				code = websocket.CloseServiceRestart
+			}
+			g.closeWithCode(closeCtx, code, "Shutting down")
 			return fmt.Errorf("failed to open gateway connection: %w", err)
 		}
 	}
 
 	return nil
+}
+
+// canResumeAfter reports whether the session is still valid after opening a connection failed with err.
+func canResumeAfter(err error) bool {
+	if errors.Is(err, discord.ErrGatewayPayload) {
+		return false
+	}
+	var closeError *websocket.CloseError
+	if !errors.As(err, &closeError) {
+		return true
+	}
+	closeCode := CloseEventCodeByCode(closeError.Code)
+	return closeCode.Reconnect && closeCode != CloseEventCodeInvalidSeq && closeCode != CloseEventCodeSessionTimed
 }
 
 func (g *gatewayImpl) Close(ctx context.Context) {
@@ -541,6 +559,7 @@ func (g *gatewayImpl) doReconnect(ctx context.Context) error {
 			return err
 		}
 
+		resuming := g.getSession().canResume()
 		err := g.open(ctx)
 		if err == nil {
 			// Successfully connected, our job here is done
@@ -564,6 +583,10 @@ func (g *gatewayImpl) doReconnect(ctx context.Context) error {
 
 		if ctx.Err() != nil {
 			return ctx.Err()
+		}
+		if resuming && !g.getSession().canResume() {
+			// Discord is reachable again, only the old session expired. Failed identifies must keep backing off.
+			delay = time.Second
 		}
 		g.config.Logger.ErrorContext(ctx, "failed to reconnect gateway", slog.Any("err", err), slog.Int("try", try), slog.Duration("delay", delay))
 
