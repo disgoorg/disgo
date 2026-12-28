@@ -142,6 +142,37 @@ func TestRateLimiterGlobalRace(t *testing.T) {
 	wg.Wait()
 }
 
+func TestRateLimiterBucketRace(t *testing.T) {
+	limiter := &rateLimiterImpl{config: testRateLimiterConfig(), buckets: map[string]*bucket{}}
+	endpoint := GetChannel.Compile(nil, 1)
+	rs := &http.Response{StatusCode: http.StatusOK, Header: http.Header{
+		"X-Ratelimit-Bucket":      {"test-bucket"},
+		"X-Ratelimit-Limit":       {"5"},
+		"X-Ratelimit-Remaining":   {"4"},
+		"X-Ratelimit-Reset-After": {"0"},
+		"Via":                     {"1.1 google"},
+	}}
+
+	var wg sync.WaitGroup
+	wg.Add(2)
+	for range 2 {
+		go func() {
+			defer wg.Done()
+			for range 200 {
+				if err := limiter.Wait(context.Background(), endpoint); err != nil {
+					t.Error(err)
+					return
+				}
+				if err := limiter.Unlock(endpoint, rs); err != nil {
+					t.Error(err)
+					return
+				}
+			}
+		}()
+	}
+	wg.Wait()
+}
+
 func TestRateLimiterWaitHonoursGlobalWhenBucketExhausted(t *testing.T) {
 	limiter := &rateLimiterImpl{config: testRateLimiterConfig(), buckets: map[string]*bucket{}}
 	endpoint := GetChannel.Compile(nil, 123)
