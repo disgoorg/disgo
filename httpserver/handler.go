@@ -17,7 +17,7 @@ import (
 
 type (
 	// EventHandlerFunc is used to handle interactions ([EventInteractionCreate]) received via the Interactions Endpoint URL.
-	EventHandlerFunc func(responseFunc RespondFunc, event EventInteractionCreate)
+	EventHandlerFunc func(ctx context.Context, responseFunc RespondFunc, event EventInteractionCreate)
 
 	// RespondFunc is used to respond to interactions received via the Interactions Endpoint URL with a [discord.InteractionResponse].
 	//
@@ -130,7 +130,7 @@ func HandleInteraction(verifier Verifier, publicKey PublicKey, logger *slog.Logg
 
 		var v EventInteractionCreate
 		if err := json.NewDecoder(rqBody).Decode(&v); err != nil {
-			logger.Error("error while decoding interaction", slog.Any("err", err))
+			logger.ErrorContext(r.Context(), "error while decoding interaction", slog.Any("err", err))
 			http.Error(w, "Internal Server Error", http.StatusInternalServerError)
 			return
 		}
@@ -148,7 +148,7 @@ func HandleInteraction(verifier Verifier, publicKey PublicKey, logger *slog.Logg
 		)
 
 		// send interaction to our handler
-		go handleFunc(func(response discord.InteractionResponse) error {
+		go handleFunc(context.WithoutCancel(r.Context()), func(response discord.InteractionResponse) error {
 			mu.Lock()
 			defer mu.Unlock()
 

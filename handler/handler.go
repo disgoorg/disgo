@@ -76,6 +76,7 @@ func (h *handlerHolder[T]) Handle(path string, event *InteractionEvent) error {
 			ApplicationCommandInteractionCreate: &events.ApplicationCommandInteractionCreate{
 				GenericEvent:                  event.GenericEvent,
 				ApplicationCommandInteraction: event.Interaction.(discord.ApplicationCommandInteraction),
+				Ctx:                           event.Ctx,
 			},
 			Vars: event.Vars,
 			Ctx:  event.Ctx,
@@ -98,6 +99,7 @@ func (h *handlerHolder[T]) Handle(path string, event *InteractionEvent) error {
 			AutocompleteInteractionCreate: &events.AutocompleteInteractionCreate{
 				GenericEvent:            event.GenericEvent,
 				AutocompleteInteraction: event.Interaction.(discord.AutocompleteInteraction),
+				Ctx:                     event.Ctx,
 			},
 			Vars: event.Vars,
 			Ctx:  event.Ctx,
@@ -109,6 +111,7 @@ func (h *handlerHolder[T]) Handle(path string, event *InteractionEvent) error {
 			ComponentInteractionCreate: &events.ComponentInteractionCreate{
 				GenericEvent:         event.GenericEvent,
 				ComponentInteraction: event.Interaction.(discord.ComponentInteraction),
+				Ctx:                  event.Ctx,
 			},
 			Vars: event.Vars,
 			Ctx:  event.Ctx,
@@ -129,6 +132,7 @@ func (h *handlerHolder[T]) Handle(path string, event *InteractionEvent) error {
 			ModalSubmitInteractionCreate: &events.ModalSubmitInteractionCreate{
 				GenericEvent:           event.GenericEvent,
 				ModalSubmitInteraction: event.Interaction.(discord.ModalSubmitInteraction),
+				Ctx:                    event.Ctx,
 			},
 			Vars: event.Vars,
 			Ctx:  event.Ctx,

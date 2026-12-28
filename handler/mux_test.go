@@ -482,4 +482,118 @@ func TestContextPropagation(t *testing.T) {
 			}
 		}
 	})
+
+	t.Run("inbound event context is propagated when DefaultContext is unset", func(t *testing.T) {
+		capturedCtxs = nil
+
+		mux := New()
+		mux.SlashCommand("/foo", func(data discord.SlashCommandInteractionData, e *CommandEvent) error {
+			if got := e.Ctx.Value(ctxKey{}); got != "http-ctx" {
+				t.Errorf("expected CommandEvent.Ctx value %q, got %v", "http-ctx", got)
+			}
+			if got := e.ApplicationCommandInteractionCreate.Ctx.Value(ctxKey{}); got != "http-ctx" {
+				t.Errorf("expected embedded event Ctx value %q, got %v", "http-ctx", got)
+			}
+			if err := e.CreateMessage(discord.MessageCreate{Content: "bar"}); err != nil {
+				return err
+			}
+			return e.DeleteInteractionResponse()
+		})
+
+		interaction, err := discord.UnmarshalInteraction(slashData)
+		if err != nil {
+			t.Fatalf("failed to unmarshal interaction: %v", err)
+		}
+
+		mux.OnEvent(&events.InteractionCreate{
+			GenericEvent: events.NewGenericEvent(client, 0, 0),
+			Interaction:  interaction,
+			Ctx:          context.WithValue(context.Background(), ctxKey{}, "http-ctx"),
+			Respond: func(responseType discord.InteractionResponseType, data discord.InteractionResponseData, opts ...rest.RequestOpt) error {
+				return restClient.Do(rest.CreateInteractionResponse.Compile(nil, interaction.ID(), interaction.Token()), nil, nil, opts...)
+			},
+		})
+
+		if len(capturedCtxs) != 2 {
+			t.Fatalf("expected 2 requests, got %d", len(capturedCtxs))
+		}
+		for i, ctx := range capturedCtxs {
+			if got := ctx.Value(ctxKey{}); got != "http-ctx" {
+				t.Errorf("request %d: expected context value %q, got %v", i, "http-ctx", got)
+			}
+		}
+	})
+
+	t.Run("DefaultContext receives inbound event context", func(t *testing.T) {
+		capturedCtxs = nil
+
+		type defaultCtxKey struct{}
+		mux := New()
+		mux.DefaultContext(func(ctx context.Context) context.Context {
+			return context.WithValue(ctx, defaultCtxKey{}, "default-ctx")
+		})
+		mux.SlashCommand("/foo", func(data discord.SlashCommandInteractionData, e *CommandEvent) error {
+			return e.CreateMessage(discord.MessageCreate{Content: "bar"})
+		})
+
+		interaction, err := discord.UnmarshalInteraction(slashData)
+		if err != nil {
+			t.Fatalf("failed to unmarshal interaction: %v", err)
+		}
+
+		mux.OnEvent(&events.InteractionCreate{
+			GenericEvent: events.NewGenericEvent(client, 0, 0),
+			Interaction:  interaction,
+			Ctx:          context.WithValue(context.Background(), ctxKey{}, "http-ctx"),
+			Respond: func(responseType discord.InteractionResponseType, data discord.InteractionResponseData, opts ...rest.RequestOpt) error {
+				return restClient.Do(rest.CreateInteractionResponse.Compile(nil, interaction.ID(), interaction.Token()), nil, nil, opts...)
+			},
+		})
+
+		if len(capturedCtxs) != 1 {
+			t.Fatalf("expected 1 request, got %d", len(capturedCtxs))
+		}
+		if got := capturedCtxs[0].Value(ctxKey{}); got != "http-ctx" {
+			t.Errorf("expected inbound context value %q, got %v", "http-ctx", got)
+		}
+		if got := capturedCtxs[0].Value(defaultCtxKey{}); got != "default-ctx" {
+			t.Errorf("expected default context value %q, got %v", "default-ctx", got)
+		}
+	})
+
+	t.Run("nil event context falls back to background for DefaultContext", func(t *testing.T) {
+		capturedCtxs = nil
+
+		mux := New()
+		mux.DefaultContext(func(ctx context.Context) context.Context {
+			if ctx == nil {
+				t.Error("expected non-nil context passed to DefaultContext")
+			}
+			return context.WithValue(ctx, ctxKey{}, "default-ctx")
+		})
+		mux.SlashCommand("/foo", func(data discord.SlashCommandInteractionData, e *CommandEvent) error {
+			return e.CreateMessage(discord.MessageCreate{Content: "bar"})
+		})
+
+		interaction, err := discord.UnmarshalInteraction(slashData)
+		if err != nil {
+			t.Fatalf("failed to unmarshal interaction: %v", err)
+		}
+
+		mux.OnEvent(&events.InteractionCreate{
+			GenericEvent: events.NewGenericEvent(client, 0, 0),
+			Interaction:  interaction,
+			Ctx:          nil,
+			Respond: func(responseType discord.InteractionResponseType, data discord.InteractionResponseData, opts ...rest.RequestOpt) error {
+				return restClient.Do(rest.CreateInteractionResponse.Compile(nil, interaction.ID(), interaction.Token()), nil, nil, opts...)
+			},
+		})
+
+		if len(capturedCtxs) != 1 {
+			t.Fatalf("expected 1 request, got %d", len(capturedCtxs))
+		}
+		if got := capturedCtxs[0].Value(ctxKey{}); got != "default-ctx" {
+			t.Errorf("expected context value %q, got %v", "default-ctx", got)
+		}
+	})
 }
