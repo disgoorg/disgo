@@ -150,18 +150,21 @@ func HandleInteraction(verifier Verifier, publicKey PublicKey, logger *slog.Logg
 		// send interaction to our handler
 		go handleFunc(context.WithoutCancel(r.Context()), func(response discord.InteractionResponse) error {
 			mu.Lock()
-			defer mu.Unlock()
-
 			if status == replyStatusTimedOut {
+				mu.Unlock()
 				return discord.ErrInteractionExpired
 			}
 
 			if status == replyStatusReplied {
+				mu.Unlock()
 				return discord.ErrInteractionAlreadyReplied
 			}
 
 			status = replyStatusReplied
 			responseChannel <- response
+			// unlock before waiting, the http handler needs the lock to time out
+			mu.Unlock()
+
 			// wait if we get any error while processing the response
 			return <-errorChannel
 		}, v)
@@ -196,7 +199,7 @@ func HandleInteraction(verifier Verifier, publicKey PublicKey, logger *slog.Logg
 
 			logger.Debug("interaction timed out")
 			http.Error(w, "Interaction Timed Out", http.StatusRequestTimeout)
-			errorChannel <- ctx.Err()
+			errorChannel <- discord.ErrInteractionExpired
 			return
 		}
 
