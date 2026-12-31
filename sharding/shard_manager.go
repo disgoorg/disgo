@@ -97,8 +97,10 @@ func (m *shardManagerImpl) closeHandler(shard gateway.Gateway, err error) {
 	m.shardsMu.Lock()
 	delete(m.shards, shard.ShardID())
 
-	oldShardCount := m.config.ShardCount
-	newShardCount := shard.ShardCount() * m.config.ShardSplitCount
+	// The new shard IDs have to be offset by the closing shard's own count, not m.config.ShardCount,
+	// which an earlier split of another shard may have raised already.
+	oldShardCount := shard.ShardCount()
+	newShardCount := oldShardCount * m.config.ShardSplitCount
 	if newShardCount > m.config.ShardCount {
 		m.config.ShardCount = newShardCount
 	}
