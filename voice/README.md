@@ -25,7 +25,7 @@ libdave.SetDefaultLogLoggerLevel(slog.LevelInfo)
 or set your own logger:
 
 ```go
-libdave.SetDefaultLogLogger(yourLogger)
+libdave.SetDefaultLogger(yourLogger)
 ```
 
 ## Dave-Go
@@ -38,7 +38,7 @@ go get github.com/thomas-vilte/dave-go
 
 ## Usage
 
-To send audio you need to create a voice connection. When using the `bot.Client` package you can use `client.VoiceManager().CreateConn(guildID)`
+To send audio you need to create a voice connection. When using the `bot.Client` package you can use `client.VoiceManager.CreateConn(guildID)`
 ```go
 const (
     guildID = 12345
@@ -51,12 +51,12 @@ client, err := disgo.New(token,
 		// for GoDave use this
 		voice.WithDaveSessionCreateFunc(golibdave.NewSession),
 		// for Dave-Go use this
-		voice.WithDaveSessionCreateFunc(session.NewSession),
+		voice.WithDaveSessionCreateFunc(session.CreateFunc()),
 	),
 )
 // handle err
 
-conn := client.VoiceManager().CreateConn(guildID)
+conn := client.VoiceManager.CreateConn(guildID)
 
 err := conn.Open(context.TODO(), channelID, false, false)
 // handle err
@@ -68,7 +68,7 @@ err := conn.SetSpeaking(ctx, voice.SpeakingFlagMicrophone)
 conn.UDP().Write(frame)
 
 // close connection
-conn.Close()
+conn.Close(ctx)
 ```
 
 When using the voice package standalone you should create a voice manager. After this you can call `voice.Manager.CreateConn(guildID)`. After this you should send a `gateway.OpcodeVoiceStateUpdate` packet to the gateway.
