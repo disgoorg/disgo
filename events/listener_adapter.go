@@ -188,6 +188,8 @@ type ListenerAdapter struct {
 	OnGuildMessageUpdate func(event *GuildMessageUpdate)
 	// OnGuildMessageDelete is called for [GuildMessageDelete] events.
 	OnGuildMessageDelete func(event *GuildMessageDelete)
+	// OnGuildMessageDeleteBulk is called for [GuildMessageDeleteBulk] events.
+	OnGuildMessageDeleteBulk func(event *GuildMessageDeleteBulk)
 
 	// Guild Message Reaction Events
 
@@ -284,6 +286,8 @@ type ListenerAdapter struct {
 	OnMessageUpdate func(event *MessageUpdate)
 	// OnMessageDelete is called for [MessageDelete] events.
 	OnMessageDelete func(event *MessageDelete)
+	// OnMessageDeleteBulk is called for [MessageDeleteBulk] events.
+	OnMessageDeleteBulk func(event *MessageDeleteBulk)
 
 	// Message Poll Events
 
@@ -653,6 +657,10 @@ func (l *ListenerAdapter) OnEvent(event bot.Event) {
 		if listener := l.OnGuildMessageDelete; listener != nil {
 			listener(e)
 		}
+	case *GuildMessageDeleteBulk:
+		if listener := l.OnGuildMessageDeleteBulk; listener != nil {
+			listener(e)
+		}
 
 	// Guild Message Reaction Events
 	case *GuildMessageReactionAdd:
@@ -811,6 +819,10 @@ func (l *ListenerAdapter) OnEvent(event bot.Event) {
 		}
 	case *MessageDelete:
 		if listener := l.OnMessageDelete; listener != nil {
+			listener(e)
+		}
+	case *MessageDeleteBulk:
+		if listener := l.OnMessageDeleteBulk; listener != nil {
 			listener(e)
 		}
 

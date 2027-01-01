@@ -105,19 +105,47 @@ func gatewayHandlerMessageUpdate(client *bot.Client, sequenceNumber int, shardID
 }
 
 func gatewayHandlerMessageDelete(client *bot.Client, sequenceNumber int, shardID int, event gateway.EventMessageDelete) {
-	handleMessageDelete(client, sequenceNumber, shardID, event.ID, event.ChannelID, event.GuildID)
+	message, _ := removeCachedMessage(client, event.ChannelID, event.ID)
+	dispatchMessageDelete(client, events.NewGenericEvent(client, sequenceNumber, shardID), event.ID, message, event.ChannelID, event.GuildID, false)
 }
 
 func gatewayHandlerMessageDeleteBulk(client *bot.Client, sequenceNumber int, shardID int, event gateway.EventMessageDeleteBulk) {
+	messages := make(map[snowflake.ID]discord.Message)
 	for _, messageID := range event.IDs {
-		handleMessageDelete(client, sequenceNumber, shardID, messageID, event.ChannelID, event.GuildID)
+		if message, ok := removeCachedMessage(client, event.ChannelID, messageID); ok {
+			messages[messageID] = message
+		}
+	}
+
+	genericEvent := events.NewGenericEvent(client, sequenceNumber, shardID)
+	client.EventManager.DispatchEvent(&events.MessageDeleteBulk{
+		GenericEvent: genericEvent,
+		MessageIDs:   event.IDs,
+		Messages:     messages,
+		ChannelID:    event.ChannelID,
+		GuildID:      event.GuildID,
+	})
+
+	if event.GuildID != nil {
+		client.EventManager.DispatchEvent(&events.GuildMessageDeleteBulk{
+			GenericEvent: genericEvent,
+			MessageIDs:   event.IDs,
+			Messages:     messages,
+			ChannelID:    event.ChannelID,
+			GuildID:      *event.GuildID,
+		})
+	}
+
+	if client.EventManager.BulkMessageDeleteSplittingEnabled() {
+		for _, messageID := range event.IDs {
+			dispatchMessageDelete(client, genericEvent, messageID, messages[messageID], event.ChannelID, event.GuildID, true)
+		}
 	}
 }
 
-func handleMessageDelete(client *bot.Client, sequenceNumber int, shardID int, messageID snowflake.ID, channelID snowflake.ID, guildID *snowflake.ID) {
-	genericEvent := events.NewGenericEvent(client, sequenceNumber, shardID)
-
-	message, _ := client.Caches.RemoveMessage(channelID, messageID)
+// removeCachedMessage removes and returns the message from the cache, if it was cached, and updates the message count of the thread it was sent in, if any.
+func removeCachedMessage(client *bot.Client, channelID snowflake.ID, messageID snowflake.ID) (discord.Message, bool) {
+	message, ok := client.Caches.RemoveMessage(channelID, messageID)
 
 	if channel, ok := client.Caches.GuildThread(channelID); ok {
 		if channel.MessageCount > 0 {
@@ -126,6 +154,10 @@ func handleMessageDelete(client *bot.Client, sequenceNumber int, shardID int, me
 		client.Caches.AddChannel(channel)
 	}
 
+	return message, ok
+}
+
+func dispatchMessageDelete(client *bot.Client, genericEvent *events.GenericEvent, messageID snowflake.ID, message discord.Message, channelID snowflake.ID, guildID *snowflake.ID, bulk bool) {
 	client.EventManager.DispatchEvent(&events.MessageDelete{
 		GenericMessage: &events.GenericMessage{
 			GenericEvent: genericEvent,
@@ -134,6 +166,7 @@ func handleMessageDelete(client *bot.Client, sequenceNumber int, shardID int, me
 			ChannelID:    channelID,
 			GuildID:      guildID,
 		},
+		Bulk: bulk,
 	})
 
 	if guildID == nil {
@@ -154,6 +187,7 @@ func handleMessageDelete(client *bot.Client, sequenceNumber int, shardID int, me
 				ChannelID:    channelID,
 				GuildID:      *guildID,
 			},
+			Bulk: bulk,
 		})
 	}
 }

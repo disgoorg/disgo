@@ -56,4 +56,36 @@ type GuildMessageUpdate struct {
 // See: https://discord.com/developers/docs/events/gateway-events#message-delete
 type GuildMessageDelete struct {
 	*GenericGuildMessage
+	// Bulk is whether the [discord.Message] was deleted as part of a bulk delete which got split into multiple events.
+	Bulk bool
+}
+
+// GuildMessageDeleteBulk indicates that multiple messages ([discord.Message]) got deleted at once in a [discord.GuildMessageChannel]
+// (requires [gateway.IntentGuildMessages]).
+// Additionally, [GuildMessageDelete] is called for each message afterwards,
+// unless splitting is disabled via [bot.WithBulkMessageDeleteSplittingDisabled].
+//
+// See: https://discord.com/developers/docs/events/gateway-events#message-delete-bulk
+type GuildMessageDeleteBulk struct {
+	*GenericEvent
+	// MessageIDs are the IDs of all deleted messages.
+	MessageIDs []snowflake.ID
+	// Messages are the deleted messages by their ID. This only contains messages which were cached.
+	Messages map[snowflake.ID]discord.Message
+	// ChannelID is the ID of the [discord.Channel].
+	ChannelID snowflake.ID
+	// GuildID is the ID of the [discord.Guild].
+	GuildID snowflake.ID
+}
+
+// Channel returns the [discord.GuildMessageChannel] where the [GuildMessageDeleteBulk] happened.
+// This will only check cached channels!
+func (e *GuildMessageDeleteBulk) Channel() (discord.GuildMessageChannel, bool) {
+	return e.Client().Caches.GuildMessageChannel(e.ChannelID)
+}
+
+// Guild returns the [discord.Guild] where the [GuildMessageDeleteBulk] happened.
+// This will only check cached guilds!
+func (e *GuildMessageDeleteBulk) Guild() (discord.CacheGuild, bool) {
+	return e.Client().Caches.Guild(e.GuildID)
 }
