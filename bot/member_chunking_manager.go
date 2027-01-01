@@ -94,7 +94,9 @@ type MemberChunkingManager interface {
 
 type chunkingRequest struct {
 	sync.Mutex
-	nonce string
+	// ctx is cancelled when the request ends, so HandleChunk stops sending to memberChan.
+	ctx    context.Context
+	cancel context.CancelFunc
 
 	memberChan       chan<- discord.Member
 	memberFilterFunc func(member discord.Member) bool
@@ -127,28 +129,58 @@ func (m *memberChunkingManagerImpl) HandleChunk(payload gateway.EventGuildMember
 	request.Lock()
 	defer request.Unlock()
 
+	// the request ended while this chunk was waiting for the lock
+	if request.ctx.Err() != nil {
+		return
+	}
+
 	for _, member := range payload.Members {
 		// try to cache member
 		m.client.Caches.AddMember(member)
 		if request.memberFilterFunc != nil && !request.memberFilterFunc(member) {
 			continue
 		}
-		request.memberChan <- member
+		select {
+		case request.memberChan <- member:
+		case <-request.ctx.Done():
+			return
+		}
 	}
 
 	// all chunks sent cleanup
 	if request.chunks == payload.ChunkCount-1 {
-		cleanupRequest(m, request)
+		request.cancel()
 		return
 	}
 	request.chunks++
 }
 
-func cleanupRequest(m *memberChunkingManagerImpl, request *chunkingRequest) {
-	close(request.memberChan)
+// addRequest registers a new request. Cancelling its context removes the request and closes memberChan.
+func (m *memberChunkingManagerImpl) addRequest(nonce string, memberChan chan<- discord.Member, memberFilterFunc func(member discord.Member) bool) *chunkingRequest {
+	// not derived from the caller's context, as its expiry would look like a completed request
+	ctx, cancel := context.WithCancel(context.Background())
+	request := &chunkingRequest{
+		ctx:              ctx,
+		cancel:           cancel,
+		memberChan:       memberChan,
+		memberFilterFunc: memberFilterFunc,
+	}
+
 	m.chunkingRequestsMu.Lock()
-	delete(m.chunkingRequests, request.nonce)
+	m.chunkingRequests[nonce] = request
 	m.chunkingRequestsMu.Unlock()
+
+	context.AfterFunc(ctx, func() {
+		m.chunkingRequestsMu.Lock()
+		delete(m.chunkingRequests, nonce)
+		m.chunkingRequestsMu.Unlock()
+
+		// wait for HandleChunk to stop sending
+		request.Lock()
+		defer request.Unlock()
+		close(memberChan)
+	})
+	return request
 }
 
 func (m *memberChunkingManagerImpl) requestGuildMembersChan(ctx context.Context, guildID snowflake.ID, presences bool, query *string, limit *int, userIDs []snowflake.ID, memberFilterFunc func(member discord.Member) bool) (<-chan discord.Member, func(), error) {
@@ -175,15 +207,7 @@ func (m *memberChunkingManagerImpl) requestGuildMembersChan(ctx context.Context,
 		}
 	}
 	memberChan := make(chan discord.Member)
-	request := &chunkingRequest{
-		nonce:            nonce,
-		memberChan:       memberChan,
-		memberFilterFunc: memberFilterFunc,
-	}
-
-	m.chunkingRequestsMu.Lock()
-	m.chunkingRequests[nonce] = request
-	m.chunkingRequestsMu.Unlock()
+	request := m.addRequest(nonce, memberChan, memberFilterFunc)
 
 	command := gateway.MessageDataRequestGuildMembers{
 		GuildID:   guildID,
@@ -194,9 +218,7 @@ func (m *memberChunkingManagerImpl) requestGuildMembersChan(ctx context.Context,
 		Nonce:     nonce,
 	}
 
-	return memberChan, func() {
-		cleanupRequest(m, request)
-	}, shard.Send(ctx, gateway.OpcodeRequestGuildMembers, command)
+	return memberChan, request.cancel, shard.Send(ctx, gateway.OpcodeRequestGuildMembers, command)
 }
 
 func (m *memberChunkingManagerImpl) requestGuildMembers(ctx context.Context, guildID snowflake.ID, presences bool, query *string, limit *int, userIDs []snowflake.ID, memberFilterFunc func(member discord.Member) bool) ([]discord.Member, error) {
