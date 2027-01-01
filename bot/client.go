@@ -43,7 +43,7 @@ type Client struct {
 	MemberChunkingManager MemberChunkingManager
 }
 
-// Close closes the [Client.VoiceManager], [Client.Gateway], [Client.Rest] client, [Client.ShardManager] and [Client.HTTPServer] if they are configured.
+// Close closes the [Client.VoiceManager], [Client.Gateway], [Client.Rest] client, [Client.ShardManager], [Client.MemberChunkingManager] and [Client.HTTPServer] if they are configured.
 func (c *Client) Close(ctx context.Context) {
 	if c.VoiceManager != nil {
 		c.VoiceManager.Close(ctx)
@@ -56,6 +56,10 @@ func (c *Client) Close(ctx context.Context) {
 	}
 	if c.ShardManager != nil {
 		c.ShardManager.Close(ctx)
+	}
+	// after the gateways, so they can't add new requests
+	if c.MemberChunkingManager != nil {
+		c.MemberChunkingManager.Close()
 	}
 	if c.HTTPServer != nil {
 		c.HTTPServer.Close(ctx)
