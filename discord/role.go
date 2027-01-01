@@ -107,21 +107,34 @@ type RoleTag struct {
 	GuildConnections bool `json:"guild_connections"`
 }
 
-// UnmarshalJSON unmarshals the [RoleTag]. Discord sends the boolean tags as null if they are true and omits them if they are false.
-func (t *RoleTag) UnmarshalJSON(data []byte) error {
-	type roleTag RoleTag
-	if err := json.Unmarshal(data, (*roleTag)(t)); err != nil {
-		return err
-	}
+// roleTagJSON overrides the boolean tags of a [RoleTag] with how Discord represents them.
+type roleTagJSON struct {
+	roleTag
+	PremiumSubscriber    nullBool `json:"premium_subscriber,omitzero"`
+	AvailableForPurchase nullBool `json:"available_for_purchase,omitzero"`
+	GuildConnections     nullBool `json:"guild_connections,omitzero"`
+}
 
-	var tags map[string]json.RawMessage
-	if err := json.Unmarshal(data, &tags); err != nil {
+type roleTag RoleTag
+
+func (t RoleTag) MarshalJSON() ([]byte, error) {
+	return json.Marshal(roleTagJSON{
+		roleTag:              roleTag(t),
+		PremiumSubscriber:    nullBool(t.PremiumSubscriber),
+		AvailableForPurchase: nullBool(t.AvailableForPurchase),
+		GuildConnections:     nullBool(t.GuildConnections),
+	})
+}
+
+func (t *RoleTag) UnmarshalJSON(data []byte) error {
+	var v roleTagJSON
+	if err := json.Unmarshal(data, &v); err != nil {
 		return err
 	}
-	isNull := func(tag string) bool { return string(tags[tag]) == "null" }
-	t.PremiumSubscriber = t.PremiumSubscriber || isNull("premium_subscriber")
-	t.AvailableForPurchase = t.AvailableForPurchase || isNull("available_for_purchase")
-	t.GuildConnections = t.GuildConnections || isNull("guild_connections")
+	*t = RoleTag(v.roleTag)
+	t.PremiumSubscriber = bool(v.PremiumSubscriber)
+	t.AvailableForPurchase = bool(v.AvailableForPurchase)
+	t.GuildConnections = bool(v.GuildConnections)
 	return nil
 }
 
