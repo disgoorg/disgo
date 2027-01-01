@@ -454,14 +454,26 @@ func (g *gatewayImpl) CloseWithCode(ctx context.Context, code int, message strin
 }
 
 // closeWithCode closes the connection without stopping a reconnect, for closing the connection before reconnecting.
-func (g *gatewayImpl) closeWithCode(ctx context.Context, code int, message string) {
+// It returns whether this call closed the connection. Only then may the caller reconnect, otherwise whoever closed it does.
+func (g *gatewayImpl) closeWithCode(ctx context.Context, code int, message string) bool {
 	g.config.Logger.DebugContext(ctx, "closing heartbeat goroutine")
 	g.cancelHeartbeat()
 
 	g.connMu.Lock()
+	conn, rateLimiter := g.conn, g.rateLimiter
+	g.connMu.Unlock()
+	if conn != nil {
+		// don't hold connMu here: Close waits for a send that passed the rate limiter, and that send still needs connMu.
+		rateLimiter.Close(ctx)
+	}
+
+	g.connMu.Lock()
 	defer g.connMu.Unlock()
+	if g.conn != conn {
+		// someone else closed the connection meanwhile
+		return false
+	}
 	if g.conn != nil {
-		g.rateLimiter.Close(ctx)
 		g.config.Logger.DebugContext(ctx, "closing gateway connection", slog.Int("code", code), slog.String("message", message))
 		if err := g.conn.WriteClose(code, message); err != nil && !errors.Is(err, websocket.ErrCloseSent) {
 			g.config.Logger.DebugContext(ctx, "error writing close code", slog.Any("err", err))
@@ -477,6 +489,7 @@ func (g *gatewayImpl) closeWithCode(ctx context.Context, code int, message strin
 	g.statusMu.Lock()
 	g.status = StatusDisconnected
 	g.statusMu.Unlock()
+	return conn != nil
 }
 
 func (g *gatewayImpl) Status() Status {
@@ -502,8 +515,24 @@ func (g *gatewayImpl) sendInternal(ctx context.Context, commandType RateLimiterC
 	}
 
 	g.connMu.Lock()
+	conn, rateLimiter := g.conn, g.rateLimiter
+	g.connMu.Unlock()
+	if conn == nil {
+		return discord.ErrShardNotConnected
+	}
+
+	// don't hold connMu here: this can wait up to a minute, and heartbeats and closing the connection need connMu.
+	if err := rateLimiter.Wait(ctx, commandType); err != nil {
+		if errors.Is(err, ErrRateLimiterClosed) {
+			return fmt.Errorf("%w: %w", discord.ErrShardNotConnected, err)
+		}
+		return err
+	}
+	defer rateLimiter.Unlock()
+
+	g.connMu.Lock()
 	defer g.connMu.Unlock()
-	if g.conn == nil {
+	if g.conn != conn {
 		return discord.ErrShardNotConnected
 	}
 	// Check the status again now that connMu is held: the connection may have
@@ -512,13 +541,14 @@ func (g *gatewayImpl) sendInternal(ctx context.Context, commandType RateLimiterC
 	if commandType == NormalCommandType && g.Status() != StatusReady {
 		return discord.ErrShardNotReady
 	}
-
-	if err := g.rateLimiter.Wait(ctx, commandType); err != nil {
-		return err
+	err := conn.WriteMessage(data)
+	// The connection is gone, but listen did not notice it yet.
+	// Internal commands keep the plain error: a heartbeat that can't be written has to reconnect.
+	var netErr net.Error
+	if commandType == NormalCommandType && errors.As(err, &netErr) {
+		return fmt.Errorf("%w: %w", discord.ErrShardNotConnected, err)
 	}
-
-	defer g.rateLimiter.Unlock()
-	return g.conn.WriteMessage(data)
+	return err
 }
 
 func (g *gatewayImpl) Latency() time.Duration {
@@ -621,8 +651,9 @@ func (g *gatewayImpl) heartbeat(ctx context.Context, interval time.Duration) {
 func (g *gatewayImpl) closeAndReconnect(reason string) {
 	closeCtx, closeCancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer closeCancel()
-	g.closeWithCode(closeCtx, websocket.CloseServiceRestart, reason)
-	go g.reconnect()
+	if g.closeWithCode(closeCtx, websocket.CloseServiceRestart, reason) {
+		go g.reconnect()
+	}
 }
 
 func (g *gatewayImpl) sendHeartbeat() {
@@ -757,8 +788,11 @@ func (g *gatewayImpl) listen(conn transport, ready func(error)) {
 
 			// make sure the connection is properly closed
 			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-			g.closeWithCode(ctx, websocket.CloseServiceRestart, "reconnecting")
+			closed := g.closeWithCode(ctx, websocket.CloseServiceRestart, "reconnecting")
 			cancel()
+			if !closed {
+				return
+			}
 			if reconnect {
 				go g.reconnect()
 				return
@@ -860,9 +894,11 @@ func (g *gatewayImpl) listen(conn transport, ready func(error)) {
 			g.statusMu.Unlock()
 
 			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-			g.closeWithCode(ctx, websocket.CloseServiceRestart, "received reconnect")
+			closed := g.closeWithCode(ctx, websocket.CloseServiceRestart, "received reconnect")
 			cancel()
-			go g.reconnect()
+			if closed {
+				go g.reconnect()
+			}
 			return
 
 		case OpcodeInvalidSession:
@@ -886,9 +922,11 @@ func (g *gatewayImpl) listen(conn transport, ready func(error)) {
 			g.statusMu.Unlock()
 
 			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-			g.closeWithCode(ctx, code, "invalid session")
+			closed := g.closeWithCode(ctx, code, "invalid session")
 			cancel()
-			go g.reconnect()
+			if closed {
+				go g.reconnect()
+			}
 			return
 
 		case OpcodeHeartbeatACK:

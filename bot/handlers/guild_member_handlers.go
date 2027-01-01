@@ -57,6 +57,9 @@ func gatewayHandlerGuildMembersChunk(client *bot.Client, _ int, _ int, event gat
 	for i := range event.Members {
 		event.Members[i].GuildID = event.GuildID
 	}
+	for i := range event.Presences {
+		event.Presences[i].GuildID = event.GuildID // populate unset field
+	}
 
 	if client.MemberChunkingManager != nil {
 		client.MemberChunkingManager.HandleChunk(event)

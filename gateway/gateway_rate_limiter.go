@@ -39,7 +39,7 @@ const (
 // See: https://discord.com/developers/docs/events/gateway#rate-limiting
 type RateLimiter interface {
 	// Close marks the [RateLimiter] closed and waits for a send already admitted by [RateLimiter.Wait] to finish.
-	// Wait calls that have not been admitted fail with [ErrRateLimiterClosed].
+	// Wait calls that have not been admitted, including those still waiting, fail with [ErrRateLimiterClosed].
 	// If the context deadline is exceeded, Close returns immediately; new Wait calls are still rejected.
 	Close(ctx context.Context)
 
@@ -59,8 +59,11 @@ func NewRateLimiter(opts ...RateLimiterConfigOpt) RateLimiter {
 	cfg := defaultRateLimiterConfig()
 	cfg.apply(opts)
 
+	ctx, cancel := context.WithCancel(context.Background())
 	return &rateLimiterImpl{
 		config: cfg,
+		ctx:    ctx,
+		cancel: cancel,
 	}
 }
 
@@ -74,15 +77,16 @@ type rateLimiterImpl struct {
 
 	config rateLimiterConfig
 
-	// closed rejects Wait calls once Close has started.
-	// pending counts Wait calls admitted before closed was set.
-	closed  bool
+	// ctx is done once Close has started. It rejects new Wait calls and wakes the ones that still wait.
+	ctx    context.Context
+	cancel context.CancelFunc
+	// pending counts Wait calls that started before ctx was done.
 	pending sync.WaitGroup
 }
 
 func (l *rateLimiterImpl) Close(ctx context.Context) {
 	l.mu.Lock()
-	l.closed = true
+	l.cancel()
 	l.mu.Unlock()
 
 	// An admitted send still holds rateMu until Unlock, so wait without taking it.
@@ -101,7 +105,7 @@ func (l *rateLimiterImpl) Close(ctx context.Context) {
 func (l *rateLimiterImpl) admit() error {
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	if l.closed {
+	if l.ctx.Err() != nil {
 		return ErrRateLimiterClosed
 	}
 	l.pending.Add(1)
@@ -134,6 +138,10 @@ func (l *rateLimiterImpl) Wait(ctx context.Context, commandType RateLimiterComma
 		if err = l.rateMu.CLock(ctx); err != nil {
 			return err
 		}
+		if l.ctx.Err() != nil {
+			l.rateMu.Unlock()
+			return ErrRateLimiterClosed
+		}
 
 		now := time.Now()
 		if l.isRateLimited(now, commandType) {
@@ -142,6 +150,8 @@ func (l *rateLimiterImpl) Wait(ctx context.Context, commandType RateLimiterComma
 			select {
 			case <-ctx.Done():
 				return ctx.Err()
+			case <-l.ctx.Done():
+				return ErrRateLimiterClosed
 			case <-time.After(wait):
 			}
 			continue

@@ -12,7 +12,7 @@ func (lockCheckTransport) WriteMessage(Message) error        { return nil }
 func (lockCheckTransport) WriteClose(int, string) error      { return nil }
 func (lockCheckTransport) Close() error                      { return nil }
 
-// lockCheckRateLimiter runs inside sendInternal, while connMu is held.
+// lockCheckRateLimiter runs inside sendInternal.
 type lockCheckRateLimiter struct {
 	g            *gatewayImpl
 	statusLocked bool

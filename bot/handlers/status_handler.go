@@ -34,6 +34,10 @@ func gatewayHandlerReady(client *bot.Client, sequenceNumber int, shardID int, ev
 
 	closeStaleVoiceConns(client, shardID)
 
+	if client.MemberChunkingManager != nil {
+		client.MemberChunkingManager.HandleReady(shardID)
+	}
+
 	client.EventManager.DispatchEvent(&events.Ready{
 		GenericEvent: events.NewGenericEvent(client, sequenceNumber, shardID),
 		EventReady:   event,
@@ -74,6 +78,10 @@ func gatewayHandlerResumed(client *bot.Client, sequenceNumber int, shardID int, 
 }
 
 func gatewayHandlerRateLimited(client *bot.Client, sequenceNumber int, shardID int, event gateway.EventRateLimited) {
+	if client.MemberChunkingManager != nil {
+		client.MemberChunkingManager.HandleRateLimited(shardID, event)
+	}
+
 	client.EventManager.DispatchEvent(&events.GatewayRateLimited{
 		GenericEvent:     events.NewGenericEvent(client, sequenceNumber, shardID),
 		EventRateLimited: event,

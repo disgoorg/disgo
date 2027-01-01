@@ -46,8 +46,8 @@ type config struct {
 	Caches          cache.Caches
 	CacheConfigOpts []cache.ConfigOpt
 
-	MemberChunkingManager MemberChunkingManager
-	MemberChunkingFilter  MemberChunkingFilter
+	MemberChunkingManager           MemberChunkingManager
+	MemberChunkingManagerConfigOpts []MemberChunkingManagerConfigOpt
 }
 
 // ConfigOpt is a type alias for a function that takes a config and is used to configure your [Client].
@@ -61,9 +61,6 @@ func (c *config) apply(opts []ConfigOpt) {
 		c.Logger = slog.Default()
 	}
 	c.Logger = c.Logger.With(slog.String("name", "bot"))
-	if c.MemberChunkingFilter == nil {
-		c.MemberChunkingFilter = MemberChunkingFilterNone
-	}
 	if c.GatewayCloseHandler == nil {
 		c.GatewayCloseHandler = func(g gateway.Gateway, err error) {
 			c.Logger.Error("gateway closed unexpectedly and can't reconnect", slog.Int("shard_id", g.ShardID()), slog.Int("shard_count", g.ShardCount()), slog.Any("err", err))
@@ -223,10 +220,16 @@ func WithMemberChunkingManager(memberChunkingManager MemberChunkingManager) Conf
 	}
 }
 
-// WithMemberChunkingFilter lets you configure the default [MemberChunkingFilter].
+// WithMemberChunkingFilter sets the [MemberChunkingFilter] of the default [MemberChunkingManager].
+// It is a shorthand for [WithMemberChunkingManagerConfigOpts] with [WithMemberChunkingManagerFilter].
 func WithMemberChunkingFilter(memberChunkingFilter MemberChunkingFilter) ConfigOpt {
+	return WithMemberChunkingManagerConfigOpts(WithMemberChunkingManagerFilter(memberChunkingFilter))
+}
+
+// WithMemberChunkingManagerConfigOpts lets you configure the default [MemberChunkingManager].
+func WithMemberChunkingManagerConfigOpts(opts ...MemberChunkingManagerConfigOpt) ConfigOpt {
 	return func(config *config) {
-		config.MemberChunkingFilter = memberChunkingFilter
+		config.MemberChunkingManagerConfigOpts = append(config.MemberChunkingManagerConfigOpts, opts...)
 	}
 }
 
@@ -311,6 +314,13 @@ func BuildClient(
 	}
 	client.EventManager = cfg.EventManager
 
+	gatewayCloseHandler := func(g gateway.Gateway, err error) {
+		if client.MemberChunkingManager != nil {
+			client.MemberChunkingManager.HandleGatewayClose(g.ShardID(), err)
+		}
+		cfg.GatewayCloseHandler(g, err)
+	}
+
 	if cfg.Gateway == nil && len(cfg.GatewayConfigOpts) > 0 {
 		var gatewayRs *discord.Gateway
 		gatewayRs, err = client.Rest.GetGateway()
@@ -329,7 +339,7 @@ func BuildClient(
 			),
 		}, cfg.GatewayConfigOpts...)
 
-		cfg.Gateway = gateway.New(token, defaultGatewayEventHandlerFunc(client), cfg.GatewayCloseHandler, cfg.GatewayConfigOpts...)
+		cfg.Gateway = gateway.New(token, defaultGatewayEventHandlerFunc(client), gatewayCloseHandler, cfg.GatewayConfigOpts...)
 	}
 	client.Gateway = cfg.Gateway
 
@@ -362,7 +372,7 @@ func BuildClient(
 			),
 		}, cfg.ShardManagerConfigOpts...)
 
-		cfg.ShardManager = sharding.New(token, defaultGatewayEventHandlerFunc(client), cfg.GatewayCloseHandler, cfg.ShardManagerConfigOpts...)
+		cfg.ShardManager = sharding.New(token, defaultGatewayEventHandlerFunc(client), gatewayCloseHandler, cfg.ShardManagerConfigOpts...)
 	}
 	client.ShardManager = cfg.ShardManager
 
@@ -379,7 +389,7 @@ func BuildClient(
 	client.HTTPServer = cfg.HTTPServer
 
 	if cfg.MemberChunkingManager == nil {
-		cfg.MemberChunkingManager = NewMemberChunkingManager(client, cfg.Logger, cfg.MemberChunkingFilter)
+		cfg.MemberChunkingManager = NewMemberChunkingManager(client, append([]MemberChunkingManagerConfigOpt{WithMemberChunkingManagerLogger(cfg.Logger)}, cfg.MemberChunkingManagerConfigOpts...)...)
 	}
 	client.MemberChunkingManager = cfg.MemberChunkingManager
 
