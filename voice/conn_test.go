@@ -73,8 +73,8 @@ func TestHandleGatewayCloseStartsFreshConnection(t *testing.T) {
 
 			conn.handleGatewayClose(gateway, tt.err)
 
-			if len(updates) != 1 || updates[0] == nil || *updates[0] != 3 {
-				t.Fatalf("expected one voice state update to channel 3, got %v", updates)
+			if len(updates) != 2 || updates[0] != nil || updates[1] == nil || *updates[1] != 3 {
+				t.Fatalf("expected a leave and a join to channel 3, got %v", updates)
 			}
 			if stateAtUpdate.SessionID != "" || stateAtUpdate.Token != "" || stateAtUpdate.Endpoint != "" {
 				t.Fatalf("expected cached voice credentials to be cleared, got %+v", stateAtUpdate)
@@ -89,6 +89,64 @@ func TestHandleGatewayCloseStartsFreshConnection(t *testing.T) {
 				t.Error("expected connection to remain registered")
 			}
 		})
+	}
+}
+
+// Discord only sends a voice server update if the join changes the channel the bot is in.
+func TestFreshSessionLeavesToGetANewVoiceServer(t *testing.T) {
+	opened := make(chan State, 1)
+	removed := false
+	inChannel := snowflake.ID(3)
+	endpoint := "new.discord.media"
+	conn := &connImpl{
+		config: testConnConfig(),
+		state: State{
+			GuildID:   1,
+			UserID:    2,
+			ChannelID: 3,
+			SessionID: "old-session",
+			Token:     "old-token",
+			Endpoint:  "old.discord.media",
+		},
+		gateway:        &gatewayStub{opened: opened},
+		udp:            &udpConnStub{},
+		dave:           godave.NewNoopSession(slog.New(slog.DiscardHandler), "2", nil),
+		removeConnFunc: func() { removed = true },
+	}
+	conn.voiceStateUpdateFunc = func(_ context.Context, _ snowflake.ID, channelID *snowflake.ID, _ bool, _ bool) error {
+		conn.HandleVoiceStateUpdate(botgateway.EventVoiceStateUpdate{VoiceState: discord.VoiceState{
+			GuildID:   1,
+			UserID:    2,
+			ChannelID: channelID,
+			SessionID: "new-session",
+		}})
+		if channelID == nil {
+			inChannel = 0
+		} else if *channelID != inChannel {
+			inChannel = *channelID
+			conn.HandleVoiceServerUpdate(botgateway.EventVoiceServerUpdate{GuildID: 1, Token: "new-token", Endpoint: &endpoint})
+		}
+		return nil
+	}
+
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		conn.handleGatewayClose(conn.gateway, &websocket.CloseError{Code: GatewayCloseEventCodeSessionNoLongerValid.Code})
+	}()
+
+	select {
+	case state := <-opened:
+		if state.ChannelID != 3 || state.Endpoint != endpoint || state.SessionID != "new-session" {
+			t.Fatalf("opened with the wrong state: %+v", state)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("did not connect to a new voice server")
+	}
+	conn.handleMessage(conn.gateway, OpcodeSessionDescription, 0, GatewayMessageDataSessionDescription{})
+	<-done
+	if removed {
+		t.Error("the conn was removed")
 	}
 }
 

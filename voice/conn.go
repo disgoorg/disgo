@@ -407,6 +407,7 @@ func (c *connImpl) handleGatewayClose(_ Gateway, err error) {
 		channelID := c.state.ChannelID
 		selfMute := c.state.SelfMute
 		selfDeaf := c.state.SelfDeaf
+		c.state.ChannelID = 0
 		c.state.SessionID = ""
 		c.state.Token = ""
 		c.state.Endpoint = ""
@@ -419,7 +420,11 @@ func (c *connImpl) handleGatewayClose(_ Gateway, err error) {
 
 		ctx, cancel := context.WithTimeout(context.Background(), voiceReconnectTimeout)
 		defer cancel()
-		if err = c.Open(ctx, channelID, selfMute, selfDeaf); err != nil {
+		// Joining the channel the bot is already in doesn't get a new voice server, so leave it first.
+		if err = c.voiceStateUpdateFunc(ctx, c.state.GuildID, nil, false, false); err == nil {
+			err = c.Open(ctx, channelID, selfMute, selfDeaf)
+		}
+		if err != nil {
 			c.config.Logger.Error("voice: failed to reopen voice conn with a fresh session", slog.Any("err", err))
 		} else {
 			return
