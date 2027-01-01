@@ -7,13 +7,17 @@ import (
 )
 
 func defaultEventManagerConfig() eventManagerConfig {
-	return eventManagerConfig{}
+	return eventManagerConfig{
+		BulkMessageDeleteSplittingEnabled: true,
+	}
 }
 
 type eventManagerConfig struct {
 	Logger             *slog.Logger
 	EventListeners     []EventListener
 	AsyncEventsEnabled bool
+
+	BulkMessageDeleteSplittingEnabled bool
 
 	GatewayHandlers   map[gateway.EventType]GatewayEventHandler
 	HTTPServerHandler HTTPServerEventHandler
@@ -60,6 +64,15 @@ func WithListenerChan[E Event](c chan<- E) EventManagerConfigOpt {
 func WithAsyncEventsEnabled() EventManagerConfigOpt {
 	return func(config *eventManagerConfig) {
 		config.AsyncEventsEnabled = true
+	}
+}
+
+// WithBulkMessageDeleteSplittingDisabled disables additionally splitting bulk message deletes into one delete event per message.
+// events.MessageDeleteBulk and events.GuildMessageDeleteBulk are always dispatched, regardless of this option.
+// Splitting is enabled by default.
+func WithBulkMessageDeleteSplittingDisabled() EventManagerConfigOpt {
+	return func(config *eventManagerConfig) {
+		config.BulkMessageDeleteSplittingEnabled = false
 	}
 }
 

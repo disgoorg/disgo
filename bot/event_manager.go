@@ -20,11 +20,12 @@ func NewEventManager(client *Client, opts ...EventManagerConfigOpt) EventManager
 	cfg.apply(opts)
 
 	e := &eventManagerImpl{
-		client:             client,
-		logger:             cfg.Logger,
-		asyncEventsEnabled: cfg.AsyncEventsEnabled,
-		gatewayHandlers:    cfg.GatewayHandlers,
-		httpServerHandler:  cfg.HTTPServerHandler,
+		client:                            client,
+		logger:                            cfg.Logger,
+		asyncEventsEnabled:                cfg.AsyncEventsEnabled,
+		gatewayHandlers:                   cfg.GatewayHandlers,
+		httpServerHandler:                 cfg.HTTPServerHandler,
+		bulkMessageDeleteSplittingEnabled: cfg.BulkMessageDeleteSplittingEnabled,
 	}
 	listeners := slices.Clone(cfg.EventListeners)
 	e.eventListeners.Store(&listeners)
@@ -47,6 +48,9 @@ type EventManager interface {
 
 	// DispatchEvent dispatches a new [Event] to the [Client]'s [EventListener] values.
 	DispatchEvent(event Event)
+
+	// BulkMessageDeleteSplittingEnabled returns whether bulk message deletes are additionally split into one delete event per message.
+	BulkMessageDeleteSplittingEnabled() bool
 }
 
 // EventListener is used to create new [EventListener] to listen to events.
@@ -137,6 +141,8 @@ type eventManagerImpl struct {
 	asyncEventsEnabled bool
 	gatewayHandlers    map[gateway.EventType]GatewayEventHandler
 	httpServerHandler  HTTPServerEventHandler
+
+	bulkMessageDeleteSplittingEnabled bool
 }
 
 func (e *eventManagerImpl) HandleGatewayEvent(gateway gateway.Gateway, eventType gateway.EventType, sequenceNumber int, event gateway.EventData) {
@@ -173,6 +179,10 @@ func (e *eventManagerImpl) DispatchEvent(event Event) {
 		}
 		listener.OnEvent(event)
 	}
+}
+
+func (e *eventManagerImpl) BulkMessageDeleteSplittingEnabled() bool {
+	return e.bulkMessageDeleteSplittingEnabled
 }
 
 func (e *eventManagerImpl) AddEventListeners(listeners ...EventListener) {
