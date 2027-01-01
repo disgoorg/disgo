@@ -3,6 +3,7 @@ package discord
 import (
 	"time"
 
+	"github.com/disgoorg/json/v2"
 	"github.com/disgoorg/omit"
 	"github.com/disgoorg/snowflake/v2"
 )
@@ -104,6 +105,37 @@ type RoleTag struct {
 	AvailableForPurchase bool `json:"available_for_purchase"`
 	// GuildConnections is whether this role is a guild's linked role.
 	GuildConnections bool `json:"guild_connections"`
+}
+
+// roleTagJSON overrides the boolean tags of a [RoleTag] with how Discord represents them.
+type roleTagJSON struct {
+	roleTag
+	PremiumSubscriber    nullBool `json:"premium_subscriber,omitzero"`
+	AvailableForPurchase nullBool `json:"available_for_purchase,omitzero"`
+	GuildConnections     nullBool `json:"guild_connections,omitzero"`
+}
+
+type roleTag RoleTag
+
+func (t RoleTag) MarshalJSON() ([]byte, error) {
+	return json.Marshal(roleTagJSON{
+		roleTag:              roleTag(t),
+		PremiumSubscriber:    nullBool(t.PremiumSubscriber),
+		AvailableForPurchase: nullBool(t.AvailableForPurchase),
+		GuildConnections:     nullBool(t.GuildConnections),
+	})
+}
+
+func (t *RoleTag) UnmarshalJSON(data []byte) error {
+	var v roleTagJSON
+	if err := json.Unmarshal(data, &v); err != nil {
+		return err
+	}
+	*t = RoleTag(v.roleTag)
+	t.PremiumSubscriber = bool(v.PremiumSubscriber)
+	t.AvailableForPurchase = bool(v.AvailableForPurchase)
+	t.GuildConnections = bool(v.GuildConnections)
+	return nil
 }
 
 // RoleFlags are the flags of a [Role] combined as a bitfield.
