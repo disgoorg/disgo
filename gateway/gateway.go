@@ -229,7 +229,7 @@ type gatewayImpl struct {
 
 // startHeartbeat creates the heartbeat context before spawning the goroutine,
 // so a close that races with it always finds a cancel func to call.
-func (g *gatewayImpl) startHeartbeat(interval time.Duration) {
+func (g *gatewayImpl) startHeartbeat(conn transport, interval time.Duration) {
 	ctx, cancel := context.WithCancel(context.Background())
 	g.heartbeatMu.Lock()
 	prevCancel := g.heartbeatCancel
@@ -240,7 +240,7 @@ func (g *gatewayImpl) startHeartbeat(interval time.Duration) {
 	if prevCancel != nil {
 		prevCancel()
 	}
-	go g.heartbeat(ctx, interval)
+	go g.heartbeat(ctx, conn, interval)
 }
 
 func (g *gatewayImpl) cancelHeartbeat() {
@@ -427,13 +427,13 @@ func (g *gatewayImpl) open(ctx context.Context) error {
 	case <-ctx.Done():
 		closeCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 		defer cancel()
-		g.closeWithCode(closeCtx, websocket.CloseNormalClosure, "Shutting down")
+		g.closeConn(closeCtx, t, websocket.CloseNormalClosure, "Shutting down")
 		return ctx.Err()
 	case err = <-readyChan:
 		if err != nil {
 			closeCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 			defer cancel()
-			g.closeWithCode(closeCtx, websocket.CloseNormalClosure, "Shutting down")
+			g.closeConn(closeCtx, t, websocket.CloseNormalClosure, "Shutting down")
 			return fmt.Errorf("failed to open gateway connection: %w", err)
 		}
 	}
@@ -450,35 +450,31 @@ func (g *gatewayImpl) CloseWithCode(ctx context.Context, code int, message strin
 	g.lifetimeCancel()
 	g.lifetimeMu.Unlock()
 
-	g.closeWithCode(ctx, code, message)
+	g.connMu.Lock()
+	conn := g.conn
+	g.connMu.Unlock()
+	g.closeConn(ctx, conn, code, message)
 }
 
-// closeWithCode closes the connection without stopping a reconnect, for closing the connection before reconnecting.
-// It returns whether this call closed the connection. Only then may the caller reconnect, otherwise whoever closed it does.
-func (g *gatewayImpl) closeWithCode(ctx context.Context, code int, message string) bool {
+// closeConn closes conn without stopping a reconnect. It does nothing and returns false if conn was closed or replaced already,
+// so only one caller reconnects.
+func (g *gatewayImpl) closeConn(ctx context.Context, conn transport, code int, message string) bool {
+	g.connMu.Lock()
+	if g.conn != conn {
+		g.connMu.Unlock()
+		return false
+	}
+	rateLimiter := g.rateLimiter
+
 	g.config.Logger.DebugContext(ctx, "closing heartbeat goroutine")
 	g.cancelHeartbeat()
 
-	g.connMu.Lock()
-	conn, rateLimiter := g.conn, g.rateLimiter
-	g.connMu.Unlock()
 	if conn != nil {
-		// don't hold connMu here: Close waits for a send that passed the rate limiter, and that send still needs connMu.
-		rateLimiter.Close(ctx)
-	}
-
-	g.connMu.Lock()
-	defer g.connMu.Unlock()
-	if g.conn != conn {
-		// someone else closed the connection meanwhile
-		return false
-	}
-	if g.conn != nil {
 		g.config.Logger.DebugContext(ctx, "closing gateway connection", slog.Int("code", code), slog.String("message", message))
-		if err := g.conn.WriteClose(code, message); err != nil && !errors.Is(err, websocket.ErrCloseSent) {
+		if err := conn.WriteClose(code, message); err != nil && !errors.Is(err, websocket.ErrCloseSent) {
 			g.config.Logger.DebugContext(ctx, "error writing close code", slog.Any("err", err))
 		}
-		_ = g.conn.Close()
+		_ = conn.Close()
 		g.conn = nil
 
 		// clear resume data as we closed gracefully
@@ -489,7 +485,13 @@ func (g *gatewayImpl) closeWithCode(ctx context.Context, code int, message strin
 	g.statusMu.Lock()
 	g.status = StatusDisconnected
 	g.statusMu.Unlock()
-	return conn != nil
+	g.connMu.Unlock()
+
+	if conn != nil {
+		// not while holding connMu: this waits for sends that still need it
+		rateLimiter.Close(ctx)
+	}
+	return true
 }
 
 func (g *gatewayImpl) Status() Status {
@@ -537,7 +539,7 @@ func (g *gatewayImpl) sendInternal(ctx context.Context, commandType RateLimiterC
 	}
 	// Check the status again now that connMu is held: the connection may have
 	// been replaced since Send checked it, and the new one isn't identified yet.
-	// Taking statusMu inside connMu keeps the lock order of open and closeWithCode.
+	// Taking statusMu inside connMu keeps the lock order of open and closeConn.
 	if commandType == NormalCommandType && g.Status() != StatusReady {
 		return discord.ErrShardNotReady
 	}
@@ -612,8 +614,8 @@ func (g *gatewayImpl) doReconnect(ctx context.Context) error {
 
 func (g *gatewayImpl) reconnect() {
 	if err := g.doReconnect(g.lifetime()); err != nil {
-		// the Gateway was closed meanwhile, nothing to report
-		if errors.Is(err, context.Canceled) {
+		// the Gateway was closed or reconnected by someone else meanwhile, nothing to report
+		if errors.Is(err, context.Canceled) || errors.Is(err, discord.ErrGatewayAlreadyConnected) {
 			return
 		}
 		g.config.Logger.Error("failed to reopen gateway", slog.Any("err", err))
@@ -624,7 +626,8 @@ func (g *gatewayImpl) reconnect() {
 	}
 }
 
-func (g *gatewayImpl) heartbeat(ctx context.Context, interval time.Duration) {
+// heartbeat keeps conn alive. If that fails, it only closes conn: listen notices and reconnects.
+func (g *gatewayImpl) heartbeat(ctx context.Context, conn transport, interval time.Duration) {
 	defer g.config.Logger.Debug("exiting heartbeat goroutine")
 
 	// Send heartbeats periodically every `heartbeat_interval`
@@ -639,24 +642,16 @@ func (g *gatewayImpl) heartbeat(ctx context.Context, interval time.Duration) {
 			if lastHeartbeatSent.After(lastHeartbeatReceived) {
 				lastHeartbeatAgo := time.Since(lastHeartbeatReceived)
 				g.config.Logger.Warn("ACK of last heartbeat not received, connection went zombie", slog.Duration("last_heartbeat_ago", lastHeartbeatAgo))
-				g.closeAndReconnect("heartbeat ACK not received")
+				_ = conn.Close()
 				return
 			}
 
-			g.sendHeartbeat()
+			g.sendHeartbeat(conn)
 		}
 	}
 }
 
-func (g *gatewayImpl) closeAndReconnect(reason string) {
-	closeCtx, closeCancel := context.WithTimeout(context.Background(), 5*time.Second)
-	defer closeCancel()
-	if g.closeWithCode(closeCtx, websocket.CloseServiceRestart, reason) {
-		go g.reconnect()
-	}
-}
-
-func (g *gatewayImpl) sendHeartbeat() {
+func (g *gatewayImpl) sendHeartbeat(conn transport) {
 	g.config.Logger.Debug("sending heartbeat")
 
 	sequence := g.getSession().sequence
@@ -672,7 +667,7 @@ func (g *gatewayImpl) sendHeartbeat() {
 			return
 		}
 		g.config.Logger.Error("failed to send heartbeat", slog.Any("err", err))
-		g.closeAndReconnect("heartbeat timeout")
+		_ = conn.Close()
 		return
 	}
 }
@@ -746,12 +741,12 @@ func (g *gatewayImpl) listen(conn transport, ready func(error)) {
 				return
 			}
 			g.statusMu.Unlock()
-			g.connMu.Lock()
-			sameConn := g.conn == conn
-			g.connMu.Unlock()
 
-			// if sameConnection is false, it means the connection has been closed by the user, and we can just exit
-			if !sameConn {
+			// if someone else closed the connection already, we can just exit
+			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+			closed := g.closeConn(ctx, conn, websocket.CloseServiceRestart, "reconnecting")
+			cancel()
+			if !closed {
 				return
 			}
 
@@ -779,20 +774,11 @@ func (g *gatewayImpl) listen(conn transport, ready func(error)) {
 				} else {
 					g.config.Logger.Error(msg, args...)
 				}
-			} else if errors.Is(err, net.ErrClosed) {
-				// we closed the connection ourselves. Don't try to reconnect here
-				reconnect = false
-			} else {
+			} else if !errors.Is(err, net.ErrClosed) {
+				// net.ErrClosed means the heartbeat closed the connection, and it logged why already
 				g.config.Logger.Warn("failed to read next message from gateway", slog.Any("err", err))
 			}
 
-			// make sure the connection is properly closed
-			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-			closed := g.closeWithCode(ctx, websocket.CloseServiceRestart, "reconnecting")
-			cancel()
-			if !closed {
-				return
-			}
 			if reconnect {
 				go g.reconnect()
 				return
@@ -820,7 +806,7 @@ func (g *gatewayImpl) listen(conn transport, ready func(error)) {
 
 		switch message.Op {
 		case OpcodeHello:
-			g.startHeartbeat(time.Duration(message.D.(MessageDataHello).HeartbeatInterval) * time.Millisecond)
+			g.startHeartbeat(conn, time.Duration(message.D.(MessageDataHello).HeartbeatInterval)*time.Millisecond)
 
 			if g.getSession().canResume() {
 				err = g.resume()
@@ -879,7 +865,7 @@ func (g *gatewayImpl) listen(conn transport, ready func(error)) {
 			g.eventHandlerFunc(g, message.T, message.S, eventData)
 
 		case OpcodeHeartbeat:
-			g.sendHeartbeat()
+			g.sendHeartbeat(conn)
 
 		case OpcodeReconnect:
 			g.config.Logger.Debug("received reconnect")
@@ -894,7 +880,7 @@ func (g *gatewayImpl) listen(conn transport, ready func(error)) {
 			g.statusMu.Unlock()
 
 			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-			closed := g.closeWithCode(ctx, websocket.CloseServiceRestart, "received reconnect")
+			closed := g.closeConn(ctx, conn, websocket.CloseServiceRestart, "received reconnect")
 			cancel()
 			if closed {
 				go g.reconnect()
@@ -922,7 +908,7 @@ func (g *gatewayImpl) listen(conn transport, ready func(error)) {
 			g.statusMu.Unlock()
 
 			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-			closed := g.closeWithCode(ctx, code, "invalid session")
+			closed := g.closeConn(ctx, conn, code, "invalid session")
 			cancel()
 			if closed {
 				go g.reconnect()

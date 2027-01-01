@@ -96,9 +96,10 @@ type baseTransport struct {
 	closed atomic.Bool
 }
 
-// closeConn closes the underlying connection. websocket.Conn keeps returning frames it already
+// Close closes the underlying connection. websocket.Conn keeps returning frames it already
 // buffered after being closed, so ReceiveMessage has to check closed to stop delivering them.
-func (t *baseTransport) closeConn() error {
+// It leaves buffers and inflators alone, as the read loop may still be using them.
+func (t *baseTransport) Close() error {
 	t.closed.Store(true)
 	return t.conn.Close()
 }
@@ -217,17 +218,6 @@ func (t *zstdStreamTransport) ReceiveMessage() (*Message, error) {
 	return t.parseMessage(t.inflator)
 }
 
-func (t *zstdStreamTransport) Close() error {
-	connClose := t.closeConn()
-	t.buffer.Reset()
-	// Dropped rather than closed. Close tears down decoder state that the read loop may be in
-	// the middle of using, which is a nil dereference inside the decoder rather than an error.
-	// Nothing leaks: WithDecoderConcurrency(1) above means the decoder runs synchronously with
-	// no goroutines of its own, so it is ordinary garbage once the transport lets go of it.
-	t.inflator = nil
-	return connClose
-}
-
 // zlibStreamTransport implements zlib-stream compression.
 // See: https://discord.com/developers/docs/events/gateway#zlib-stream
 type zlibStreamTransport struct {
@@ -288,15 +278,6 @@ func (t *zlibStreamTransport) ReceiveMessage() (*Message, error) {
 	return t.parseMessage(t.inflator)
 }
 
-func (t *zlibStreamTransport) Close() error {
-	connClose := t.closeConn()
-	t.buffer.Reset()
-	// Same as the zstd transport: dropped rather than closed, so nothing tears down state the
-	// read loop may still be using. zlib's reader holds no goroutines either.
-	t.inflator = nil
-	return connClose
-}
-
 // zlibPayloadTransport implements both no compression and payload zlib compression.
 // See: https://discord.com/developers/docs/events/gateway#payload-compression
 type zlibPayloadTransport struct {
@@ -333,8 +314,4 @@ func (t *zlibPayloadTransport) ReceiveMessage() (*Message, error) {
 	}
 
 	return t.parseMessage(r)
-}
-
-func (t *zlibPayloadTransport) Close() error {
-	return t.closeConn()
 }
