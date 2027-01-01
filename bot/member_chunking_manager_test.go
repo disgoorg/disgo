@@ -14,21 +14,11 @@ func newTestMemberChunkingManager() *memberChunkingManagerImpl {
 	return NewMemberChunkingManager(client, nil, nil).(*memberChunkingManagerImpl)
 }
 
-func addTestChunkingRequest(m *memberChunkingManagerImpl, nonce string) *chunkingRequest {
-	request := &chunkingRequest{
-		nonce:      nonce,
-		memberChan: make(chan discord.Member),
-		done:       make(chan struct{}),
-	}
-	m.chunkingRequests[nonce] = request
-	return request
-}
-
 // The cancel func returned by the RequestMembersChan family is called after the request is done when it
 // is deferred, and the request is gone once the last chunk arrived. Closing the channel twice panics.
 func TestMemberChunkingCancelAfterCompletion(t *testing.T) {
 	m := newTestMemberChunkingManager()
-	request := addTestChunkingRequest(m, "nonce")
+	request := m.addRequest("nonce", make(chan discord.Member), nil)
 
 	m.HandleChunk(gateway.EventGuildMembersChunk{Nonce: "nonce", ChunkCount: 1})
 
@@ -37,14 +27,14 @@ func TestMemberChunkingCancelAfterCompletion(t *testing.T) {
 			t.Fatalf("cancel after the request finished panicked: %v", r)
 		}
 	}()
-	cleanupRequest(m, request)
+	request.cancel()
 }
 
 // Cancelling a request whose channel a chunk handler is blocked sending on closes the channel under the
 // sender, which panics in the gateway event handler.
 func TestMemberChunkingCancelWhileHandlerBlocked(t *testing.T) {
 	m := newTestMemberChunkingManager()
-	request := addTestChunkingRequest(m, "nonce")
+	request := m.addRequest("nonce", make(chan discord.Member), nil)
 
 	panicked := make(chan any, 1)
 	go func() {
@@ -66,7 +56,7 @@ func TestMemberChunkingCancelWhileHandlerBlocked(t *testing.T) {
 		time.Sleep(time.Millisecond)
 	}
 
-	cleanupRequest(m, request)
+	request.cancel()
 
 	select {
 	case r := <-panicked:
