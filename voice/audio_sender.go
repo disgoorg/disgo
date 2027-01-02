@@ -153,8 +153,9 @@ func (s *defaultAudioSender) send() {
 		}
 		s.sentSpeakingStart = true
 		s.sentSpeakingStop = false
-		s.silentFrames = 5
 	}
+	// every pause in the audio needs its own silence frames
+	s.silentFrames = 5
 
 	if _, err = s.conn.UDP().Write(opus); err != nil {
 		s.handleErr(err)
