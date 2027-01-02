@@ -4,6 +4,8 @@ import (
 	"context"
 	"iter"
 	"log/slog"
+	"maps"
+	"slices"
 	"sync"
 
 	"github.com/disgoorg/snowflake/v2"
@@ -108,9 +110,12 @@ func (m *managerImpl) GetConn(guildID snowflake.ID) Conn {
 
 func (m *managerImpl) Conns() iter.Seq[Conn] {
 	return func(yield func(Conn) bool) {
+		// iterate over a copy, so the loop body can call back into the manager, e.g. through Conn.Close
 		m.connsMu.Lock()
-		defer m.connsMu.Unlock()
-		for _, connection := range m.conns {
+		conns := slices.Collect(maps.Values(m.conns))
+		m.connsMu.Unlock()
+
+		for _, connection := range conns {
 			if !yield(connection) {
 				return
 			}

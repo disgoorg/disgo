@@ -6,6 +6,7 @@ import (
 	"sync"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/disgoorg/snowflake/v2"
 )
@@ -127,4 +128,34 @@ func TestManagerCloseConcurrentReaders(t *testing.T) {
 	mgr.Close(context.Background())
 	close(stop)
 	wg.Wait()
+}
+
+func TestManagerCloseConnWhileIteratingConns(t *testing.T) {
+	mgr := NewManager(
+		func(context.Context, snowflake.ID, *snowflake.ID, bool, bool) error { return nil },
+		snowflake.ID(99),
+		WithConnCreateFunc(func(_, _ snowflake.ID, _ StateUpdateFunc, removeConnFunc func(), _ ...ConnConfigOpt) Conn {
+			return &fakeManagerConn{onClose: func(context.Context) { removeConnFunc() }}
+		}),
+	)
+	mgr.CreateConn(snowflake.ID(1))
+	mgr.CreateConn(snowflake.ID(2))
+
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		for conn := range mgr.Conns() {
+			conn.Close(context.Background())
+		}
+	}()
+
+	select {
+	case <-done:
+	case <-time.After(5 * time.Second):
+		t.Fatal("closing a conn while iterating Conns deadlocked")
+	}
+
+	for conn := range mgr.Conns() {
+		t.Fatalf("expected no conns left, got %v", conn)
+	}
 }
